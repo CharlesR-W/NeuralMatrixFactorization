@@ -26,7 +26,8 @@ export async function tilingFigure(ctx, m) {
   const ring = await m.dataset("ring");
   const ids = Object.keys(CERT);
   const fx = Object.fromEntries(await Promise.all(ids.map(async id => [id, await m.fixture(id)])));
-  const wOf = id => m.state(id).expected.width_median.seed0;
+  const med = a => { const v = [...a].sort((p, q) => p - q), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
+  const wOf = id => med(m.state(id).expected.width_median.all);   // median over seeds 0-4 of each seed's median support
   let sel = ids.includes(ctx.param("state", "")) ? ctx.param("state", "") : "ring.shifted.nonneg.decay";
 
   slot.replaceChildren();
@@ -43,7 +44,7 @@ export async function tilingFigure(ctx, m) {
     { key: "width", label: "support (median)", fmt: v => `${Math.round(v)}°`, help: "number of stimuli with |f_a| > 10⁻⁶ of the unit's peak, times 3°" },
     { key: "active", label: "units active per stimulus", fmt: v => ui.fmtFixed(v, 2), help: "mean over the 120 stimuli of the number of live units whose response exceeds 10⁻⁶ of their own peak (the same threshold as the support)" },
     { key: "cv", label: "spacing CV", fmt: v => ui.fmt(v, 2), help: "coefficient of variation of the gaps between neighbouring field centres; 0 is even" },
-    { key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 0), help: "‖K_α − YᵀY‖ / ‖K_α‖ (Frobenius); YᵀY ≥ 0 cannot match the negative entries of K_α" },
+    { key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 0), help: "‖K_α − YᵀY‖ / ‖K_α‖ (Frobenius); when α > 0, K_α has negative entries, which YᵀY ≥ 0 cannot match" },
   ] });
   const cvHead = ui.h("div", { class: "chart-title nonlin-cvhead", html: "<span>How evenly the field centres are spaced</span><span class=\"mute\">spacing CV, log scale; lower is more even</span>" });
   const cvBox = ui.h("div");
@@ -87,7 +88,7 @@ export async function tilingFigure(ctx, m) {
     }
     const gram = E.circuit.gramError(Y, ring.X, E.circuit.makeSpec(e.spec));
     stats.update({ width: fs.widthMedian, active: act / T, cv: fs.spacingCV, gram });
-    fieldHead.innerHTML = `<span>Fields of ${CERT[sel].label}</span><span class="mute">seed 0, converged state from the manifest (<code>${sel}</code>)</span>`;
+    fieldHead.innerHTML = `<span>Fields of ${CERT[sel].label}</span><span class="mute">seed 0, final reference state from the manifest (<code>${sel}</code>)</span>`;
   }
 
   // ---------------------------------------------------------------- spacing: seven units against nine

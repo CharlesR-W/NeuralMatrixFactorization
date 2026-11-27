@@ -38,7 +38,6 @@ export async function fiFigure(ctx, m) {
     psi: PSI.some(p => p.value === ctx.param("psi", "nonneg_l1")) ? ctx.param("psi", "nonneg_l1") : "nonneg_l1",
     g: 6, lam: 0.04, q: 0.12, show: ctx.param("neuron", 0) > 0, a: Math.max(0, Math.min(6, ctx.param("neuron", 1) - 1)),
   };
-  if (st.show) adoptLearned();
 
   // ---------------------------------------------------------------- layout
   slot.replaceChildren();
@@ -50,6 +49,8 @@ export async function fiFigure(ctx, m) {
   const showT = ui.toggle({ parent: controls, label: "a learned neuron", value: st.show, onChange: v => { st.show = v; if (v) adoptLearned(); write(); draw(); } });
   const nSeg = ui.segmented({ parent: controls, label: "neuron", options: range(7).map(a => ({ value: a, label: String(a + 1) })), value: st.a,
     onChange: v => { st.a = v; adoptLearned(); write(); draw(); } });
+
+  if (st.show) adoptLearned();
 
   const left = ui.h("div", { class: "nonlin-fiplot" }), right = ui.h("div", { class: "nonlin-fiplot" });
   const cvL = ui.h("canvas", { class: "nonlin-ficv", "aria-label": "response against drive; drag to change the drive, threshold and gain" });
@@ -64,7 +65,7 @@ export async function fiFigure(ctx, m) {
   function adoptLearned() {
     const L = learned[st.psi];
     st.g = 1 / L.Maa[st.a]; st.lam = hasL1(st.psi) ? L.lam : st.lam;
-    gSl?.set(st.g); lSl?.set(st.lam);
+    gSl.set(st.g); lSl.set(st.lam);
   }
   function write() {
     ctx.setParams({ psi: st.psi === "nonneg_l1" ? null : st.psi, neuron: st.show ? st.a + 1 : null });
@@ -100,7 +101,13 @@ export async function fiFigure(ctx, m) {
     const yq = resp(st.q, psi, st.lam, st.g);
     c.strokeStyle = P.mute2; c.setLineDash([4, 3]); c.lineWidth = 1;
     c.beginPath(); c.moveTo(X(st.q), m0.t); c.lineTo(X(st.q), H - m0.b); c.stroke(); c.setLineDash([]);
-    c.fillStyle = P.fg; c.beginPath(); c.arc(X(st.q), Y(clampY(yq)), 5.5, 0, 2 * Math.PI); c.fill();
+    if (Math.abs(yq) <= YMAX) { c.fillStyle = P.fg; c.beginPath(); c.arc(X(st.q), Y(yq), 5.5, 0, 2 * Math.PI); c.fill(); }
+    else {   // off the plotted range: an arrow at the edge, with the value
+      const ye = Y(Math.sign(yq) * YMAX), dir = Math.sign(yq);
+      c.fillStyle = P.fg; c.beginPath(); c.moveTo(X(st.q), ye - dir * 2); c.lineTo(X(st.q) - 6, ye + dir * 9); c.lineTo(X(st.q) + 6, ye + dir * 9); c.closePath(); c.fill();
+      c.font = "600 11px Inter, system-ui, sans-serif"; c.textAlign = st.q > 0 ? "right" : "left"; c.textBaseline = "middle";
+      c.fillText(`yₐ = ${ui.fmt(yq, 3)}, off scale`, X(st.q) + (st.q > 0 ? -10 : 10), ye + dir * 8);
+    }
     c.font = "600 11px Inter, system-ui, sans-serif"; c.textAlign = st.q > 0.1 ? "right" : "left"; c.textBaseline = "bottom";
     c.fillText(`q = ${ui.fmtFixed(st.q, 3)}`, X(st.q) + (st.q > 0.1 ? -6 : 6), H - m0.b - 4);
     // threshold handles
@@ -119,7 +126,6 @@ export async function fiFigure(ctx, m) {
     c.fillText(`gain (slope) 1/Mₐₐ = ${ui.fmt(st.g, 3)}`, m0.l + 6, m0.t + 4);
     if (hasL1(psi)) c.fillText(`threshold λ = ${ui.fmtFixed(st.lam, 3)}`, m0.l + 6, m0.t + 20);
   }
-  const clampY = y => Math.max(-YMAX, Math.min(YMAX, y));
 
   // ---------------------------------------------------------------- right plot: the 1-D problem
   function drawRight(W) {
@@ -152,6 +158,9 @@ export async function fiFigure(ctx, m) {
       const rightSide = X(vstar) > (m0.l + W) / 2;
       c.font = "600 11px Inter, system-ui, sans-serif"; c.textAlign = rightSide ? "right" : "left"; c.textBaseline = "top";
       c.fillText(`minimiser v* = yₐ = ${ui.fmtFixed(vstar, 3)}`, X(vstar) + (rightSide ? -8 : 8), Math.min(Y(fstar) + 10, H - m0.b - 16));
+    } else {
+      c.fillStyle = P.fg; c.font = "600 11px Inter, system-ui, sans-serif"; c.textAlign = vstar > 0 ? "right" : "left"; c.textBaseline = "top";
+      c.fillText(`minimiser at v = ${ui.fmt(vstar, 3)}, off scale ${vstar > 0 ? "→" : "←"}`, vstar > 0 ? W - m0.r - 4 : m0.l + 4, m0.t + 4);
     }
   }
 
@@ -209,7 +218,7 @@ export async function fiFigure(ctx, m) {
     const L = learned[st.psi];
     const lamTxt = hasL1(st.psi) ? `,\\ \\lambda=${st.lam.toFixed(3)}` : "";
     eq.innerHTML = `<span>$${p.tex}$</span><span class="mute">$q_a=${st.q.toFixed(3)}${lamTxt},\\ M_{aa}=${(1 / st.g).toFixed(4)}\\ \\Rightarrow\\ y_a=${y.toFixed(3)}$</span>` +
-      (st.show ? `<span class="mute nonlin-fisrc">dots: neuron ${st.a + 1} of <code>${p.state}</code> (seed 0, converged), learned $M_{aa}=${L.Maa[st.a].toFixed(4)}$${hasL1(st.psi) ? `, $\\lambda=${L.lam}$` : ""}</span>` : "");
+      (st.show ? `<span class="mute nonlin-fisrc">dots: neuron ${st.a + 1} of <code>${p.state}</code> (seed 0, final reference state), learned $M_{aa}=${L.Maa[st.a].toFixed(4)}$${hasL1(st.psi) ? `, $\\lambda=${L.lam}$` : ""}</span>` : "");
     ctx.renderMath(eq);
   }
   const szL = sized(left, w => drawLeft(w - 0)), szR = sized(right, w => drawRight(w - 0));

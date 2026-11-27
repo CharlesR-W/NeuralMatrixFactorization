@@ -11,13 +11,13 @@ import { dotChart, range, DEG } from "./sec_nonlin_util.js";
 const COND = [
   { value: "pred", label: "predictive $GG^\\top$", state: "rotation.predictive.nonneg.decay", ds: "rotation_pred", mat: "pred" },
   { value: "shuf", label: "control: pairing shuffled", state: "rotation.shuffled.nonneg.decay", ds: "rotation_shuf", mat: "shuf" },
-  { value: "geom", label: "control: raw increments $P^\\top P$", state: "rotation.increments.nonneg.decay", ds: "rotation_geom", mat: "geom" },
+  { value: "geom", label: "control: raw increments", state: "rotation.increments.nonneg.decay", ds: "rotation_geom", mat: "geom" },
 ];
 const MATS = [
   { value: "G", label: "score $G$", title: "past t against future s; an intermediate, not a target" },
   { value: "pred", label: "target $c\\,GG^\\top$", title: "the predictive circuit's target, the Gram matrix of its input features" },
   { value: "shuf", label: "shuffled $c\\,GG^\\top$", title: "the same with the future increments permuted in time" },
-  { value: "geom", label: "raw $P^\\top P$", title: "geometric similarity of the past increments (rescaled)" },
+  { value: "geom", label: "raw $\\hat P^\\top\\hat P$", title: "geometric similarity of the past increments, rescaled to unit mean squared norm" },
 ];
 // Phase lock and in-sample decode error of the shuffled control over 8 shuffles x 2 data seeds (lab/results/
 // predictive_controls.json, groups P5-shuf-n6-d0 / -d1; MATH.md 4.7.2: 0.27-0.59, median 0.44-0.48; 39-73 degrees).
@@ -111,9 +111,9 @@ export async function predictiveFigure(ctx, m) {
     for (let i = 0; i < T; i++) { const s = byPhase ? order[i] : i; for (let j = 0; j < T; j++) { const t = byPhase ? order[j] : j; disp[i * T + j] = A[s * T + t]; } }
     const r = mrange[view];
     const ax = byPhase ? "samples ordered by rotation phase" : "samples in time order";
-    hm.update({ values: disp, range: [-r, r], xlabel: view === "G" ? `future (${ax})` : ax, ylabel: view === "G" ? "past" : "", zlabel: { G: "$G_{st}$", pred: "$c\\,(GG^\\top)_{st}$", shuf: "$c\\,(GG^\\top)_{st}$ (shuffled)", geom: "$(P^\\top P)_{st}$" }[view] });
+    hm.update({ values: disp, range: [-r, r], xlabel: view === "G" ? `future (${ax})` : ax, ylabel: view === "G" ? "past" : "", zlabel: { G: "$G_{st}$", pred: "$c\\,(GG^\\top)_{st}$", shuf: "$c\\,(GG^\\top)_{st}$ (shuffled)", geom: "$(\\hat P^\\top\\hat P)_{st}$" }[view] });
     const x = MATS.find(z => z.value === view);
-    matTitle.innerHTML = `<span>${{ G: "The score matrix $G$: how well past $s$ predicts future $t$", pred: "The predictive target $c\\,GG^\\top$: two pasts are similar when they predict alike", shuf: "The shuffled control's target $c\\,GG^\\top$", geom: "Raw geometric similarity $P^\\top P$ of the past increments" }[view]}</span>`;
+    matTitle.innerHTML = `<span>${{ G: "The score matrix $G$: how well past $s$ predicts future $t$", pred: "The predictive target $c\\,GG^\\top$: two pasts are similar when they predict alike", shuf: "The shuffled control's target $c\\,GG^\\top$", geom: "Raw geometric similarity $\\hat P^\\top\\hat P$ of the past increments, rescaled to $\\langle\\lVert\\hat p\\rVert^2\\rangle=1$" }[view]}</span>`;
     matNote.textContent = check.ok ? ({ G: "Not symmetric, and not what the circuit fits: it is the intermediate whose GGᵀ is the target.", pred: "The Gram matrix of the fixed features B pₜ, equal to GGᵀ up to the scale c (checked on this page).", shuf: "The future increments are permuted in time before G is formed; the past increments are unchanged.", geom: "Dominated by the six noise dimensions, which carry 97.9% of the increments' variance." }[view] + ` Colour range ±${ui.fmt(mrange[view], 2)}.`) : matNote.textContent;
     ctx.renderMath(matTitle);
     void x;
@@ -155,7 +155,7 @@ export async function predictiveFigure(ctx, m) {
     };
     bars(toy.P[t], top0 + 6, P.cat[0], `past increment pₜ = z(t+1) − z(t)`);
     bars(toy.F[t], top0 + 6 + rowH + 14, P.cat[2], `future increment fₜ = z(t+3) − z(t+2)`);
-    tRead.textContent = hov ? `moment ${t} (hovered), phase ${Math.round(phase[t] * DEG)}°` : `moment t = ${t}, phase ${Math.round(phase[t] * DEG)}°`;
+    tRead.textContent = (hov ? `row moment s = ${t} of the hovered cell` : `moment t = ${t}`) + `; phase ${Math.round(phase[t] * DEG)}° (middle of the past increment)`;
   }
   function arrow(c, [x1, y1], [x2, y2], col, w) {
     const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), h = Math.min(9, L * 0.6);
@@ -192,7 +192,7 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- reference values
-  const groups = [{ label: "predictive GGᵀ" }, { label: "shuffled (shuffle 0)" }, { label: "shuffled (16 pairings)" }, { label: "raw increments PᵀP" }];
+  const groups = [{ label: "predictive GGᵀ" }, { label: "shuffled (shuffle 0)" }, { label: "shuffled (16 pairings)" }, { label: "raw increments" }];
   const gIdx = { pred: 0, shuf: 1, geom: 3 };
   const man = c => m.state(COND.find(x => x.value === c).state).expected;
   function refPoints(key, scale) {

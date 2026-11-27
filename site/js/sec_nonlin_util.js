@@ -13,10 +13,10 @@ export const range = n => Array.from({ length: n }, (_, i) => i);
 export const DEG = 180 / Math.PI;
 
 const GLYPH = {
-  signed: "M2 20 L30 4",
-  nonneg: "M2 15 L14 15 L30 3",
-  l1: "M2 23 L10 15 L20 15 L30 7",
-  nonneg_l1: "M2 15 L19 15 L30 6",
+  signed: "M4 25 L28 5",
+  nonneg: "M2 15 L16 15 L28 5",
+  l1: "M2 23 L10 15 L22 15 L30 7",
+  nonneg_l1: "M2 15 L21 15 L30 6",
 };
 export function fiGlyph(psi, title) {
   return `<svg class="fi-glyph" viewBox="0 0 32 26" width="32" height="26" role="img" aria-label="${title || "response curve"}">` +

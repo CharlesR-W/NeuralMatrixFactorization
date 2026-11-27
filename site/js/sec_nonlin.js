@@ -14,17 +14,17 @@ import { tilingFigure } from "./sec_nonlin_tiling.js";
 // The four cells. `wait`: the cell starts from another cell's weights at that cell's criterion (manifest init.kind warm).
 const CELLS = [
   { key: "sd", id: "ring.geometric.signed.decay", psi: "signed", row: 0, col: 0, name: "Signed, dense", fi: "linear",
-    note: "An arbitrary rotation of the constant mode and harmonics 1-3: each neuron covers the whole ring with several sign lobes." },
+    note: "A rotation of the constant mode and harmonics 1-3 (any rotation fits equally well); in these runs each neuron covers the whole ring with several sign lobes." },
   { key: "ss", id: "ring.geometric.l1.decay", psi: "l1", row: 0, col: 1, name: "Signed, sparse", fi: "soft threshold",
-    note: "Single bumps of either sign (flipping a neuron's sign is a symmetry). A unit can fall silent and stay silent: seed 2 keeps six." },
+    note: "In these runs, single bumps of either sign (flipping a neuron's sign is a symmetry). A unit can fall silent and stay silent: seed 2 keeps six." },
   { key: "nd", id: "ring.geometric.nonneg.decay", psi: "nonneg", row: 1, col: 0, name: "Nonnegative, dense", fi: "rectified",
-    note: "Seven single bumps, evenly spaced; where the tiling sits on the ring depends on the seed." },
+    note: "In these runs, seven single bumps, evenly spaced; where the tiling sits on the ring depends on the seed." },
   { key: "ns", id: "ring.geometric.nonneg_l1.decay", psi: "nonneg_l1", row: 1, col: 1, name: "Nonnegative, sparse", fi: "threshold-linear", wait: "nd",
-    note: "Narrower bumps. Warm start: it begins from the dense tiling's weights, which keeps all seven units; some random starts end with fewer units and a lower objective, so this is a chosen solution." },
+    note: "Narrower bumps in these runs. Warm start: it begins from the dense tiling's weights, which keeps all seven units; some random starts end with fewer units and a lower objective, so this is a chosen solution." },
 ];
 const SEEDS = [0, 1, 2, 3, 4];
 const BUDGET_MS = 10;          // engine time per animation frame, shared by the running cells
-const HEAVY_EVERY = 6;         // redraw the tile strips every n frames while playing
+const HEAVY_EVERY = 8;         // redraw the tile strips every n frames while playing
 
 export async function init(root, ctx) {
   const m = await E.loadManifest();
@@ -67,7 +67,7 @@ async function grid(ctx, m) {
 
   const cells = CELLS.map((c, i) => {
     const e = m.state(c.id), sp = e.spec;
-    const init = e.init.kind === "warm" ? "warm start from the dense tiling" : `random start, $|W_0|\\sim${e.init.w_scale}$`;
+    const init = e.init.kind === "warm" ? "warm start from the dense tiling" : `random start, $W_0$ entries $\\sim N(0,${e.init.w_scale}^2)$`;
     const recipe = [`$\\eta=${e.rates.eta_W}$`, sp.lam ? `$\\lambda=${sp.lam}$` : null, init].filter(Boolean).join(" · ");
     const status = ui.h("span", { class: "nonlin-status" });
     const ringBox = ui.h("div", { class: "nonlin-ring" }), tileBox = ui.h("div", { class: "nonlin-tiles" });
@@ -91,7 +91,7 @@ async function grid(ctx, m) {
       tooltip: (a, t) => ui.tipRows(`${c.name.toLowerCase()} · neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(theta[t] * 180 / Math.PI)}°` }, { name: "response fₐ", value: ui.fmt(cell.Y ? cell.Y[a * T + t] : NaN), color: colors[a], shape: "line" }]),
       onHover: a => { cell.hl = a; tl.highlight(a); } });
     const tl = tiles(tileBox, { factors: [], tile: 40, range: [-1, 1], sum: true, target: K32, targetLabel: "K", colors,
-      labels: range(e.k).map(a => `f${ui.sub(a + 1)}`), onHover: a => { cell.hl = a; rp.highlight(a); tl.highlight(a); },
+      onHover: a => { cell.hl = a; rp.highlight(a); tl.highlight(a); },
       tooltip: a => ui.tipRows(`neuron ${a + 1}'s tile`, [{ name: "share of trace YᵀY", value: cell.Y ? ui.fmtPct(share(cell.Y, a), 0) : "–" }]) });
     const cell = { ...c, entry: e, el, status, rp, tl, st, sim: null, Y: null, n: 0, reason: "running", hl: null, colors, tileBox };
     return cell;
@@ -133,7 +133,8 @@ async function grid(ctx, m) {
     for (const c of run) c.sim.step(speed, { timeBudgetMs: BUDGET_MS / run.length });
     startWaiting();
     const f = frame();
-    drawFrame(f, f.done || (++ticks % HEAVY_EVERY === 0));
+    ticks++;
+    if (f.done || ticks % 2 === 0) drawFrame(f, f.done || ticks % HEAVY_EVERY === 0);
     return f;
   }
   function resetAll() {

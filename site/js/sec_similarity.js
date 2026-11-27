@@ -31,6 +31,7 @@ async function shiftFigure(ctx, m) {
   let simAlpha = alpha === 0 ? 0 : 0.2;        // the circuit's own (certified) alpha
   let sim = new E.Sim(m, m.state(STATE[simAlpha]), ring, { seed: 0 });
   let switchNote = "";
+  let shownA = simAlpha, shownNote = "";   // the alpha and note of the frame on screen (it can be a scrubbed, older frame)
 
   // ---------------------------------------------------------------- layout
   slot.replaceChildren();
@@ -90,17 +91,17 @@ async function shiftFigure(ctx, m) {
     kTitle.innerHTML = `<span class="role" data-role="K">K</span><span>the target $K_\\alpha = K-\\alpha\\mathbf 1\\mathbf 1^\\top$, $\\alpha = ${alpha.toFixed(2)}$</span>`;
     ctx.renderMath(kTitle);
     drawProfile();
-    const pinned = alpha !== simAlpha;
+    const pinned = alpha !== shownA;
     learned.classList.toggle("pinned", pinned);
     const scanTxt = SCAN[alpha] ? ` A parameter scan at α = ${alpha} measured a median support of ${SCAN[alpha]}° (no certified state to show).` : "";
     lHead.innerHTML = pinned
-      ? `<b>Learned at α = ${simAlpha.toFixed(1)}</b>, the last certified value. No certified circuit at α = ${alpha.toFixed(2)}.${scanTxt}`
-      : `<b>Learned at α = ${simAlpha.toFixed(1)}</b>, live in your browser.`;
+      ? `<b>Learned at α = ${shownA.toFixed(1)}</b>${alpha === 0 || alpha === 0.2 ? "" : ", the last certified value"}. ${alpha === 0 || alpha === 0.2 ? `This frame is from before the switch to α = ${alpha.toFixed(1)}.` : `No certified circuit at α = ${alpha.toFixed(2)}.${scanTxt}`}`
+      : `<b>Learned at α = ${shownA.toFixed(1)}</b>, live in your browser.`;
   }
   let lastG = null;
   function drawProfile() {
     const series = [{ name: `target Kα (α = ${alpha.toFixed(2)})`, y: Kprof0.map(v => v - alpha), color: "--c-x", width: 2.2 }];
-    if (lastG) series.push({ name: `learned YᵀY (α = ${simAlpha.toFixed(1)})`, y: diagMean(lastG), color: "--c-y", width: 2.2, dash: alpha !== simAlpha });
+    if (lastG) series.push({ name: `learned YᵀY (α = ${shownA.toFixed(1)})`, y: diagMean(lastG), color: "--c-y", width: 2.2, dash: alpha !== shownA });
     prof.update({ series });
   }
   function maybeSwitch() {
@@ -115,7 +116,7 @@ async function shiftFigure(ctx, m) {
   }
   function frame(heavy) {
     const s = sim.snapshot();
-    const f = { t: s.n, Y: s.Y.a.slice(), gram: s.gramErr, reason: s.reason, fc: s.firstCrossing, a: simAlpha };
+    const f = { t: s.n, Y: s.Y.a.slice(), gram: s.gramErr, reason: s.reason, fc: s.firstCrossing, a: simAlpha, note: switchNote };
     if (sim.done) { f.done = true; f.doneLabel = s.reason === "criterion" ? "converged (learning residual < 10⁻⁴)" : `stopped: ${s.reason}`; }
     drawLearned(f, heavy || f.done);
     return f;
@@ -124,8 +125,10 @@ async function shiftFigure(ctx, m) {
     const Y = new E.Mat(7, T, f.Y), rows = range(7).map(a => f.Y.subarray(a * T, (a + 1) * T));
     rp.update({ fields: rows });
     const fs = E.readouts.fieldStats(Y, ring.theta);
+    const changedA = f.a !== shownA; shownA = f.a; shownNote = f.note || "";
     stats.update({ a: f.a, width: fs.widthMedian, gram: f.gram, live: fs.nLive });
-    lStatus.textContent = (f.reason === "criterion" ? `Converged at step ${f.fc}. ` : f.reason === "running" ? "Learning. " : `Stopped: ${f.reason}. `) + switchNote;
+    lStatus.textContent = (f.reason === "criterion" ? `Converged at step ${f.fc}. ` : f.reason === "running" ? "Learning. " : `Stopped: ${f.reason}. `) + shownNote;
+    if (changedA) drawTarget();
     if (heavy) {
       const Gm = E.circuit.responseGram(Y);
       for (let p = 0; p < T * T; p++) G[p] = Gm.a[p];

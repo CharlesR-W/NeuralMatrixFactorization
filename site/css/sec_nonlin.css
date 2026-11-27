@@ -68,3 +68,5 @@
   #nonlin .nonlin-ficontrols .seg { flex-wrap: wrap; }
   #nonlin .nonlin-head > .u-transport { flex: 1 1 100%; max-width: none; min-width: 0; }
 }
+/* the live figures update text and canvases every frame: keep the resulting layout work inside them */
+#nonlin .nonlin-cell, #nonlin .nonlin-head, #nonlin .nonlin-slot { contain: content; }
