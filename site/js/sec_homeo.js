@@ -14,6 +14,10 @@ import { P, withAlpha } from "./palette.js";
 import { buildLookup } from "./sec_homeo_lookup.js";
 
 const { Mat, linalg: L, readouts: R } = E;
+// While learning, the canvases (output cloud) redraw every frame; DOM and SVG views (stat tiles, the main chart of a
+// figure) at most every 100 ms and secondary SVG charts every 200 ms, in frames that ui.every aligns with the
+// transport readout; everything on done, seek and pause (the transport redraws a paused run through onSeek).
+const domDue = ui.every(100), heavyDue = ui.every(200);
 
 export async function init(root, ctx) {
   const m = await E.loadManifest();
@@ -78,7 +82,6 @@ async function cloudFigure(ctx, m, gauss, pc) {
 
   const predOf = rule => sig.map(s => (RULES[rule].p === 1 ? 1 : s));   // beta = gamma = 1 (MATH.md 4.2.1)
   const drawEq = () => { eq.innerHTML = `$$${RULES[st.rule].tex}$$`; ui.renderMath(eq); };
-  let tick = 0;
   const frameOf = s => {
     const f = { t: s.n, rule: st.rule, W: s.W.a.slice(), M: s.M.a.slice(), Y: s.Y.a.slice(), lr: s.learnRes,
       done: s.reason !== "running", doneLabel: doneLabel(s) };
@@ -93,8 +96,9 @@ async function cloudFigure(ctx, m, gauss, pc) {
     outPlot.update({ pts: z, ells: [{ S: [pred[0], 0, pred[1]], dash: true }, { S: moment2(z), dash: false }] });
     const spec = R.outputSpectrum(Y), meig = Array.from(L.eigvalsh(M)).reverse();
     const viol = whitenDist(spec);
-    stats.update({ n: f.t, lr: f.lr, viol, ang: subspaceAngle(F, pc) });
-    if (!live || ++tick % 3 === 0 || f.done) {
+    const dom = !live || f.done || domDue();
+    if (dom) stats.update({ n: f.t, lr: f.lr, viol, ang: subspaceAngle(F, pc) });
+    if (!live || f.done || (dom && heavyDue())) {
       varChart.update({ series: [{ name: "input σᵢ", values: sig, color: "--c-x" }, { name: "output sᵢ", values: spec, color: "--c-y" }], overlay: { name: `predicted sᵢ (${RULES[f.rule].name})`, values: pred } });
       mChart.update({ series: [{ name: "eig M (descending)", values: meig, color: "--c-M" }] });
     }
@@ -259,20 +263,22 @@ async function pFamilyFigure(ctx, m, gauss) {
     ui.renderMath(badge);
     stats.update({ rho: sim.rates.eta_M / sim.rates.eta_W, rs: rhoStar(sig, p).value });
   }
-  let tick = 0;
   function frameOf(s) {
     spec = R.outputSpectrum(s.Y);
     const pr = predOf(st.p), dev = Math.max(...spec.map((v, i) => Math.abs(v - pr[i]) / pr[i]));
     if (s.reason === "criterion" && !st.visited.has(st.p)) st.visited.set(st.p, spec.slice());
     if (!st.dev.x.length || s.n > st.dev.x[st.dev.x.length - 1]) { st.dev.x.push(s.n); st.dev.y.push(dev); }
-    stats.update({ n: s.n, dev });
-    const done = s.reason !== "running";
-    if (++tick % 3 === 0 || done || s.n === 0) { drawChart(); devChart.update({ series: [{ name: "deviation", x: st.dev.x.slice(), y: st.dev.y.slice(), color: "--c-y" }], xrange: [0, Math.max(50, st.dev.x[st.dev.x.length - 1] || 0)] }); }
+    const done = s.reason !== "running", all = done || s.n === 0 || !playingNow;
+    const dom = all || domDue();
+    if (dom) { stats.update({ n: s.n, dev }); drawChart(); }
+    if (all || (dom && heavyDue())) drawDev();
     return { t: s.n, spec: spec.slice(), dev, done, doneLabel: s.reason === "criterion" ? `converged at step ${s.n}` : done ? `stopped: ${s.reason}` : "" };
   }
+  const drawDev = () => devChart.update({ series: [{ name: "deviation", x: st.dev.x.slice(), y: st.dev.y.slice(), color: "--c-y" }], xrange: [0, Math.max(50, st.dev.x[st.dev.x.length - 1] || 0)] });
+  let playingNow = false;   // frameOf called from onTick: throttle the DOM views
   const tp = ui.transport({ parent: tpBox, watch: slot.closest("figure"), speeds: [1, 4, 16], speed: 4, timeFmt: t => `step ${ui.fmtInt(t)}`,
-    onTick: sp => frameOf(sim.step(sp, { timeBudgetMs: 8 })),
-    onSeek: f => { spec = f.spec; stats.update({ n: f.t, dev: f.dev }); drawChart(); },
+    onTick: sp => { playingNow = true; try { return frameOf(sim.step(sp, { timeBudgetMs: 8 })); } finally { playingNow = false; } },
+    onSeek: f => { spec = f.spec; stats.update({ n: f.t, dev: f.dev }); drawChart(); drawDev(); },
     onReset: () => { st.dev = { x: [], y: [] }; return frameOf(sim.reset()); } });
   let gen = 0;
   async function choose(p, { fromUrl = false } = {}) {
@@ -347,7 +353,7 @@ async function stabilityFigure(ctx, m) {
   const resChart = lineChart(resBox, { series: [], ylog: true, yrange: [1e-5, 3], xlabel: "step", height: 200, legend: false, refs: [{ y: 1e-4, label: "criterion 10⁻⁴" }], yfmt: v => ui.fmt(v, 1) });
   const ratioChart = barChart(ratioBox, { labels: [], values: [], height: 200, yrange: [0, 2.2], ylabel: "ratio", yfmt: v => ui.fmt(v, 2) });
 
-  let run = null, tp = null, hist = { x: [], y: [] }, tick = 0, gen = 0, rmax = 2.2;
+  let run = null, tp = null, hist = { x: [], y: [] }, gen = 0, rmax = 2.2;
   const pred = q => DATA[q.data].sig.map(s => (q.p === 1 ? 1 : Math.pow(s, q.p - 1)));
   function drawRun(f) {
     const q = st.pt, spec = R.outputSpectrum(f.Y), pr = pred(q), ratio = spec.map((v, i) => v / pr[i]);
@@ -373,7 +379,8 @@ async function stabilityFigure(ctx, m) {
     } else {
       tp = ui.transport({ parent: tpBox, watch: slot.closest("figure"), speeds: [1, 4, 16, 64], speed: 16, timeFmt: t => `step ${ui.fmtInt(t)}`,
         onTick: sp => { const s = run.step(sp, { timeBudgetMs: 8 }); push(s.n, s.learnRes); const done = s.reason !== "running";
-          if (++tick % 3 === 0 || done) drawRun(s); else stats.update({ lr: s.learnRes });
+          const dom = domDue();
+          if (done || (dom && heavyDue())) drawRun(s); else if (dom) stats.update({ lr: s.learnRes });
           return { t: s.n, Y: s.Y.a.slice(), lr: s.learnRes, done, doneLabel: s.reason === "criterion" ? `converged at step ${ui.fmtInt(s.n)}` : done ? `stopped: ${s.reason}` : "" }; },
         onSeek: fr => { stats.update({ lr: fr.lr }); drawRun({ Y: new Mat(run.entry.k, run.X.c, fr.Y), learnRes: fr.lr }); },
         onReset: () => { rmax = 2.2; hist = { x: [], y: [] }; const s = run.reset(); push(s.n, s.learnRes); drawRun(s); return { t: s.n, Y: s.Y.a.slice(), lr: s.learnRes }; } });
@@ -410,7 +417,7 @@ async function stabilityFigure(ctx, m) {
     syncControls();
     const r = q.kind === "replay" ? await E.createReplay(m, q.id) : await E.createSim(m, q.id, { seed: 0 });
     if (g !== gen) return;
-    run = r; tick = 0; makeTransport(q); tp.reset();
+    run = r; makeTransport(q); tp.reset();
   }
   function onP(p) {
     const D = DATA[st.pt.data];

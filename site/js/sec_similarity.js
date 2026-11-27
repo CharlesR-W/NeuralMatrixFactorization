@@ -12,7 +12,9 @@ import { predictiveFigure } from "./sec_similarity_pred.js";
 
 const STATE = { 0: "ring.geometric.nonneg.decay", 0.2: "ring.shifted.nonneg.decay" };
 const SCAN = { 0.1: 135, 0.3: 108 };      // MATH.md 4.3, lab/results/ring_k7_scan.json N-*: median support, no certified state
-const HEAVY_EVERY = 5;
+// While learning: the ring plot (canvas) every frame, the stat tiles and status line at most every 100 ms, the Gram
+// map and the profile chart every 200 ms (ui.every aligns these with the transport readout); all on seek and pause.
+const domDue = ui.every(100), heavyDue = ui.every(200);
 
 export async function init(root, ctx) {
   const m = await E.loadManifest();
@@ -41,9 +43,8 @@ async function shiftFigure(ctx, m) {
     help: "The circuit is certified at α = 0 and α = 0.2 only.",
     onInput: v => { alpha = snap(v); drawTarget(); maybeSwitch(); ctx.setParams({ alpha: alpha === 0.2 ? null : alpha }); } });
   const tp = ui.transport({ parent: head, watch: slot.closest("figure"), autoplay: true, speeds: [1, 4, 16], speed: 4, timeFmt: t => `step ${ui.fmtInt(t)}`,
-    onTick: sp => { sim.step(sp, { timeBudgetMs: 8 }); return frame(++ticks % HEAVY_EVERY === 0); },
+    onTick: sp => { sim.step(sp, { timeBudgetMs: 8 }); const dom = domDue(), heavy = dom && heavyDue(); return frame(heavy, !dom); },
     onSeek: f => drawLearned(f, true), onReset: () => { sim.reset({ seed: 0 }); switchNote = ""; return frame(true); } });
-  let ticks = 0;
 
   const top = ui.h("div", { class: "chart-row similarity-row" });
   const kBox = ui.h("div"), profBox = ui.h("div");
@@ -114,16 +115,17 @@ async function shiftFigure(ctx, m) {
     tp.clearHistory(); tp.record(frame(true)); drawTarget();
     if (!tp.playing) tp.play();
   }
-  function frame(heavy) {
+  function frame(heavy, canvasOnly = false) {
     const s = sim.snapshot();
     const f = { t: s.n, Y: s.Y.a.slice(), gram: s.gramErr, reason: s.reason, fc: s.firstCrossing, a: simAlpha, note: switchNote };
     if (sim.done) { f.done = true; f.doneLabel = s.reason === "criterion" ? "converged (learning residual < 10⁻⁴)" : `stopped: ${s.reason}`; }
-    drawLearned(f, heavy || f.done);
+    drawLearned(f, heavy || f.done, canvasOnly && !f.done);
     return f;
   }
-  function drawLearned(f, heavy) {
+  function drawLearned(f, heavy, canvasOnly = false) {
     const Y = new E.Mat(7, T, f.Y), rows = range(7).map(a => f.Y.subarray(a * T, (a + 1) * T));
     rp.update({ fields: rows });
+    if (canvasOnly) return;
     const fs = E.readouts.fieldStats(Y, ring.theta);
     const changedA = f.a !== shownA; shownA = f.a; shownNote = f.note || "";
     stats.update({ a: f.a, width: fs.widthMedian, gram: f.gram, live: fs.nLive });

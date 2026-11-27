@@ -74,7 +74,7 @@ export async function init(root, ctx) {
     timeFmt: t => `step ${ui.fmtInt(t)}`,
     onTick: speed => tick(speed),
     onReset: () => resetRun(),
-    onSeek: f => drawFrame(f),
+    onSeek: f => { drawFrame(f); if (run?.chartsStale) drawCharts(); },
   });
   const presetLine = ui.h("div", { class: "versus-preset" });
   const ctlRight = ui.h("div", { class: "versus-ctl-right" }, tr.el, presetLine);
@@ -168,7 +168,7 @@ export async function init(root, ctx) {
       const rg = 1.05 * Math.max(ref[run.cfg.e.id].ymax, m0);
       views.lCode.update({ range: rg }); views.rCode.update({ range: rg });
     }
-    const f = frameOf(true);
+    const f = frameOf();
     drawCharts();
     return f;
   }
@@ -192,18 +192,23 @@ export async function init(root, ctx) {
       record(a, b);
       if (performance.now() - t0 > 9) break;
     }
-    run.ticks = (run.ticks || 0) + 1;
-    if (run.ticks % 5 === 0 || stop || sim.n >= cfg.horizon) drawCharts();
-    const f = frameOf(false);
-    if (stop || sim.n >= cfg.horizon) { drawCharts(); f.done = true; f.doneLabel = stop && stop !== "horizon" ? `stopped: ${stop}` : `end of the horizon (${ui.fmtInt(cfg.horizon)} ${cfg.online ? "epochs" : "steps"})`; }
+    const end = !!stop || sim.n >= cfg.horizon;
+    const dom = end || domDue();
+    if (end || (dom && chartsDue())) drawCharts(); else run.chartsStale = true;
+    const f = frameOf(!end, dom);
+    if (end) { f.done = true; f.doneLabel = stop && stop !== "horizon" ? `stopped: ${stop}` : `end of the horizon (${ui.fmtInt(cfg.horizon)} ${cfg.online ? "epochs" : "steps"})`; }
     return f;
   }
 
-  function frameOf() {
+  // lazy (while playing): the matrices (canvas) every frame, the two codes (canvas) every other frame, the circuit,
+  // stat tiles and badge at most every 100 ms, the three line charts every 300 ms (ui.every aligns these with the
+  // transport readout); everything on reset, seek, pause and at the end
+  const domDue = ui.every(100), chartsDue = ui.every(300);
+  function frameOf(lazy = false, dom = true) {
     const { sim, it } = run, a = sim.snapshot({ gram: false }), b = it.snapshot({ gram: false });
     const i = run.xs.length - 1;
     const f = { t: a.n, i, Yc: a.Y.copy(), Yi: b.Y.copy(), W: a.W.copy(), M: a.M.copy(), P: b.P ? b.P.copy() : covOf(b.Y), gap: run.gap[i], Jc: run.Jc[i], Ji: run.Ji[i], mean: i > 0 ? run.sum / i : NaN, code: codeDiff(a.Y, b.Y) };
-    drawFrame(f);
+    drawFrame(f, lazy && !dom);
     return f;
   }
 
@@ -269,13 +274,16 @@ export async function init(root, ctx) {
     presetLine.innerHTML = bits.join(" · ");
   }
 
-  function drawFrame(f) {
+  let drawn = 0;
+  function drawFrame(f, canvasOnly = false) {
     if (!views || !f) return;
     const toRows = Y => { const out = [], T = Y.c; for (let a = 0; a < Y.r; a++) out.push(Y.a.subarray(a * T, (a + 1) * T)); return out; };
+    if (canvasOnly && drawn++ % 2) { views.lMat.update({ values: f.M.a }); views.rMat.update({ values: f.P.a }); return; }   // the two codes at ~30 Hz, together
     if (views.lCode.update && run.cfg.ds.name === "ring") { views.lCode.update({ fields: toRows(f.Yc) }); views.rCode.update({ fields: toRows(f.Yi) }); }
     else { views.lCode.update({ values: f.Yc.a }); views.rCode.update({ values: f.Yi.a }); }
-    views.circ.update({ W: f.W.a, M: f.M.a });
     views.lMat.update({ values: f.M.a }); views.rMat.update({ values: f.P.a });
+    if (canvasOnly) return;
+    views.circ.update({ W: f.W.a, M: f.M.a });
     stats.update({ gap: f.gap, mean: f.mean, code: f.code, Jc: f.Jc, Ji: f.Ji });
     const exact = f.gap < 1e-12;
     gapBadge.classList.toggle("is-equal", exact);
@@ -286,6 +294,7 @@ export async function init(root, ctx) {
   }
 
   function drawCharts() {
+    run.chartsStale = false;
     const xs = run.xs, h = run.cfg.horizon;
     const gx = xs.slice(1), gy = run.gap.slice(1).map(v => Math.max(v, 1e-17));
     gapChart.update({ series: [{ name: "gap", x: gx, y: gy, color: "--fg", width: 1.8 }], xrange: [0, h] });

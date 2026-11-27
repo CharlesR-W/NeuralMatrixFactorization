@@ -15,7 +15,10 @@ import * as C from "./sec_hero_catalog.js";
 
 const TAU = 2 * Math.PI;
 const SPEEDS = [1, 4, 16];
-const HEAVY_EVERY = 10;         // redraw the T x T maps, line charts and readouts every few ticks
+// While learning, the fields (canvas) redraw every frame; the circuit (SVG), W and M at most every 100 ms; the T x T
+// maps, line charts, stat tiles and the synapse panel every 200 ms (its history chart every 400 ms); everything on
+// done, seek and pause. ui.every aligns these with the transport readout, so DOM changes share frames.
+const domDue = ui.every(100), heavyDue = ui.every(200), synDue = ui.every(400);
 const MAX_PTS = 300;           // points per trace drawn (older points are thinned)
 const fmtStep = v => ui.fmtInt(v);
 const SUPS = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
@@ -358,10 +361,12 @@ export async function init(root, ctx) {
       wmax = updScale.w; mmax = updScale.m;
     }
     const s = D.order[Math.min(stim, D.T - 1)];
-    const x = new Float64Array(D.d), y = new Float64Array(k);
-    for (let i = 0; i < D.d; i++) x[i] = D.X.a[i * D.T + s];
-    if (f.Y) for (let a = 0; a < k; a++) y[a] = f.Y[a * D.T + s];
-    if (circuitToo) circ.update({ W, M, x, y, wmax, mmax });
+    if (circuitToo) {
+      const x = new Float64Array(D.d), y = new Float64Array(k);
+      for (let i = 0; i < D.d; i++) x[i] = D.X.a[i * D.T + s];
+      if (f.Y) for (let a = 0; a < k; a++) y[a] = f.Y[a * D.T + s];
+      circ.update({ W, M, x, y, wmax, mmax });
+    }
     // fields
     if (D.kind === "gauss") views.fields.update({ values: filtersEig(matOf(f.W, k, D.d), matOf(f.M, k, k), D).a });
     else if (f.Y) {
@@ -376,16 +381,19 @@ export async function init(root, ctx) {
       const prefs = D.kind === "ring" && (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1") ? Array.from(E.readouts.wRowCentre(matOf(f.W, k, D.d), D.ds.phi).centre) : null;
       views.fields.update({ fields, dataColors: dc, prefs });
     }
-    circNote.innerHTML = D.kind === "ring" ? `Stimulus at ${Math.round(D.angles[s] * 180 / Math.PI)}°: node fill is the input and the response to it.` : D.kind === "rotation" ? `Time step ${s} (phase ${Math.round(D.angles[s] * 180 / Math.PI)}°): node fill is the input and the response to it.` : `Sample ${s}: node fill is the input and the response to it.`;
+    if (circuitToo) {
+      const note = D.kind === "ring" ? `Stimulus at ${Math.round(D.angles[s] * 180 / Math.PI)}°: node fill is the input and the response to it.` : D.kind === "rotation" ? `Time step ${s} (phase ${Math.round(D.angles[s] * 180 / Math.PI)}°): node fill is the input and the response to it.` : `Sample ${s}: node fill is the input and the response to it.`;
+      if (note !== circNoteText) { circNoteText = note; circNote.innerHTML = note; }
+    }
   }
-  function drawHeavy(f) {
+  let circNoteText = "";
+  function drawHeavy(f, exact = false) {   // exact: also redraw the synapse history now
     if (!f || !views) return;
     const S = stCache.get(f.id), D = S.D, k = S.k;
     const Y = f.Y ? matOf(f.Y, k, D.T) : null;
-    views.wmap.update({ values: f.W });
-    views.mmap.update({ values: f.M });
+    drawMats(f);
     if (Y && views.gr) {
-      const T = D.T, o = D.order, G = new Float32Array(T * T);
+      const T = D.T, o = D.order, G = views.gbuf?.length === T * T ? views.gbuf : (views.gbuf = new Float32Array(T * T));
       for (let si = 0; si < T; si++) for (let ti = si; ti < T; ti++) { let v = 0; const a0 = o[si], b0 = o[ti]; for (let a = 0; a < k; a++) v += f.Y[a * T + a0] * f.Y[a * T + b0]; G[si * T + ti] = v; G[ti * T + si] = v; }
       views.gr.update({ values: G });
     }
@@ -415,9 +423,10 @@ export async function init(root, ctx) {
     }
     if (f.wv != null) ex.wv = f.wv;
     stats?.update({ step: f.t, J: f.J, lr: f.lr, gram: f.gram, ...ex });
-    drawSyn(false);
+    drawSyn(exact);
   }
-  const draw = f => { if (!f) return; last = f; drawLight(f); drawHeavy(f); };
+  function drawMats(f) { views.wmap.update({ values: f.W }); views.mmap.update({ values: f.M }); }
+  const draw = f => { if (!f) return; last = f; drawLight(f); drawHeavy(f, true); };
 
   // ------------------------------------------------------------------ stat tiles (rebuilt per state)
   let stats = null;
@@ -484,11 +493,13 @@ export async function init(root, ctx) {
       ui.h("div", { class: "hs-row" }, ui.h("span", { class: "hs-k", text: decName }), bar(tm.dec, "dec"), ui.h("span", { class: "hs-v", text: ui.fmt(tm.dec, 3) })),
       ui.h("div", { class: "hs-row hs-net" }, ui.h("span", { class: "hs-k", text: W ? "update  ΔW / η_W" : "update  ΔM / η_M" }), ui.h("span"), ui.h("span", { class: "hs-v", text: ui.fmt(tm.prod - tm.dec, 2) })));
     // history over the recorded frames of this run
-    if (force || key !== synKey || (tick % (HEAVY_EVERY * 2) === 0)) {
+    if (force || key !== synKey || synDue()) {
       synKey = key;
       const fr = (tr?.frames || []).filter(f => f.Y && stCache.get(f.id)?.k === k);
+      if (last.Y && !fr.includes(last) && !(tr?.frames || []).some(g => g.t > last.t)) fr.push(last);   // a final frame not yet recorded
       const step = Math.max(1, Math.ceil(fr.length / 200)), xs = [], a = [], b = [];
-      for (let i = 0; i < fr.length; i += step) { const q = synTerms(fr[i], sy); if (!q) continue; xs.push(fr[i].t); a.push(q.prod); b.push(q.dec); }
+      // every step-th frame, and always the last one
+      for (let i = 0; i < fr.length; i = i + step < fr.length || i === fr.length - 1 ? i + step : fr.length - 1) { const q = synTerms(fr[i], sy); if (!q) continue; xs.push(fr[i].t); a.push(q.prod); b.push(q.dec); }
       const series = [{ name: W ? "Hebbian term" : "correlation term", x: xs, y: a, color: "--fg" }, { name: W ? "decay term" : p === 1 ? "target term" : "decay term", x: xs, y: b, color: "--mute", dash: true }];
       if (!synChart) synChart = lineChart(synChartBox, { series, height: 120, xlabel: run.mode === "online" ? "epochs" : "steps", legend: true });
       else synChart.update({ series, xlabel: run.mode === "online" ? "epochs" : "steps" });
@@ -550,8 +561,10 @@ export async function init(root, ctx) {
         }
         pushTrace(f);
         last = f;
-        drawLight(f, { circuitToo: f.done || tick % 2 === 0 });   // the circuit's SVG every other tick
-        if (f.done || run.kind === "replay" || tick % HEAVY_EVERY === 0) drawHeavy(f);
+        const all = f.done || run.kind === "replay", dom = all || domDue();
+        drawLight(f, { circuitToo: dom });
+        if (all || (dom && heavyDue())) drawHeavy(f, f.done);
+        else if (dom) drawMats(f);
         return f;
       },
       onSeek: f => { draw(f); },

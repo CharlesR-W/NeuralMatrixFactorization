@@ -24,7 +24,9 @@ const CELLS = [
 ];
 const SEEDS = [0, 1, 2, 3, 4];
 const BUDGET_MS = 10;          // engine time per animation frame, shared by the running cells
-const HEAVY_EVERY = 8;         // redraw the tile strips every n frames while playing
+// While playing: the ring plots (canvas) every other frame, half of them in each, the stat tiles and status lines at most every 100 ms, the
+// tile strips every 300 ms (ui.every aligns these with the transport readout); everything on done, seek and pause.
+const domDue = ui.every(100), heavyDue = ui.every(300);
 
 export async function init(root, ctx) {
   const m = await E.loadManifest();
@@ -129,11 +131,13 @@ async function grid(ctx, m) {
   }
   let ticks = 0;
   function tick(speed) {
+    ticks++;
     const run = cells.filter(c => c.sim && !c.sim.done && c.sim.reason === "running");
     for (const c of run) c.sim.step(speed, { timeBudgetMs: BUDGET_MS / run.length });
     startWaiting();
     const f = frame();
-    drawFrame(f, f.done || (++ticks % HEAVY_EVERY === 0));
+    if (f.done) drawFrame(f, true);
+    else { const dom = domDue(), heavy = dom && heavyDue(); drawFrame(f, heavy, !dom); }
     return f;
   }
   function resetAll() {
@@ -146,24 +150,31 @@ async function grid(ctx, m) {
   }
 
   // ---------------------------------------------------------------- drawing
-  function drawFrame(f, heavy) {
+  // canvasOnly (while playing, between the throttled frames): the ring plots only
+  function drawFrame(f, heavy, canvasOnly = false) {
     cells.forEach((c, i) => {
       const s = f.cells[i];
       if (!s) {
+        if (canvasOnly && c.waitShown) return;
+        c.waitShown = true;
         c.Y = null; c.rp.update({ fields: [] }); if (heavy) c.tl.update({ factors: [] });
         c.status.className = "nonlin-status wait"; c.status.textContent = "waiting for the dense tiling";
         c.st.update({ live: null, width: null, gram: null, n: null });
         c.el.classList.add("waiting");
         return;
       }
-      c.el.classList.remove("waiting");
-      const Ym = new E.Mat(7, T, s.Y);
-      c.Y = s.Y;
+      if (canvasOnly && s.reason !== "running" && c.drawnN === s.n) return;   // a finished cell: nothing moved
+      if (canvasOnly && (ticks + i) % 2) return;   // between throttled frames each ring redraws every other frame (~30 Hz)
+      c.Y = s.Y; c.waitShown = false; c.drawnN = s.n;
       const rows = range(7).map(a => s.Y.subarray(a * T, (a + 1) * T));
       c.rp.update({ fields: rows });
+      if (canvasOnly) return;
+      c.el.classList.remove("waiting");
+      const Ym = new E.Mat(7, T, s.Y);
       const fs = E.readouts.fieldStats(Ym, ring.theta);
       c.st.update({ live: fs.nLive, width: fs.widthMedian, gram: s.gram, n: s.n });
-      if (heavy) { c.tl.update({ factors: rows }); if (c.hl != null) c.tl.highlight(c.hl); }
+      if (heavy && !(s.reason !== "running" && c.tilesN === s.n)) { c.tilesN = s.n;   // a finished cell's tiles are already drawn
+        c.tl.update({ factors: rows }); if (c.hl != null) c.tl.highlight(c.hl); }
       const done = s.reason === "criterion";
       c.status.className = "nonlin-status " + (done ? "ok" : s.reason === "running" ? "run" : "bad");
       c.status.textContent = done ? `converged at step ${s.fc ?? s.n}` : s.reason === "running" ? "learning" : `stopped: ${s.reason}`;

@@ -26,7 +26,9 @@ const SHUF16 = {
   dec: [47.8, 39.4, 72.7, 45.3, 59.4, 68.1, 58.6, 62.1, 54.0, 63.0, 51.9, 47.6, 59.2, 51.9, 51.8, 50.6],
 };
 const TOY = { T: 400, omega: 2 * Math.PI / 25, phaseNoise: 0.05, nuisance: 0.5, nNuis: 6, tau: 1, zeta: 2 };
-const HEAVY_EVERY = 5;
+// While learning: the ring plot (canvas) every other frame, the readouts and stat tiles at most every 100 ms, the two
+// reference strips every 300 ms (ui.every aligns these with the transport readout); everything on seek and pause.
+const domDue = ui.every(100), heavyDue = ui.every(300);
 
 export async function predictiveFigure(ctx, m) {
   const slot = ctx.slot("predictive");
@@ -77,9 +79,8 @@ export async function predictiveFigure(ctx, m) {
   const seedSeg = ui.segmented({ parent: ctl, label: "seed", options: [0, 1, 2, 3, 4].map(s => ({ value: s, label: String(s) })), value: seed,
     onChange: v => { seed = v; write(); switchCond(); } });
   const tp = ui.transport({ parent: ctl, watch: slot.closest("figure"), autoplay: true, speeds: [2, 8, 32], speed: 8, timeFmt: t => `step ${ui.fmtInt(t)}`,
-    onTick: sp => { sim.step(sp, { timeBudgetMs: 9 }); return frame(++ticks % HEAVY_EVERY === 0); },
+    onTick: sp => { sim.step(sp, { timeBudgetMs: 9 }); const dom = domDue(), heavy = dom && heavyDue(); return frame(heavy, !dom); },
     onSeek: f => drawLearned(f), onReset: () => { sim.reset({ seed }); return frame(true); } });
-  let ticks = 0;
   const ringBox = ui.h("div");
   const stats = ui.stats({ cols: 2, items: [
     { key: "lock", label: "phase lock (mean)", fmt: v => ui.fmtFixed(v, 2), help: "each unit's mean resultant length over the rotation phase, averaged over the six units; 1 = all of a unit's activity at one phase" },
@@ -120,13 +121,19 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- the toy animation
-  let toyOn = playT.get(), tToy = 0, acc = 0;
-  ui.animate(toyCv, dt => { if (!toyOn) return; acc += dt; if (acc > 0.14) { acc = 0; tToy = (tToy + 1) % T; drawToy(); } });
-  const sizeToy = () => drawToy();
-  new ResizeObserver(sizeToy).observe(toyBox);
+  // the toy steps every 0.14 s; it is drawn in the frames ui.every aligns with the other throttled DOM updates
+  let toyOn = playT.get(), tToy = 0, acc = 0, toyPending = false, toyW = 0;
+  const toyDue = ui.every(100);
+  ui.animate(toyCv, dt => {
+    const due = toyDue();
+    if (!toyOn) return;
+    acc += dt; if (acc > 0.14) { acc = 0; tToy = (tToy + 1) % T; toyPending = true; }
+    if (toyPending && due) { toyPending = false; drawToy(); }
+  });
+  new ResizeObserver(() => { toyW = Math.floor(toyBox.clientWidth); drawToy(); }).observe(toyBox);
   window.addEventListener("palettechange", () => { if (slot.isConnected) { drawToy(); } });
   function drawToy() {
-    const W = Math.floor(toyBox.clientWidth); if (!W) return;
+    const W = toyW || Math.floor(toyBox.clientWidth); if (!W) return;
     const narrow = W < 480, t = hov ? hov[0] : tToy, H = narrow ? 520 : Math.round(Math.min(330, W * 0.78));
     const c = hidpiCanvas(toyCv, W, H);
     const R = narrow ? Math.min(100, W * 0.3) : Math.min(H * 0.36, W * 0.22), cx = narrow ? W / 2 : R + 22, cy = narrow ? R + 12 : H / 2;
@@ -155,7 +162,8 @@ export async function predictiveFigure(ctx, m) {
     };
     bars(toy.P[t], top0 + 6, P.cat[0], `past increment pₜ = z(t+1) − z(t)`);
     bars(toy.F[t], top0 + 6 + rowH + 14, P.cat[2], `future increment fₜ = z(t+3) − z(t+2)`);
-    tRead.textContent = (hov ? `row moment s = ${t} of the hovered cell` : `moment t = ${t}`) + `; phase ${Math.round(phase[t] * DEG)}° (middle of the past increment)`;
+    const rd = (hov ? `row moment s = ${t} of the hovered cell` : `moment t = ${t}`) + `; phase ${Math.round(phase[t] * DEG)}° (middle of the past increment)`;
+    if (tRead.textContent !== rd) tRead.textContent = rd;
   }
   function arrow(c, [x1, y1], [x2, y2], col, w) {
     const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), h = Math.min(9, L * 0.6);
@@ -167,17 +175,20 @@ export async function predictiveFigure(ctx, m) {
   const rp = ringPlot(ringBox, { angles: phase, fields: [], size: 300, range: amp[cond], colors: range(6).map(catColor), showData: false,
     tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "phase", value: `${Math.round(phase[i] * DEG)}°` }, { name: "response", value: ui.fmt(curY ? curY[a * T + i] : NaN), color: catColor(a), shape: "line" }]) });
   let curY = null, live = null;
-  function frame(heavy) {
+  function frame(heavy, canvasOnly = false) {
     const s = sim.snapshot({ gram: false });
     const f = { t: s.n, Y: s.Y.a.slice(), reason: s.reason, fc: s.firstCrossing, cond };
     if (sim.done) { f.done = true; f.doneLabel = s.reason === "criterion" ? "converged (learning residual < 10⁻⁴)" : `stopped: ${s.reason}`; }
-    drawLearned(f, heavy || f.done);
+    drawLearned(f, heavy || f.done, canvasOnly && !f.done);
     return f;
   }
-  function drawLearned(f, heavy = true) {
+  let drawn = 0;
+  function drawLearned(f, heavy = true, canvasOnly = false) {
     curY = f.Y;
+    if (canvasOnly && drawn++ % 2) return;   // between throttled frames the 400-point ring redraws every other frame (~30 Hz)
     const Y = new E.Mat(6, T, f.Y);
     rp.update({ fields: range(6).map(a => f.Y.subarray(a * T, (a + 1) * T)), range: amp[f.cond] });
+    if (canvasOnly) return;
     const lock = E.readouts.phaseLock(Y, phase), lm = lock.reduce((p, v) => p + v, 0) / lock.length;
     const dec = E.readouts.phaseDecodeError(Y, phase);
     stats.update({ lock: lm, dec: dec.frac > 0 ? dec.err : NaN, frac: dec.frac, n: f.t });
@@ -195,12 +206,17 @@ export async function predictiveFigure(ctx, m) {
   const groups = [{ label: "predictive GGᵀ" }, { label: "shuffled (shuffle 0)" }, { label: "shuffled (16 pairings)" }, { label: "raw increments" }];
   const gIdx = { pred: 0, shuf: 1, geom: 3 };
   const man = c => m.state(COND.find(x => x.value === c).state).expected;
+  const fixedPts = {};   // the measured points never change: build them (and their tooltips) once
   function refPoints(key, scale) {
+    const pts = (fixedPts[key] ||= fixedPoints(key, scale)).slice();
+    if (live && (key === "phase_lock_mean" || live.dec != null)) pts.push({ g: gIdx[live.cond], x: key === "phase_lock_mean" ? live.lock : live.dec, r: 5.5, filled: false, ring: true, color: "--c-y",
+      tip: ui.tipRows("your run (live)", [{ name: scale, value: ui.fmt(key === "phase_lock_mean" ? live.lock : live.dec, 3) }], live.done ? "converged" : "still learning") });
+    return pts;
+  }
+  function fixedPoints(key, scale) {
     const pts = [];
     for (const c of ["pred", "shuf", "geom"]) for (const v of man(c)[key].all) pts.push({ g: gIdx[c], x: v, jitter: true, r: 3.6, color: "--fg", tip: ui.tipRows(groups[gIdx[c]].label, [{ name: scale, value: ui.fmt(v, 3) }], "certified state, validation seed (data seed 0)") });
     for (const v of key === "phase_lock_mean" ? SHUF16.lock : SHUF16.dec) pts.push({ g: 2, x: v, jitter: true, r: 3.6, filled: false, color: "--fg", tip: ui.tipRows("shuffled pairing", [{ name: scale, value: ui.fmt(v, 3) }], "one of 8 shuffles × 2 data seeds (parameter scan)") });
-    if (live && (key === "phase_lock_mean" || live.dec != null)) pts.push({ g: gIdx[live.cond], x: key === "phase_lock_mean" ? live.lock : live.dec, r: 5.5, filled: false, ring: true, color: "--c-y",
-      tip: ui.tipRows("your run (live)", [{ name: scale, value: ui.fmt(key === "phase_lock_mean" ? live.lock : live.dec, 3) }], live.done ? "converged" : "still learning") });
     return pts;
   }
   const lockC = dotChart(lockBox, { groups, points: [], xrange: [0, 1], xlabel: "phase lock (mean resultant)", height: 170 });
@@ -266,10 +282,14 @@ function verify(toy, ds) {
   return { ok: true, err: Math.max(err, e1, e2), G: Float32Array.from(G.a) };
 }
 
+// a cleared canvas of w x h css px; resized (which also resets the context state) only when the size changes
 function hidpiCanvas(canvas, w, h) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  canvas.style.width = w + "px"; canvas.style.height = h + "px";
-  const c = canvas.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); return c;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5), W = Math.round(w * dpr), H = Math.round(h * dpr);
+  const c = canvas.getContext("2d");
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = w + "px"; canvas.style.height = h + "px";
+  } else { c.reset ? c.reset() : (c.setTransform(1, 0, 0, 1, 0, 0), c.clearRect(0, 0, W, H), c.globalAlpha = 1, c.setLineDash([])); }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); return c;
 }
 void colorOf;
