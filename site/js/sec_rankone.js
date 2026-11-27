@@ -97,7 +97,7 @@ export async function init(root, ctx) {
     ui.h("div", {}, ui.h("div", { class: "chart-title" }, ui.roleTag("K"), ui.h("span", { text: "the data's similarity" })), kBox),
     ui.h("div", {}, ui.h("div", { class: "chart-title" }, ui.roleTag("G"), ui.h("span", { class: "rankone-gsub", text: "sum of the tiles" })), gBox),
     ui.h("div", {}, ui.h("div", { class: "chart-title" }, ui.h("span", { html: "residual $K - Y^\\top Y$" })), rBox, ui.h("div", { class: "rankone-mag" }, magT.el)),
-    ui.h("div", {}, ui.h("div", { class: "chart-title" }, ui.h("span", { text: "Gram error with the first n tiles" })), cBox));
+    ui.h("div", { class: "rankone-curve" }, ui.h("div", { class: "chart-title" }, ui.h("span", { text: "Gram error with the first n tiles" })), cBox));
   slot.append(head, rowA, stripHead, stripBox, rowC);
   ctx.renderMath(slot);
 
@@ -143,7 +143,7 @@ export async function init(root, ctx) {
   const hr = heatmap(rBox, { ...hmOpts, values: R, range: [-1, 1], zlabel: "$K - Y^\\top Y$", onHover: (i, j) => { st.cell = i == null ? null : [i, j]; linkCell("hm"); } });
   linkHeatmaps([hk, hg, hr]);
   const ns = range(k + 1);
-  const lc = lineChart(cBox, { series: [], x: ns, xrange: [0, k], yrange: [0, 1], xlabel: "neurons in the sum, in display order", ylabel: "Gram error", height: 230, yfmt: v => ui.fmtPct(v, 0), legend: true });
+  const lc = lineChart(cBox, { series: [], x: ns, xrange: [0, k], yrange: [0, 1], xlabel: "first n tiles in the sum", ylabel: "Gram error", height: 230, yfmt: v => ui.fmtPct(v, 0), legend: true });
 
   function linkCell(src) {
     const c = st.cell;

@@ -28,4 +28,5 @@
   #rankone .rankone-controls .seg { flex-wrap: wrap; }
   #rankone .rankone-loading { min-height: 2100px; }
   #rankone .rankone-maps { --chart-min: 140px; gap: 18px 14px; }
+  #rankone .rankone-maps > .rankone-curve { flex-basis: 100%; }
 }
