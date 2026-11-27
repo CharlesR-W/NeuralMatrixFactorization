@@ -40,6 +40,13 @@
   --c-W: #5954cc;   --c-W-text: #5954cc;    /* feedforward weights W (Hebbian) */
   --c-M: #8e0f6d;   --c-M-text: #8e0f6d;    /* lateral weights M (anti-Hebbian) */
 
+  /* ---- dials: aliases only, no new hues. Each dial takes the role colour of the circuit object it acts on
+     (js/sections.js DIALS): 1 normalization -> M, 2 factor shape -> y, 3 the matrix -> x. Declared once here; they
+     follow the theme because the role tokens they point to are redefined on the same element. */
+  --c-dial-1: var(--c-M); --c-dial-1-text: var(--c-M-text);
+  --c-dial-2: var(--c-y); --c-dial-2-text: var(--c-y-text);
+  --c-dial-3: var(--c-x); --c-dial-3-text: var(--c-x-text);
+
   /* ---- categorical (identity of individual neurons / series): fixed order, never cycled; past 8 -> --c-other */
   --c-cat-0: #2a78d6; --c-cat-1: #eb6834; --c-cat-2: #1baf7a; --c-cat-3: #eda100;
   --c-cat-4: #e87ba4; --c-cat-5: #008300; --c-cat-6: #6250d6; --c-cat-7: #e34948;

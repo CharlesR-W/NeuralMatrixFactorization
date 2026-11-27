@@ -1,6 +1,6 @@
 // Component library: controls (dial, segmented, slider, select, toggle, chips), transport, stat tiles, legends,
 // colour bars, role tags, figure frames, callouts, the scrolly (sticky figure + scrolling captions) driver, zoo
-// cards, a linked-selection helper, the tooltip, number formatting and maths rendering. API: DESIGN.md section 7.
+// cards, dial badges, a linked-selection helper, the tooltip, number formatting and maths rendering. API: DESIGN.md section 7.
 // Every component factory takes one options object and returns `{el, ...}`; `parent` appends it for you.
 // Callbacks: onInput (continuous, sliders only) and onChange (committed). set(v) never fires callbacks.
 import { gradientCss, cssColor } from "./palette.js";
@@ -171,6 +171,15 @@ export function roleTag(role, text) {
 const ROLE_SYM = { x: "x", y: "y", W: "W", M: "M", K: "K", G: "YᵀY" };
 export const ROLE_NAME = { x: "input", y: "activity", W: "feedforward weights (Hebbian)", M: "lateral weights (anti-Hebbian)", K: "input similarity", G: "output Gram" };
 
+// ---------------------------------------------------------------- dial badges
+// The one identity of each dial (js/sections.js DIALS): its number in an outlined circle in the role colour of the
+// object it acts on (1 normalization: M, 2 factor shape: y, 3 the matrix: x). Used only where a dial is meant: the
+// intro schematic, the hero's dial headers, the dial sections' kickers, the navigation, the Part II divider, the
+// correspondence table's group rows and the zoo cards' dial rows. Never as decoration.
+// dialBadgeHtml(n) -> HTML string (for ui.dial's `symbol`, zooCard row keys, template literals); dialBadge(n) -> element.
+export const dialBadgeHtml = n => `<span class="dial-badge" data-dial="${+n}" role="img" aria-label="dial ${+n}">${+n}</span>`;
+export function dialBadge(n) { const t = document.createElement("template"); t.innerHTML = dialBadgeHtml(n); return t.content.firstChild; }
+
 // ---------------------------------------------------------------- slider
 // slider({label, min, max, value, step?, log?, sig?, fmt?, unit?, help?, marks?: [{value, label}], onInput, onChange, parent})
 // label/help may contain $TeX$. log: logarithmic track between min > 0 and max (values snap to `sig` significant
@@ -260,10 +269,10 @@ export function toggle(o) {
 }
 
 // ---------------------------------------------------------------- dial
-// The hero's three dials (matrix / activity constraint / synaptic penalties), and any "pick one of a few settings"
+// The hero's three dials (1 normalization, 2 factor shape, 3 the matrix), and any "pick one of a few settings"
 // control whose unavailable settings must stay visible with a reason.
 // dial({label, symbol?, options: [{value, label, note?, disabled?, reason?}], value, onChange, parent})
-// - symbol: a short TeX or text badge shown before the label (e.g. "$\\psi$").
+// - symbol: HTML shown before the label: a dial badge (dialBadgeHtml(n)) for the three dials, else short TeX ("$p$").
 // - note: one line shown under the dial while that option is selected (what the setting is).
 // - disabled + reason: the option is greyed; clicking or focusing it shows the reason instead of selecting it.
 // Methods: get(), set(v), setDisabled(value, reason | false), setOptions(options, value?).
@@ -628,7 +637,8 @@ export function scrolly(el, o = {}) {
 // ---------------------------------------------------------------- zoo card
 // zooCard({id, title, dials: [{k, v}], objective?, rule?, readout?, thumb?(box), href?, onLoad?, status?, parent})
 // One preset of the three dials: a thumbnail (thumb(box) draws into an empty square box), the dial settings as
-// key/value rows, and its objective, rule and readout formulas ($TeX$). The button follows `href` (e.g.
+// key/value rows (k and v are HTML: k = dialBadgeHtml(n) for the three dials), and its objective, rule and readout
+// formulas ($TeX$). The button follows `href` (e.g.
 // "#hero?hero.preset=pca") or calls onLoad(). status: optional small text, e.g. "replay".
 export function zooCard(o) {
   const thumb = h("div", { class: "zoo-thumb" });

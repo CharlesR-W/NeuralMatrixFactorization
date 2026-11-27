@@ -5,6 +5,7 @@ import { heatmap, lineChart, scatter, barChart, tiles, smallMultiples, linkHeatm
 import { ringPlot } from "./ring.js";
 import { circuit } from "./circuit.js";
 import { gradientCss } from "./palette.js";
+import { DIALS, PARTS } from "./sections.js";
 
 // ---------------------------------------------------------------- fake data (synthetic, for layout only)
 const N = 36, K = 6, TAU = 2 * Math.PI;
@@ -25,6 +26,7 @@ const objective = s => 1.2 * Math.exp(-4 * s) + 0.18;
 
 export async function init(root, ctx) {
   swatches(ctx.slot("swatches"));
+  dialsDemo(ctx.slot("dials"));
   const sel = ui.linked();                     // one neuron selection shared by every linked view below
   linkedMaps(ctx.slot("linked"));
   normalAndRow(ctx);
@@ -49,6 +51,26 @@ function swatches(box) {
     ramp("ink", "non-negative weights |w|, edge strength"), ramp("cyc", "an angle only: preferred position on the ring"));
   box.append(ui.h("div", { class: "side-h", text: "Roles" }), roles, ui.h("div", { class: "side-h", style: { marginTop: "16px" }, text: "Neuron identity (categorical)" }), cats,
     ui.h("div", { class: "side-h", style: { marginTop: "16px" }, text: "Colour maps" }), ramps);
+}
+
+// ---------------------------------------------------------------- parts and dials
+// The shell builds these on the page (main.js); here they are drawn from the same PARTS and DIALS for reference.
+function dialsDemo(box) {
+  const p = PARTS.find(q => q.id === "dials");
+  const divider = ui.h("div", { class: "part-head kit-part" }, ui.h("span", { class: "part-k", text: p.label }), ui.h("span", { class: "part-t", text: p.title }),
+    ui.h("span", { class: "part-dials" }, DIALS.map(d => ui.dialBadge(d.n))));
+  const row = d => ui.h("tr", {}, ui.h("td", {}, ui.dialBadge(d.n)), ui.h("td", { text: d.name }), ui.h("td", { text: d.brain }),
+    ui.h("td", {}, ui.roleTag(d.role)), ui.h("td", { html: d.sym }), ui.h("td", {}, ui.h("code", { text: `--c-dial-${d.n}`, style: { whiteSpace: "nowrap" } })));
+  const table = ui.h("div", { class: "table-scroll" }, ui.h("table", { class: "data" },
+    ui.h("thead", {}, ui.h("tr", {}, ["dial", "factorization", "brain", "acts on", "symbol", "token"].map(t => ui.h("th", { text: t })))),
+    ui.h("tbody", {}, DIALS.map(row))));
+  const kicker = ui.h("header", { class: "sec-head kit-sample" }, ui.h("p", { class: "sec-kicker" }, ui.dialBadge(1), `${DIALS[0].name} · ${DIALS[0].brain}`),
+    ui.h("h2", { text: "Homeostasis picks the normalization" }));
+  box.append(ui.h("div", { class: "side-h", text: "Part divider (written by the shell)" }), divider,
+    ui.h("div", { class: "side-h", style: { marginTop: "22px" }, text: "The three dials" }), table,
+    ui.h("div", { class: "side-h", style: { marginTop: "22px" }, text: "A dial section's kicker (written by the shell)" }), kicker,
+    ui.h("div", { class: "kit-code", text: 'ui.dialBadgeHtml(2)  ->  <span class="dial-badge" data-dial="2" role="img" aria-label="dial 2">2</span>\nui.dialBadge(2)      ->  the same, as an element' }));
+  ui.renderMath(box);
 }
 
 // ---------------------------------------------------------------- heatmaps with hover linking
@@ -81,11 +103,12 @@ function hero(box, sel) {
   const circ = circuit(cview, { nIn: 4, nOut: K, W: Wof(F0), M: Mof(F0), y: F0.map(f => f[0]), x: X.map(r => r[0]), height: 300, wmax: 1.1, mmax: 0.9,
     nodeColors: Array.from({ length: K }, (_, a) => `--c-cat-${a}`), onHover: hit => sel.set(hit?.kind === "y" ? hit.i : null, circ) });
   sel.on((a, src) => { if (src !== circ) circ.highlight(a == null ? null : { kind: "y", i: a }); });
-  // three dials, one of them with an uncertified setting
+  // the three dials in their order, each with its badge; one setting unavailable, with its reason
   const dials = ui.h("div", { class: "u-controls" });
-  ui.dial({ parent: dials, label: "the matrix", symbol: "K", value: "geo", options: [{ value: "geo", label: "geometric", note: "$K = X^\\top X$" }, { value: "shift", label: "shifted", note: "$K - \\alpha\\,\\mathbf{1}\\mathbf{1}^\\top$" }, { value: "pred", label: "predictive", disabled: true, reason: "not certified with this activity constraint; see section 6" }] });
-  ui.dial({ parent: dials, label: "activity constraint", symbol: "$\\psi$", value: "nn", options: [{ value: "lin", label: "signed", note: "linear neurons" }, { value: "nn", label: "non-negative", note: "rectified neurons, $y \\ge 0$" }, { value: "sp", label: "sparse", note: "soft threshold" }] });
-  ui.dial({ parent: dials, label: "synaptic penalties", symbol: "R,S", value: "pca", options: [{ value: "pca", label: "$dM \\propto yy^\\top - M$" }, { value: "white", label: "$yy^\\top - I$" }, { value: "p", label: "p-family" }] });
+  const dialLabel = n => `${DIALS[n - 1].name} <span class="mute">· ${DIALS[n - 1].brain}</span>`;
+  ui.dial({ parent: dials, label: dialLabel(1), symbol: ui.dialBadgeHtml(1), value: "pca", options: [{ value: "pca", label: "$dM \\propto yy^\\top - M$" }, { value: "white", label: "$yy^\\top - I$" }, { value: "p", label: "p-family" }] });
+  ui.dial({ parent: dials, label: dialLabel(2), symbol: ui.dialBadgeHtml(2), value: "nn", options: [{ value: "lin", label: "signed", note: "linear neurons" }, { value: "nn", label: "non-negative", note: "rectified neurons, $y \\ge 0$" }, { value: "sp", label: "sparse", note: "soft threshold" }] });
+  ui.dial({ parent: dials, label: dialLabel(3), symbol: ui.dialBadgeHtml(3), value: "geo", options: [{ value: "geo", label: "geometric", note: "$K = X^\\top X$" }, { value: "shift", label: "shifted", note: "$K - \\alpha\\,\\mathbf{1}\\mathbf{1}^\\top$" }, { value: "pred", label: "predictive", disabled: true, reason: "not offered with this activity constraint (fake reason)" }] });
   L.side.append(dials);
   const st = ui.stats({ parent: L.side, items: [{ key: "obj", label: "objective", fmt: v => ui.fmtFixed(v, 3) }, { key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 1) },
     { key: "w", label: "‖W‖", role: "W", fmt: v => ui.fmtFixed(v, 2) }, { key: "m", label: "‖M‖", role: "M", fmt: v => ui.fmtFixed(v, 2) }] });
@@ -145,7 +168,7 @@ function controlsDemo(box, ctx) {
   const say = (k, v) => { out.textContent = `${k}: ${typeof v === "number" ? ui.fmt(v) : v}`; };
   // URL state: read once with a default, write on change, re-apply when the URL changes from outside
   const psi = ui.dial({ label: "activity constraint", symbol: "$\\psi$", value: ctx.param("psi", "nn"), onChange: v => { say("dial", v); ctx.setParams({ psi: v === "nn" ? null : v }); },
-    options: [{ value: "lin", label: "signed", note: "linear neurons" }, { value: "nn", label: "non-negative", note: "$y = [\\,\\cdot\\,]_+$" }, { value: "sp", label: "sparse", disabled: true, reason: "not yet certified by the lab" }] });
+    options: [{ value: "lin", label: "signed", note: "linear neurons" }, { value: "nn", label: "non-negative", note: "$y = [\\,\\cdot\\,]_+$" }, { value: "sp", label: "sparse", disabled: true, reason: "not offered here (fake reason)" }] });
   ctx.onParams(p => psi.set(p.get("psi") ?? "nn"));
   const col = (title, ...kids) => ui.h("div", { class: "kit-col" }, ui.h("div", { class: "side-h", text: title }), ...kids);
   box.append(
@@ -194,11 +217,13 @@ function multiples(box) {
 
 // ---------------------------------------------------------------- zoo
 function zoo(box) {
+  // dial rows in dial order, keyed by the badge: 1 normalization, 2 factor shape, 3 the matrix
+  const B = ui.dialBadgeHtml, rows = (a, b, c) => [{ k: B(1), v: a }, { k: B(2), v: b }, { k: B(3), v: c }];
   const cards = [
-    { id: "kit-zoo-pca", title: "PCA subspace", dials: [{ k: "matrix", v: "$X^\\top X$" }, { k: "activity", v: "signed" }, { k: "penalties", v: "$yy^\\top - M$" }], objective: "$\\max\\, \\operatorname{tr}(Y^\\top Y K)$", rule: "$\\Delta W \\propto yx^\\top - W$", readout: "$W^\\top M^{-1} W$", s: 0.2, colors: "cat" },
-    { id: "kit-zoo-white", title: "Whitening", dials: [{ k: "matrix", v: "$X^\\top X$" }, { k: "activity", v: "signed" }, { k: "penalties", v: "$yy^\\top - I$" }], objective: "$Y^\\top Y \\to$ flat", rule: "$\\Delta M \\propto yy^\\top - I$", readout: "$W^\\top W$", s: 0.4, colors: "cat" },
-    { id: "kit-zoo-nsm", title: "Manifold tiling", dials: [{ k: "matrix", v: "$X^\\top X - \\alpha$" }, { k: "activity", v: "$y \\ge 0$" }, { k: "penalties", v: "$yy^\\top - M$" }], objective: "NSM", rule: "$y = [Wx - My]_+$", readout: "circular mean of $W_a$", s: 0.9, colors: "angle", status: "replay" },
-    { id: "kit-zoo-sparse", title: "Sparse factors", dials: [{ k: "matrix", v: "$X^\\top X$" }, { k: "activity", v: "soft threshold" }, { k: "penalties", v: "$\\ell_1$" }], objective: "$+\\lambda\\lVert Y\\rVert_1$", rule: "threshold $\\lambda$", readout: "—", s: 0.7, colors: "cat" },
+    { id: "kit-zoo-pca", title: "PCA subspace", dials: rows("$yy^\\top - M$", "signed", "$X^\\top X$"), objective: "$\\max\\, \\operatorname{tr}(Y^\\top Y K)$", rule: "$\\Delta W \\propto yx^\\top - W$", readout: "$W^\\top M^{-1} W$", s: 0.2, colors: "cat" },
+    { id: "kit-zoo-white", title: "Whitening", dials: rows("$yy^\\top - I$", "signed", "$X^\\top X$"), objective: "$Y^\\top Y \\to$ flat", rule: "$\\Delta M \\propto yy^\\top - I$", readout: "$W^\\top W$", s: 0.4, colors: "cat" },
+    { id: "kit-zoo-nsm", title: "Manifold tiling", dials: rows("$yy^\\top - M$", "$y \\ge 0$", "$X^\\top X - \\alpha$"), objective: "NSM", rule: "$y = [Wx - My]_+$", readout: "circular mean of $W_a$", s: 0.9, colors: "angle", status: "replay" },
+    { id: "kit-zoo-sparse", title: "Sparse factors", dials: rows("$yy^\\top - M$", "soft threshold", "$X^\\top X$"), objective: "$+\\lambda\\lVert Y\\rVert_1$", rule: "threshold $\\lambda$", readout: "—", s: 0.7, colors: "cat" },
   ];
   for (const c of cards) ui.zooCard({ ...c, parent: box, href: "#kit-objects", thumb: el => ringPlot(el, { angles: theta, fields: fieldsAt(c.s).slice(0, 4), size: 150, angleTicks: false, showData: false, colors: c.colors === "angle" ? "angle" : undefined }) });
 }

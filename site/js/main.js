@@ -1,17 +1,41 @@
-// Page shell: builds the single scrolling page from js/sections.js, loads each section's fragment and module,
-// renders maths, side notes and heading anchors, routes deep links, keeps per-section URL state, drives the sticky
+// Page shell: builds the single scrolling page from js/sections.js (sections, part dividers, the grouped navigation,
+// the dial kickers), loads each section's fragment and module, renders maths, side notes and heading anchors,
+// routes deep links (including retired ids, OLD_ANCHORS), keeps per-section URL state, drives the sticky
 // navigation and the theme toggle. Section authors never edit this file (DESIGN.md section 1).
 //
 // Hash grammar (DESIGN.md section 2):
 //   #<id>                 scroll to any element id (a section "homeo", a figure "homeo-fig-spectrum", a derivation)
 //   #<id>?<sec>.<k>=<v>&… the same, carrying section state (each key is namespaced by its section id)
 //   #kit                  the component kit (a hidden demo page for section authors)
-import { SECTIONS, TITLE } from "./sections.js";
-import { renderMath, h } from "./ui.js";
+// A hash naming an id that does not exist is resolved through OLD_ANCHORS (retired ids), and otherwise, if its
+// prefix names a section, lands on that section.
+import { SECTIONS, PARTS, DIALS, TITLE } from "./sections.js";
+import { renderMath, h, dialBadge, dialBadgeHtml } from "./ui.js";
 import { refreshPalette } from "./palette.js";
 
 const byId = new Map(SECTIONS.map(s => [s.id, s]));
-const KIT = { id: "kit", nav: "Component kit", num: null, js: true };
+const partById = new Map(PARTS.map(p => [p.id, p]));
+const dialOf = sec => DIALS.find(d => d.n === sec.dial) || null;
+const KIT = { id: "kit", nav: "Component kit", num: null, dial: null, js: true };
+
+// Retired element ids (from the long version of the page) -> where their content lives now. Consulted only when
+// the id itself is not on the page, after its section has loaded, so old and new fragments both resolve.
+const OLD_ANCHORS = {
+  "homeo-fig-cloud": "homeo-fig-pfamily",
+  "homeo-fig-stability": "homeo-deriv-stability",
+  "homeo-fig-lookup": "versus-fig-table",
+  "homeo-locality-note": "homeo-deriv-locality",
+  "nonlin-fig-fi": "nonlin-deriv-fi", "nonlin-fi": "nonlin-deriv-fi",
+  "nonlin-fig-tiling": "nonlin-deriv-width", "nonlin-tiling": "nonlin-deriv-width",
+  "similarity-fig-shift": "similarity-shift",
+  "readout-fig-ledger": "readout-deriv-signed",
+  "readout-tier1": "readout-fig-signed",
+  "readout-tier2": "readout-deriv-estimate", "readout-fig-estimate": "readout-deriv-estimate", "readout-fig-twins": "readout-deriv-estimate",
+  "zoo-base": "zoo", "zoo-penalty": "zoo", "zoo-constraint": "zoo", "zoo-matrix": "zoo", "zoo-two": "zoo",
+  "zoo-fail": "more-trust",
+  "more-deriv-aux": "more",
+  // versus-deriv-online is retired without an entry: it falls back to its section, versus
+};
 const recs = new Map();                 // id -> {sec, root, ctx, fragment: Promise, init: Promise | null, hooks}
 const bus = new Map();                  // topic -> Set(fn), shared by every section (ctx.emit / ctx.on)
 const essay = document.getElementById("essay");
@@ -69,19 +93,25 @@ function decorate(root, rec) {
     if (hd.querySelector(":scope > .anchor")) return;
     hd.prepend(h("a", { class: "anchor", href: `#${hd.id}`, "aria-label": "Link to this heading", text: "#" }));
   });
-  // the section heading: number badge (sections 1-9) and a link to the section
+  // the section heading: no number; a link target for the section
   const h2 = root.querySelector(".sec-head h2");
-  if (h2 && !h2.querySelector(".sec-num") && sec.num) h2.prepend(h("span", { class: "sec-num", "aria-hidden": "true", text: String(sec.num) }));
   if (h2 && !h2.id) { h2.id = `${sec.id}-title`; }
-  // side notes, numbered per section ("3.1"); margin notes on wide screens, tap-to-open below
-  let n = root.querySelectorAll(".sn-ref").length;
+  // dial sections: the shell owns the kicker ("[badge] normalization · homeostasis"), replacing any in the fragment
+  const dial = dialOf(sec), head = root.querySelector(".sec-head");
+  if (dial && head && !head.querySelector(":scope > .sec-kicker[data-shell]")) {
+    head.querySelectorAll(":scope > .sec-kicker").forEach(k => k.remove());
+    head.prepend(h("p", { class: "sec-kicker", "data-shell": "" }, dialBadge(dial.n), `${dial.name} · ${dial.brain}`));
+  }
+  // side notes: margin notes on wide screens, tap-to-open below; numbered 1, 2, 3 down the page (numberSidenotes)
+  let added = false;
   root.querySelectorAll(".sidenote:not([data-sn])").forEach(sn => {
-    n += 1; const label = sec.num ? `${sec.num}.${n}` : String(n); sn.dataset.sn = label;
-    const b = h("button", { type: "button", class: "sn-ref", text: label, "aria-label": `Side note ${label}`, "aria-expanded": "false" });
-    sn.prepend(h("span", { class: "sn-num", text: label }));
-    sn.before(b);
+    added = true; sn.dataset.sn = "";
+    const b = h("button", { type: "button", class: "sn-ref", "aria-expanded": "false" });
+    sn.prepend(h("span", { class: "sn-num" }));
+    sn.before(b); snRef.set(sn, b);
     b.addEventListener("click", () => { const open = sn.classList.toggle("open"); b.setAttribute("aria-expanded", String(open)); });
   });
+  if (added) numberSidenotes(root.closest("#essay, #kit") || root);
   root.querySelectorAll("img:not([loading])").forEach(img => img.loading = "lazy");
   watchBleeds(root);
   // derivation dropdowns: the summary is a flex row, so its content must be one flex item
@@ -94,13 +124,26 @@ function decorate(root, rec) {
   renderMath(root);
 }
 
+// Side notes are numbered in page order, across sections (the kit counts on its own). Fragments arrive in any
+// order, so every new note renumbers the notes after it.
+const snRef = new WeakMap();
+function numberSidenotes(scope) {
+  scope.querySelectorAll(".sidenote[data-sn]").forEach((sn, i) => {
+    const label = String(i + 1); if (sn.dataset.sn === label) return;
+    sn.dataset.sn = label;
+    sn.querySelector(":scope > .sn-num").textContent = label;
+    const b = snRef.get(sn); if (b) { b.textContent = label; b.setAttribute("aria-label", `Side note ${label}`); }
+  });
+}
+
 // ---------------------------------------------------------------- per-section ctx
 function makeCtx(rec) {
   const { sec, root } = rec, prefix = sec.id + "-";
   const hooks = rec.hooks = { show: [], hide: [], params: [] };
   const full = name => (name.startsWith(prefix) ? name : prefix + name);
   const ctx = {
-    id: sec.id, num: sec.num, root, prefix,
+    // num: the section's index in SECTIONS (never display it); dial: its DIALS entry, or null
+    id: sec.id, num: sec.num, dial: dialOf(sec), root, prefix,
     idOf: name => full(name),
     slot(name) { return root.querySelector(`[data-slot="${full(name)}"]`); },
     $: sel => root.querySelector(sel), $$: sel => [...root.querySelectorAll(sel)],
@@ -186,13 +229,30 @@ function initSection(id) {
 }
 
 // ---------------------------------------------------------------- page assembly
+// Each part: a divider before its first section (Part II's shows the three dial badges) and a group in the
+// navigation (the rail and the phone sheet), a non-link part label above its sections. Dial sections show their
+// badge in the navigation; other sections show nothing before the label.
 const nav = document.getElementById("secnav-list"), rail = document.getElementById("rail-list");
+// "Part II · The three dials"; the rail, being narrow, hides the word "Part"
+const partName = p => (p.label ? `${p.label.replace(/^Part /, '<span class="np-word">Part </span>')} · ${p.title}` : p.title);
+const navLabel = sec => `${sec.dial ? dialBadgeHtml(sec.dial) : ""}<span class="nav-label">${sec.nav}</span>`;
+let lastPart = null, groups = [];
 for (const sec of SECTIONS) {
-  const root = h("section", { class: "sec loading", id: sec.id, "data-num": sec.num, "aria-label": sec.nav });
+  if (sec.part !== lastPart) {
+    lastPart = sec.part;
+    const p = partById.get(sec.part) || { id: sec.part, label: "", title: "" };
+    const dials = p.id === "dials" ? h("span", { class: "part-dials" }, DIALS.map(d => dialBadge(d.n))) : null;
+    essay.append(h("div", { class: "part-head", "data-part": p.id }, p.label ? h("span", { class: "part-k", text: p.label }) : null, h("span", { class: "part-t", text: p.title }), dials));
+    groups = [nav, rail].map(list => {
+      const ol = h("ol");
+      list?.append(h("li", { class: "nav-group", "data-part": p.id }, h("span", { class: "nav-part", html: partName(p) }), ol));
+      return ol;
+    });
+  }
+  const root = h("section", { class: "sec loading", id: sec.id, "data-part": sec.part, "aria-label": sec.nav });
   essay.append(root);
   register(sec, root);
-  const item = () => h("li", {}, h("a", { href: `#${sec.id}`, "data-sec": sec.id }, sec.num ? h("span", { class: "nav-num", text: String(sec.num) }) : h("span", { class: "nav-num", text: "" }), h("span", { class: "nav-label", text: sec.nav })));
-  nav?.append(item()); rail?.append(item());
+  for (const ol of groups) ol.append(h("li", {}, h("a", { href: `#${sec.id}`, "data-sec": sec.id, html: navLabel(sec) })));
 }
 
 // lazy init: a section's module runs when the section comes within about one viewport of the screen
@@ -219,7 +279,7 @@ function spy() {
   currentSec = cur;
   document.querySelectorAll("a[data-sec]").forEach(a => a.toggleAttribute("aria-current", a.dataset.sec === cur));
   const sec = byId.get(cur), lab = document.getElementById("secnav-current");
-  if (lab) lab.innerHTML = `${sec.num ? `<span class="nav-num">${sec.num}</span>` : ""}<span class="nav-label">${sec.nav}</span>`;
+  if (lab) lab.innerHTML = navLabel(sec);
 }
 // progress bar and masthead visibility (the top bar shows the title once the masthead has scrolled away)
 const progress = document.getElementById("progress"), masthead = document.querySelector(".masthead");
@@ -259,13 +319,25 @@ async function route({ force = false } = {}) {
     }
   }
   if (!anchor) return;
-  const owner = sectionOfId(anchor);
   // sections above the target: fragments are all loading already; await them so the layout above is final
   await Promise.all([...recs.values()].map(r => r.fragment));
   if (stale()) return;
-  let target = document.getElementById(anchor);
-  if (owner && (!target || recs.get(owner)?.root.contains(target))) { await initSection(owner); if (stale()) return; target = document.getElementById(anchor); }
+  // the id itself (after its section's init, which may create it); else a retired id's new home; else its section
+  const find = async id => {
+    const owner = sectionOfId(id);
+    let t = document.getElementById(id);
+    if (owner && (!t || recs.get(owner)?.root.contains(t))) { await initSection(owner); t = document.getElementById(id); }
+    return t;
+  };
+  let to = anchor, target = await find(anchor);
+  if (stale()) return;
+  if (!target && OLD_ANCHORS[anchor]) { to = OLD_ANCHORS[anchor]; target = await find(to); if (stale()) return; }
+  if (!target) { const s = sectionOfId(to) || sectionOfId(anchor); if (s && s !== "kit") { to = s; target = document.getElementById(s); } }
   if (!target) return;
+  if (to !== anchor) {   // show where the link landed, so a copied link is current; the state is kept
+    const qs = params.toString();
+    history.replaceState(history.state, "", `#${to}${qs ? "?" + qs : ""}`);
+  }
   if (target.matches("details")) target.open = true;
   for (let d = target.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
   requestAnimationFrame(() => {

@@ -1,9 +1,10 @@
 # Neurons as Matrix Factorization Machines: design contract for section authors
 
-The site is one scrolling page in ten sections, the companion to the essay of the same name (plan:
-`docs/PLAN_nmf_site.md`; maths and notation: `docs/MATH.md`). It argues with figures: wide figures and
-interactives carry the argument, a few sentences of prose sit between them, and derivations live in "Show the
-maths" dropdowns. Audience: LessWrong readers. Plain static site: vanilla ES modules, no build step, served from
+The site is one scrolling page, the companion to the essay of the same name (maths, notation and what may be
+claimed: `docs/MATH.md`). Ten sections sit in three parts and a reference shelf. It argues with figures: one
+figure carries each section's point, a few sentences of prose sit around it, and derivations live in one "Show
+the maths" dropdown per section. The page is short on purpose: every section follows one template with hard limits
+(section 3). Audience: LessWrong readers. Plain static site: vanilla ES modules, no build step, served from
 `site/` by GitHub Pages (`.github/workflows/pages.yml`, on push to `main`). Light and dark themes; works at phone
 width.
 
@@ -29,8 +30,9 @@ site/
   css/base.css        type, top bar and navigation, section grid, prose, figure frames, scrolly,
                       derivation dropdowns, callouts, side notes, role tags, tables, tooltip             (shell)
   css/kit.css         components: controls, transport, tiles, legends, charts, zoo cards, the kit page   (shell)
-  js/sections.js      the list of sections, in page order                                                 (shell)
-  js/main.js          builds the page, lazy loading, routing, URL state, maths, navigation, theme        (shell)
+  js/sections.js      the sections in page order, the parts (PARTS) and the three dials (DIALS)         (shell)
+  js/main.js          builds the page (sections, part dividers, grouped navigation, dial kickers), lazy
+                      loading, routing (with retired ids), URL state, maths, side notes, theme            (shell)
   js/ui.js            controls and small components (section 7)                                           (shell)
   js/charts.js        heatmap, line, scatter, bars, image grid, filmstrip, rank-one tiles, small multiples (shell)
   js/ring.js          ring plot: receptive fields on a circle (section 8)                                 (shell)
@@ -55,33 +57,58 @@ new component, a new colour or a shared style, ask for it rather than forking on
 
 ### The list
 
-`js/sections.js` is the page structure. Each entry gives the section id (one lower-case word, no hyphens) and its
-short navigation label; the order is the page order and the number shown on each heading (the intro is 0 and shows
-no number).
+`js/sections.js` is the page structure. Each entry gives the section id (one lower-case word, no hyphens), its
+short navigation label, its part, and for the three dial sections its dial number; the order is the page order.
+**There are no section numbers**: headings, the navigation and side notes carry none, and no text may say "section
+N". Refer to another section by name and link ("the circuit above", `<a href="#homeo">dial 1</a>`, "the
+correspondence table").
 
-| # | id | nav label | plan section |
-|---|---|---|---|
-| 0 | `intro` | Introduction | the mishmash and the thesis |
-| 1 | `rankone` | Rank-one factors | a neuron is a rank-one factor |
-| 2 | `hero` | One circuit, three dials | the hero interactive |
-| 3 | `versus` | Neuron vs algorithm | the circuit beside the factorization iterate |
-| 4 | `homeo` | Normalization | dial: homeostasis picks the normalization |
-| 5 | `nonlin` | Factor shape | dial: the nonlinearity picks the factor shape |
-| 6 | `similarity` | What is similar | dial: the matrix picks what is similar |
-| 7 | `readout` | Reading the weights | exact readouts and conditional estimates |
-| 8 | `zoo` | Zoo | card grid of presets |
-| 9 | `more` | What else fits | E/I, error populations, CCA/SFA; references |
+| part | id | nav label | heading (h2) | kicker |
+|---|---|---|---|---|
+| I · The idea | `intro` | Introduction | Neurons factorize a matrix built from their inputs | none |
+| | `rankone` | Rank-one tiles | Each active neuron adds one rank-one tile | The basic identity |
+| | `hero` | One circuit, three dials | One circuit, three dials | The interactive |
+| II · The three dials | `homeo` | ① Normalization | Homeostasis picks the normalization | shell: ① normalization · homeostasis |
+| | `nonlin` | ② Factor shape | The nonlinearity picks the factor shape | shell: ② factor shape · nonlinearity |
+| | `similarity` | ③ The matrix | The matrix picks what is similar | shell: ③ the matrix · input statistics |
+| III · Reading it back | `versus` | Circuit as algorithm | The circuit runs a factorization algorithm | Neuron and algorithm |
+| | `readout` | Reading the weights | Reading the answers off the weights | Weight-space interpretability |
+| Reference | `zoo` | Zoo | A zoo of factorizations | Presets |
+| | `more` | Sources and trust | What else fits, and where this comes from | none |
 
-**To register a section**: add `{ id, nav }` to `SECTIONS` in `js/sections.js`, create `content/<id>.html`,
-`js/sec_<id>.js` (or set `js: false` for a static section) and `css/sec_<id>.css`, and link the CSS file in
-`index.html`. Nothing else: the shell creates `<section id="<id>" class="sec">`, its navigation entries, and the
-lazy loading.
+① ② ③ stand for the dial badge (below); the shell draws it, it is not a character in any label.
+
+**Parts.** `PARTS = [{id, label, title}]`: `idea` "Part I" The idea, `dials` "Part II" The three dials, `back`
+"Part III" Reading it back, `ref` (no label) Reference. The shell puts a divider (`div.part-head`: small-caps label,
+the title in serif, a hairline above; Part II's also shows the three badges) before the first section of each part,
+and groups the rail and the phone sheet under non-link part labels. Parts are structural only: no tints and no
+per-part colours. Dividers are not focusable and have no id.
+
+**Dials.** The numbering is defined once, in `DIALS`, and everything else reads it:
+
+| n | `key` (hero catalog) | `sec` | `role` (badge colour) | `name` (factorization) | `brain` | `sym` |
+|---|---|---|---|---|---|---|
+| 1 | `penalty` | `homeo` | `M` (`--c-dial-1` = `--c-M`, plum) | normalization | homeostasis | `$S(M)$` |
+| 2 | `constraint` | `nonlin` | `y` (`--c-dial-2` = `--c-y`, amber) | factor shape | nonlinearity | `$\psi$` |
+| 3 | `matrix` | `similarity` | `x` (`--c-dial-3` = `--c-x`, teal) | the matrix | input statistics | `$K$` |
+
+Each dial has one identity, the same everywhere: its number in an outlined circle in the role colour of the circuit
+object it acts on (`ui.dialBadge(n)` / `ui.dialBadgeHtml(n)`, section 7). The badge appears only in the intro
+schematic, the hero's dial headers, the dial sections' kickers, the rail, the phone sheet and the top-bar label,
+the Part II divider, the correspondence table's group rows and the zoo cards' dial rows. Never as decoration, and
+no other per-dial icons. Import the numbering rather than writing it: `import { DIALS } from "./sections.js"`.
+
+**To register a section**: add `{ id, nav, part, dial? }` to `SECTIONS` in `js/sections.js`, create
+`content/<id>.html`, `js/sec_<id>.js` (or set `js: false` for a static section) and `css/sec_<id>.css`, and link the
+CSS file in `index.html`. Nothing else: the shell creates `<section id="<id>" class="sec">`, its navigation entry,
+the part divider and the lazy loading.
 
 ### How a section loads
 
 1. At start-up every fragment `content/<id>.html` is fetched in parallel and inserted into its `<section>`, then
-   decorated: maths rendered, heading anchors, side notes numbered, the section number put on the heading. So every
-   anchor exists and the page has nearly its final height early (deep links, find-in-page).
+   decorated: maths rendered, heading anchors, side notes numbered, and in dial sections the kicker written (the
+   shell replaces any `.sec-kicker` the fragment has, or inserts one). So every anchor exists and the page has
+   nearly its final height early (deep links, find-in-page).
 2. The module `js/sec_<id>.js` is imported and its `init(root, ctx)` run **once, when the section first comes within
    about one viewport of the screen**, or at once when a deep link targets anything inside it. So put a static
    first frame or a placeholder of the right height in the fragment (a `.fig-placeholder` with `--ph-h`, or a
@@ -90,11 +117,11 @@ lazy loading.
 3. After `init` resolves, the section is decorated again (maths and side notes you added are handled). A failure in
    your fragment or `init` shows an inline error in your section only, and is logged.
 
-**Fragments** are plain HTML: no `<html>`, `<head>`, `<body>` or `<script>`. Start with the section head (section
-4), mark the places your module fills with `data-slot="<id>-<name>"`.
+**Fragments** are plain HTML: no `<html>`, `<head>`, `<body>` or `<script>`. Follow the section template (section
+3), and mark the places your module fills with `data-slot="<id>-<name>"`.
 
 **Naming.** Ids are page-global: every element id and `data-slot` in a section starts with `<id>-`
-(`homeo-fig-spectrum`, `data-slot="homeo-spectrum"`, `homeo-deriv-locality`, `homeo-eq-target`). The shell maps the
+(`homeo-fig-pfamily`, `data-slot="homeo-pfamily"`, `homeo-deriv-locality`, `homeo-eq-target`). The shell maps the
 prefix to your section, so an id your `init` creates is still deep-linkable. URL keys need no prefix in your code
 (section 2, URL state).
 
@@ -118,7 +145,9 @@ export async function init(root, ctx) {
 
 | member | meaning |
 |---|---|
-| `ctx.id`, `ctx.num`, `ctx.root`, `ctx.prefix` | `"homeo"`, `4`, the `<section>`, `"homeo-"` |
+| `ctx.id`, `ctx.root`, `ctx.prefix` | `"homeo"`, the `<section>`, `"homeo-"` |
+| `ctx.dial` | the section's `DIALS` entry (`{n, key, sec, role, name, brain, sym}`), or `null` outside the dial sections |
+| `ctx.num` | the section's index in `SECTIONS`, for code that needs an order; never display it |
 | `ctx.slot(name)` | the `[data-slot]` in your section, by short (`"spectrum"`) or full name (`"homeo-spectrum"`) |
 | `ctx.idOf(name)` | `"homeo-" + name` |
 | `ctx.$(sel)`, `ctx.$$(sel)` | `querySelector` / `querySelectorAll` (as an array) inside your section |
@@ -146,28 +175,73 @@ derivation); the query holds every section's state, each key namespaced by its s
 - A deep link `#<id>` waits for the fragments above it and for the owning section's `init`, opens the `<details>`
   it names and every closed `<details>` around it, scrolls it under the top bar, and holds it there for up to 3 s
   while content above settles (until the reader scrolls).
+- **Retired ids.** If the id is not on the page, the shell looks it up in `OLD_ANCHORS` in `main.js` (ids of the
+  long version of the page and where their content went, e.g. `homeo-fig-lookup` → `versus-fig-table`,
+  `nonlin-fi` → `nonlin-deriv-fi`, `zoo-fail` → `more-trust`); failing that, a hash whose prefix names a section
+  lands on that section. The address then shows where the link landed. When you merge a dropdown or paragraph,
+  **keep the old id on the element that carries its content** (inside a `details` it still opens it); ask the
+  shell owner for a map entry only when the content left your section.
 - Cross-section: the zoo loads a preset into the hero with a plain link (`href="#hero?hero.preset=nsm"`), which
   scrolls there and calls the hero's `onParams`; use `ctx.emit` / `ctx.on` only for things that are not URL state.
 
-## 3. Writing: figure-first, minimal prose
+## 3. The section template and the writing rules
 
-- **The figure carries the argument.** A section is: its head (kicker, heading, one-sentence lead), then figures,
-  each with at most a short paragraph between them. Prose explains what the figure cannot; if a paragraph runs past
-  about five sentences, it wants a figure or a dropdown.
-- **Maths goes in dropdowns.** Inline symbols in prose are fine; a displayed equation in the main text should be the
-  one the section is about. Derivations, proofs, stability conditions and parameter tables go in `details.deriv`
-  (section 4). Each claim in a dropdown carries its status from `docs/MATH.md` (`<span class="claim">proved</span>`,
-  `verified numerically`, `heuristic`).
-- **Figure title** (`.fig-title`): a plain sentence stating what the figure shows or the point it makes, not a
-  label ("Homeostasis sets the output spectrum to λ^(p−1)", not "Spectrum plot").
-- **Sub-line** (`.fig-sub`, optional): one line on how to use it ("Drag p; hover a bar for its value").
+Every section follows one template, so a reader learns once where the point, the figure and the maths are:
+
+```html
+<header class="sec-head">
+  <p class="sec-kicker">The basic identity</p>     <!-- omit in dial sections: the shell writes it (badge + names) -->
+  <h2>The point, as a sentence</h2>
+  <p class="lede">One sentence.</p>
+</header>
+<p>At most ~80 words: what the figure cannot say. Optional.</p>
+<figure class="fig card wide" id="<id>-fig-…">
+  <div class="fig-title">…</div><div class="fig-sub">…</div>
+  <div data-slot="<id>-…"></div>
+  <figcaption>At most two sentences.</figcaption>
+  <details class="fig-details"><summary>Details</summary>parameters, seeds, file names</details>
+</figure>
+<p>At most two sentences: what to notice, or the bridge to the next figure. Optional.</p>
+<!-- a second figure only where the section's spec gives one -->
+<details class="deriv" id="<id>-deriv-…">…</details>   <!-- at most one per section -->
+```
+
+**Limits.**
+- The heading states the section's point as a sentence; the lead is one sentence. Kickers: the dial sections get
+  theirs from the shell; elsewhere rankone "The basic identity", hero "The interactive", versus "Neuron and
+  algorithm", readout "Weight-space interpretability", zoo "Presets"; intro and more have none.
+- **Inside a figure:** at most three primary controls plus the transport above the views; at most **two** stat
+  tiles; one legend; no callouts inside figures.
+- **At most one** maths dropdown (`details.deriv`) per section. Derivations, proofs, stability conditions and
+  parameter tables go there; each claim in it carries its status from `docs/MATH.md` as a `span.claim` (section 4).
+- Argued sections (everything but `zoo` and `more`) use no sub-headings (`h3`), no callouts and no side notes. The
+  `more` section keeps its `h3`s.
+- Each section has a height and word budget in the reorganisation blueprint; they are upper bounds, and shorter is
+  better.
+
+**Figures.**
+- **Title** (`.fig-title`): a plain sentence stating the point the figure makes, not a label ("The exponent $p$ of
+  the lateral rule sets the output variances", not "Spectrum plot").
+- **Sub-line** (`.fig-sub`, optional): one line on how to use it ("Drag $p$; hover a bar for its value").
 - **Caption** (`figcaption`): at most two sentences: how to read it, and what to notice. Axes are labelled in words
-  with a symbol if useful. Parameters, seeds and solver settings go in `<details class="fig-details">`.
-- **Honesty markers.** A precomputed trace is labelled a replay (`transport({replay: true})` or the `zoo-status`
-  tag); a nonlocal rule says so; an uncertified dial setting stays visible, greyed, with its reason. Say once per
-  section that the data are synthetic if it is not obvious.
+  with a symbol if useful. Parameters, seeds, solver settings and file names go in `<details class="fig-details">`.
 - **Notation** follows `docs/MATH.md`. Use the role colours (section 6) for the recurring objects, never other hues.
-- No essay prose on the site beyond what a section needs; the intro is the one longer text (about 400 words).
+
+**The rule for caveats.**
+1. A caveat sits in the sentence it qualifies and costs at most a clause: measured claims say "in these runs" or
+   "on this toy"; heuristic ones say "we expect" or "our reading". Nothing else in running text.
+2. Method caveats (synthetic data, browser engine, seeds, certification, "the lab", replays) never appear in
+   running text. They live in the trust note (`#more-trust`), in figure Details, and in the replay label on the
+   transport.
+3. If a sentence needs more than a clause of caveat, reword it until it claims only what holds, or move it into
+   the dropdown. Cutting a caveat is allowed only together with the claim it qualified.
+4. Claim-status tags (`span.claim`) appear only inside dropdowns.
+5. Greyed dial settings keep their reasons (built into `ui.dial`); replays keep `replay: true` (the transport's
+   "replay" tag, or the `zoo-status` tag on a card).
+6. Before handing in, check every sentence of your section against `docs/MATH.md` section 8 (item 10 especially):
+   no locality for $p\ne1,2$, no closed-form fields, no global convergence, no reproduction of Zenari et al.'s
+   rule, no exact online fixed point, no "stationary for every $p$" without refitted gains, no uniqueness from
+   nonnegativity.
 
 ## 4. HTML patterns (in fragments)
 
@@ -175,22 +249,22 @@ Every top-level element of a fragment sits in the text column (680 px). Add `wid
 window) to a top-level element to widen it: figures, `div.fig-row`, `div.scrolly`, `div.zoo-grid`. Only top-level
 elements can be widened. On phones `wide` takes the text column, so wide items keep the text's 16 px gutter.
 
-**Section head** (first thing in every fragment; the shell adds the number):
+**Section head** (first thing in every fragment; no number, the shell adds none):
 ```html
 <header class="sec-head">
-  <p class="sec-kicker">Dial · the normalization</p>     <!-- optional -->
-  <h2>Homeostasis picks the normalization</h2>
-  <p class="lede">One sentence: what this section shows.</p>
+  <p class="sec-kicker">Weight-space interpretability</p>   <!-- omit in dial sections: the shell writes it -->
+  <h2>Reading the answers off the weights</h2>
+  <p class="lede">One sentence: the section's point.</p>
 </header>
-<h3 id="homeo-locality">Why the rule is not local</h3>     <!-- sub-headings: give them ids -->
 ```
+In the `more` section only, sub-headings are `<h3 id="more-…">` (give them ids).
 
 **Figures.** `card` gives the framed surface (use it for anything interactive). Sizes: none, `wide`, `bleed`.
 ```html
-<figure class="fig card wide" id="homeo-fig-spectrum">
-  <div class="fig-title">Homeostasis sets the output spectrum.</div>
+<figure class="fig card wide" id="homeo-fig-pfamily">
+  <div class="fig-title">The exponent p of the lateral rule sets the output variances.</div>
   <div class="fig-sub">Drag p.</div>
-  <div data-slot="homeo-spectrum"></div>
+  <div data-slot="homeo-pfamily"></div>
   <figcaption>Each dot is one learned output eigenvalue; the dashed line is s = λ^(p−1).</figcaption>
   <details class="fig-details"><summary>Details</summary>T = 400 samples, 24 neurons, seed 3.</details>
 </figure>
@@ -200,7 +274,7 @@ elements can be widened. On phones `wide` takes the text column, so wide items k
 - Several charts in one figure: `<div class="chart-row">` (children flex from 220 px; set `--chart-min` to change).
 - Interactive layout inside a figure: `ui.simLayout` (view left, 300 px side column for dials, transport and stat tiles, linked views underneath; stacks below 900 px). The hero pattern is the bleed figure in the kit.
 
-**Sticky figure with scrolling captions** (scrollytelling). Desktop: captions scroll in a 360 px column on the left
+**Sticky figure with scrolling captions** (scrollytelling; available, but not part of the section template). Desktop: captions scroll in a 360 px column on the left
 while the figure sticks on the right. Phone: the figure sticks at the top and the captions scroll over it.
 ```html
 <div class="scrolly wide" id="rankone-story">
@@ -228,11 +302,9 @@ inside it opens it):
 ```
 Cite as `<a href="#homeo-deriv-locality">the derivation</a>`, an equation as `<a href="#homeo-eq-target">(2)</a>`.
 
-**Callouts**: `<aside class="callout key"><p class="callout-title">Key point</p><p>…</p></aside>` (at most one per
-section), `callout caveat` (an honest limitation), plain `callout` (a neutral note).
-
-**Side notes**: `…text<span class="sidenote">The note.</span> more text…`. Margin notes from 1240 px, numbered
-tap-to-open notes below (numbering `4.1, 4.2…` is automatic).
+**Callouts** (`aside.callout`) and **side notes** (`span.sidenote`) are not used in argued sections (section 3). The
+shell still styles them; side notes are numbered 1, 2, 3 down the page (margin notes from 1240 px, tap-to-open
+below).
 
 **Role tags** for the recurring objects in text: `<span class="role" data-role="W">W</span>` (`x`, `y`, `W`, `M`,
 `K`, `G` for YᵀY). In maths, `$\cW{W}$`, `$\cM{M}$`, `$\cx{x}$`, `$\cy{y}$`, `$\cK{K}$` colour a symbol; use them
@@ -247,9 +319,12 @@ where a symbol is introduced or in a legend-like equation, not everywhere. Also 
 
 ## 5. Interaction conventions
 
-- At most about four primary controls visible; the rest in a "More controls" disclosure (`ui.controls({advanced})`).
-- **Dials** (`ui.dial`) for choosing among a few named settings. Settings that the preset manifest does not certify
-  stay visible, struck through and greyed, and show their reason when hovered, focused or clicked. Never hide them.
+- Anything beyond the primary controls goes in a "More controls" disclosure (`ui.controls({advanced})`).
+- At most three primary controls plus the transport in a figure (section 3); the hero's three dials are its three.
+- **Dials** (`ui.dial`) for choosing among a few named settings. Settings that are not offered stay visible, struck
+  through and greyed, and show their reason when hovered, focused or clicked. Never hide them. The three dials of
+  the circuit take `symbol: ui.dialBadgeHtml(n)` and the label `normalization <span class="mute">· homeostasis</span>`
+  (names from `DIALS`), in dial order 1, 2, 3.
 - **Linked views**: hovering a neuron anywhere (circuit node, ring curve, tile, heatmap row) highlights the same
   neuron in every view of the figure. Use one `ui.linked()` per figure; components' `highlight()` never fire their
   own callbacks, so there are no loops.
@@ -281,6 +356,11 @@ heatmap, never for data values:
 Each role has a `-text` variant (`--c-x-text` …) with at least 4.4:1 contrast for coloured text and maths. The four
 role colours are validated as a set (all pairs) with the dataviz validator in both themes.
 
+**Dials** take the role colour of the object they act on, through aliases (no new hues): `--c-dial-1` /
+`--c-dial-1-text` = `--c-M` / `--c-M-text`, `--c-dial-2…` = `--c-y…`, `--c-dial-3…` = `--c-x…`. Use them only
+through the badge (`.dial-badge[data-dial="n"]` sets `--dc` and `--dc-t` from them) or, rarely, for a dial's own
+mark next to it.
+
 **Values** are encoded with maps, never with role colours:
 
 | map | tokens | JS | use |
@@ -291,8 +371,8 @@ role colours are validated as a set (all pairs) with the dataviz validator in bo
 | cyclic `cyc` | `--c-cyc-0…11` | `cmap("cyc")`, `angleColor(θ)` | an angle only: a neuron's preferred position on the ring |
 | categorical | `--c-cat-0…7`, `--c-other` | `catColor(i)` | identity of individual neurons or series, fixed order, never cycled; past 8 use `--c-other`, the cyclic map (ring tilings), or highlight-one-grey-the-rest |
 
-Text never takes a data colour (`--fg`, `--ink-2`, `--mute`, `--mute-2`). `--accent` is chrome only (caveats, side-note
-numbers, the replay tag). Surfaces: `--bg` (page), `--surface` (cards), `--wash` (controls, tiles), `--line`,
+Text never takes a data colour (`--fg`, `--ink-2`, `--mute`, `--mute-2`). `--accent` is chrome only (the replay tag,
+unavailable-setting reasons, error lines). Surfaces: `--bg` (page), `--surface` (cards), `--wash` (controls, tiles), `--line`,
 `--line-2`, `--axis`.
 
 **Themes.** Light by default; dark when the OS prefers it, or when the reader picks it with the top-bar toggle
@@ -311,9 +391,14 @@ Every factory takes one options object and returns `{el, …}`; `parent` appends
 contain `$TeX$`. Callbacks: `onInput(v)` (continuous, sliders) and `onChange(v)` (committed). `set(v)` never fires
 callbacks.
 
+- **`dialBadge(n)`** → `<span class="dial-badge" data-dial="n" role="img" aria-label="dial n">n</span>` as an element;
+  **`dialBadgeHtml(n)`** → the same as an HTML string (for `dial`'s `symbol`, `zooCard` row keys, `innerHTML`). The
+  badge is a 1.3em outlined circle in the dial's colour; it has fixed smaller sizes in the navigation, the kicker,
+  `.dial-sym` and `.zoo-k` (`kit.css`).
 - **`dial({label, symbol?, options: [{value, label, note?, disabled?, reason?}], value, onChange})`**: the hero's dials.
-  `note` is shown under the dial while selected; disabled options show `reason`. `set(v)`, `get()`,
-  `setDisabled(value, reason | false)`, `setOptions(options, value?)`.
+  `symbol` and `label` are HTML (a badge from `dialBadgeHtml(n)`, or short TeX). `note` is shown under the dial while
+  selected; disabled options show `reason`. `set(v)`, `get()`, `setDisabled(value, reason | false)`,
+  `setOptions(options, value?)`.
 - **`segmented({label?, options, value, onChange, help?, stack?})`**: options `[{value, label, title?}]` or plain values. `setDisabled(value, bool)`.
 - **`slider({label, min, max, value, step?, log?, sig?, fmt?, unit?, help?, marks?: [{value, label}], onInput?, onChange?})`**:
   double-click the readout to reset; `set(v, {silent: false})` fires callbacks; `setDisabled(b)`.
@@ -332,11 +417,12 @@ callbacks.
 - **`colorbar({map, range, label?, ticks?, fmt?, width?})`**: `set({…})`.
 - **`roleTag(role, text?)`**: the inline role tag as an element.
 - **`figure({title?, sub?, caption?, size?, card?, id?})`** → `{el, body, setCaption(html)}`: a figure built from JS.
-- **`callout({kind?, title?, html})`**, **`simLayout({side?})`** → `{view, side, below}`.
+- **`callout({kind?, title?, html})`** (not in argued sections), **`simLayout({side?})`** → `{view, side, below}`.
 - **`scrolly(el, {onStep(i, stepEl)})`** → `{index, go(i), destroy()}` (section 4).
 - **`zooCard({id, title, dials: [{k, v}], objective?, rule?, readout?, thumb?(box), href? | onLoad?(id), status?})`**: one
-  preset card for `<div class="zoo-grid wide">`; `thumb(box)` draws the thumbnail (e.g. a `ringPlot` with
-  `angleTicks: false`).
+  preset card for `<div class="zoo-grid wide">`; `k` and `v` are HTML (the dial rows use `k: dialBadgeHtml(n)` in
+  order 1, 2, 3; a badge-only key gets a narrow key column); `thumb(box)` draws the thumbnail (e.g. a `ringPlot`
+  with `angleTicks: false`).
 - **`linked(initial?)`** → `{get(), set(v, source), on(fn(v, source))}`: one shared selection for linked views.
 - Helpers: `h(tag, attrs, ...children)`, `renderMath(el)`, `fmt(v, sig = 3)` (true minus, `×10ⁿ` outside [1e-3, 1e5)),
   `fmtFixed`, `fmtPct`, `fmtInt`, `sub(n)` (subscript digits), `showTip(x, y, content)`, `hideTip()`,
@@ -431,4 +517,7 @@ once per shape and restyled on `update({W, M, x, y})`, so it can follow a live r
    `playwright-cli -s=<name> console`. Work from a temporary directory so snapshots stay out of the repo.
 3. Screenshots at 1440 × 900 and 390 × 844, light and dark (toggle with `playwright-cli click "#theme-toggle"`);
    look at them for overlaps, clipped labels, raw TeX, colours that vanish in one theme, and layout jumps.
-4. Check each figure against section 3 (title, caption, details, honesty markers) and the colour rules of section 6.
+4. Check the section against the template and its limits (section 3): one dropdown, at most two stat tiles and
+   three primary controls per figure, no `h3`, callouts or side notes in argued sections, no "section N" anywhere
+   (fragments and module strings).
+5. Check every sentence against the caveat rule (section 3) and `docs/MATH.md` section 8.

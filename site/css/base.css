@@ -68,7 +68,7 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .theme-toggle:hover { color: var(--fg); border-color: var(--mute-2); }
 .theme-toggle[data-mode="light"] .i-sun, .theme-toggle[data-mode="dark"] .i-moon { display: none; }
 .progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fg); opacity: .5; transform-origin: 0 50%; transform: scaleX(0); }
-.nav-num { font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--mute); min-width: 1ch; }
+.secnav-current .dial-badge { align-self: center; }
 
 .secnav-sheet { position: absolute; right: var(--gutter); top: calc(var(--topbar-h) + 6px); width: min(320px, calc(100vw - 2 * var(--gutter)));
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px; }
@@ -76,7 +76,12 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .secnav-sheet a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 6px; text-decoration: none; font: 14px/1.35 var(--sans); color: var(--ink-2); }
 .secnav-sheet a:hover { background: var(--wash); color: var(--fg); }
 .secnav-sheet a[aria-current] { color: var(--fg); font-weight: 600; background: var(--wash); }
-.secnav-sheet .nav-num { width: 1.2em; }
+.secnav-sheet a .dial-badge { align-self: center; }
+/* the navigation is grouped by part: a non-link label above each group (li.nav-group > span.nav-part + ol) */
+.nav-part { display: block; font: 650 11px/1.35 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute-2); }
+.secnav-sheet .nav-part { padding: 12px 10px 3px; }
+.secnav-sheet .nav-group:first-child .nav-part { padding-top: 4px; }
+.secnav-sheet .nav-group ol { padding-left: 8px; }
 
 /* left rail on wide screens: the sections, the current one marked */
 .rail { display: none; }
@@ -87,7 +92,11 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
     border-left: 2px solid var(--line); }
   .rail a:hover { color: var(--fg); }
   .rail a[aria-current] { color: var(--fg); border-left-color: var(--fg); font-weight: 560; }
-  .rail .nav-num { width: 1em; }
+  .rail .nav-part { margin: 14px 0 4px; font-size: 10.5px; text-wrap: balance; }
+  .rail .np-word { display: none; }
+  .rail .nav-group:first-child .nav-part { margin-top: 0; }
+  .rail .nav-group ol { padding-left: 8px; }
+  .rail a .dial-badge { align-self: center; }
 }
 
 /* ---------- masthead ---------- */
@@ -117,12 +126,21 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .sec.loading { min-height: 60vh; }
 .sec-error { font: 14px/1.5 var(--sans); color: var(--accent); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 6px 6px 0; background: var(--surface); }
 
-/* section head: kicker, numbered heading, lead */
+/* part divider (main.js puts one before the first section of each part; not focusable, no id) */
+.part-head { display: block; width: min(var(--prose-w), calc(100% - 2 * var(--gutter))); margin: 112px auto 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.essay > .part-head:first-child { margin-top: 28px; }
+.part-k { display: block; font: 650 11.5px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.part-t { display: inline; font: 400 22px/1.3 var(--serif); color: var(--fg); font-variation-settings: "opsz" 24; }
+.part-dials { display: inline-flex; gap: 6px; margin-left: 12px; vertical-align: .12em; }
+.part-dials .dial-badge { font-size: 11px; width: 20px; height: 20px; }
+.part-head + .sec { margin-top: 0; }
+
+/* section head: kicker, heading, lead (no section numbers; dial sections get a badge in the kicker) */
 .sec-head { margin-bottom: 1.4em; }
 .sec-kicker { font: 650 11.5px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 0 0 10px; }
+.sec-kicker:has(> .dial-badge) { display: flex; align-items: center; gap: 8px; }
+.sec-kicker .dial-badge { font-size: 11px; width: 20px; height: 20px; }
 .sec h2 { font: 650 30px/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 .45em; font-variation-settings: "opsz" 40; position: relative; text-wrap: balance; }
-.sec-num { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: .45em; border: 1.5px solid var(--fg); border-radius: 50%;
-  font: 600 .55em/1 var(--sans); vertical-align: .32em; font-variant-numeric: tabular-nums; }
 .lede { font-size: 21px; line-height: 1.55; color: var(--ink-2); margin: 0; text-wrap: pretty; }
 .sec h3 { font: 640 15.5px/1.35 var(--sans); letter-spacing: .005em; margin: 1.9em 0 .55em; position: relative; }
 .sec .anchor { position: absolute; left: -1.1em; width: 1em; color: var(--mute-2); text-decoration: none; opacity: 0; font-weight: 400; transition: opacity .15s; }
@@ -278,6 +296,8 @@ body[data-view="kit"] .foot { display: none; }
   .masthead-inner { padding-top: 40px; padding-bottom: 22px; }
   .sec { font-size: 17.5px; }
   .sec h2 { font-size: 25px; }
+  .part-head { margin-top: 76px; }
+  .part-t { font-size: 20px; }
   .lede { font-size: 18.5px; }
   .sec .anchor { display: none; }
   .eq[data-num]::after { position: static; display: block; transform: none; text-align: right; margin-top: -6px; font-size: 13px; }

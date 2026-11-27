@@ -11,11 +11,13 @@
 <p>The recurring objects each have one role colour, used for their nodes, tags and labels, never for data values: input <span class="role" data-role="x">x</span> (and the input-side matrices <span class="role" data-role="K">K</span> = <i>X</i>ᵀ<i>X</i>), activity <span class="role" data-role="y">y</span> (and the output Gram <span class="role" data-role="G">YᵀY</span>), feedforward Hebbian weights <span class="role" data-role="W">W</span>, lateral anti-Hebbian weights <span class="role" data-role="M">M</span>. In maths: $\cW{W} \leftarrow \cW{W} + \eta\,(\cy{y}\cx{x}^\top - \cW{W})$ and $\cM{M} \leftarrow \cM{M} + \tau^{-1}(\cy{y}\cy{y}^\top - \cM{M})$.</p>
 <div class="wide" data-slot="kit-swatches"></div>
 
+<h3 class="kit-h" id="kit-dials">Parts and dials</h3>
+<p>The page has three parts and a reference shelf (<code>PARTS</code> in <code>js/sections.js</code>). The shell puts a divider before the first section of each part and groups the navigation under the part labels; authors write neither. Each of the three dials (<code>DIALS</code>) has one identity: its number in an outlined circle in the role colour of the object it acts on. Use <code>ui.dialBadgeHtml(n)</code> where a dial is meant, and nowhere else.</p>
+<div data-slot="kit-dials"></div>
+
 <h3 class="kit-h" id="kit-prose">Prose patterns</h3>
-<p>Body text is a serif at 18.5 px in a 680 px column. A side note sits in the margin on wide screens<span class="sidenote">Side notes are numbered per section and turn into tap-to-open notes on narrow screens.</span> and inline maths such as $K = X^\top X \approx Y^\top Y = \sum_a f_a f_a^\top$ renders with KaTeX.</p>
-<aside class="callout key"><p class="callout-title">Key point</p><p>At most one per section: the thing to take away.</p></aside>
-<aside class="callout caveat"><p class="callout-title">Caveat</p><p>An honest limitation, e.g. a rule that is not local, or a preset that ships as a replay.</p></aside>
-<aside class="callout"><p>A neutral note.</p></aside>
+<p>Body text is a serif at 18.5 px in a 680 px column. A side note sits in the margin on wide screens<span class="sidenote">Side notes are numbered 1, 2, 3 down the page and turn into tap-to-open notes on narrow screens. Argued sections do not use them.</span> and inline maths such as $K = X^\top X \approx Y^\top Y = \sum_a f_a f_a^\top$ renders with KaTeX.</p>
+<aside class="callout"><p>A callout. Argued sections do not use callouts: a caveat costs at most a clause in the sentence it qualifies (DESIGN.md section 3).</p></aside>
 <details class="deriv" id="kit-deriv-example">
   <summary>From the objective to the circuit</summary>
   <p><span class="claim">verified numerically</span>Short paragraphs, with displayed maths where it is the point:</p>
