@@ -1,46 +1,132 @@
-// Page shell: builds the single scrolling page from js/sections.js (sections, part dividers, the grouped navigation,
-// the dial kickers), loads each section's fragment and module, renders maths, side notes and heading anchors,
-// routes deep links (including retired ids, OLD_ANCHORS), keeps per-section URL state, drives the sticky
-// navigation and the theme toggle. Section authors never edit this file (DESIGN.md section 1).
+// Page shell: builds the page named by <body data-page> from js/sections.js (PAGES: its sections, part dividers and
+// the grouped navigation, with a "Pages" list once there are two pages), fills the masthead, loads each section's
+// fragment and module, renders maths, side notes and heading anchors, routes deep links (retired ids through
+// OLD_ANCHORS, retired URL keys through RETIRED_KEYS), keeps per-section URL state, drives the sticky navigation and
+// the theme toggle. Section authors never edit this file (DESIGN.md section 1).
 //
 // Hash grammar (DESIGN.md section 2):
-//   #<id>                 scroll to any element id (a section "homeo", a figure "homeo-fig-spectrum", a derivation)
+//   #<id>                 scroll to any element id (a section "dials", a figure "dials-fig-norm", a derivation)
 //   #<id>?<sec>.<k>=<v>&… the same, carrying section state (each key is namespaced by its section id)
 //   #kit                  the component kit (a hidden demo page for section authors)
-// A hash naming an id that does not exist is resolved through OLD_ANCHORS (retired ids), and otherwise, if its
-// prefix names a section, lands on that section.
-import { SECTIONS, PARTS, DIALS, TITLE } from "./sections.js";
-import { renderMath, h, dialBadge, dialBadgeHtml } from "./ui.js";
+// Routing order (blueprint 3, section 7; binding): 1 canonicalize the anchor (an id on the page stays; else
+// OLD_ANCHORS, whose values may be "id", "id?query" or "file#id?query"; else a retired section's prefix falls back
+// to its successor), 2 merge the alias's query over the link's own keys (the alias wins per key), 3 rewrite
+// retired keys, 4 apply the params to the sections, 5 initialise the target section and scroll to it.
+// The pure steps (resolveHash, rewriteKeys, mergeLinkQuery, navTree) are exported for the kit's routing tests.
+import { PAGES, RETIRED, TITLE } from "./sections.js";
+import { renderMath, h } from "./ui.js";
 import { refreshPalette } from "./palette.js";
 
+const PAGE = PAGES.find(p => p.id === document.body.dataset.page) || PAGES[0];
+const SECTIONS = PAGE.sections, PARTS = PAGE.parts;
 const byId = new Map(SECTIONS.map(s => [s.id, s]));
 const partById = new Map(PARTS.map(p => [p.id, p]));
-const dialOf = sec => DIALS.find(d => d.n === sec.dial) || null;
-const KIT = { id: "kit", nav: "Component kit", num: null, dial: null, js: true };
+const KIT = { id: "kit", nav: "Component kit", num: null, js: true };
 
-// Retired element ids (from the long version of the page) -> where their content lives now. Consulted only when
-// the id itself is not on the page, after its section has loaded, so old and new fragments both resolve.
-const OLD_ANCHORS = {
+// Retired element ids -> where their content lives now (blueprint 3, section 7). Consulted only when the id itself
+// is not on the page (checked once its section's fragment has loaded), so an id that still exists keeps working
+// until its author removes it. Values: "id", "id?query" (the query is merged, the alias winning per key), or
+// "<file>#<id>[?query]" for an id on another page.
+export const OLD_ANCHORS = {
+  "rankone": "hero-fig-main?hero.step=fit", "rankone-fig-tiles": "hero-fig-main?hero.step=fit",
+  "rankone-deriv-identity": "hero-deriv-tiles",
+  "intro-fig-schematic": "hero-fig-main?hero.step=all",
   "intro-thesis": "intro",
-  "homeo-fig-cloud": "homeo-fig-pfamily",
-  "homeo-fig-stability": "homeo-deriv-stability",
+  "homeo": "dials-fig-norm", "homeo-fig-pfamily": "dials-fig-norm", "homeo-fig-cloud": "dials-fig-norm",
+  "homeo-deriv-spectrum": "dials-deriv-spectrum", "homeo-deriv-target": "dials-deriv-spectrum",
+  "homeo-deriv-locality": "dials-deriv-locality", "homeo-locality-note": "dials-deriv-locality",
+  "homeo-deriv-stability": "dials-deriv-stability", "homeo-fig-stability": "dials-deriv-stability",
   "homeo-fig-lookup": "versus-fig-table",
-  "homeo-locality-note": "homeo-deriv-locality",
-  "nonlin-fig-fi": "nonlin-deriv-fi", "nonlin-fi": "nonlin-deriv-fi",
-  "nonlin-fig-tiling": "nonlin-deriv-width", "nonlin-tiling": "nonlin-deriv-width",
-  "similarity-fig-shift": "similarity-shift",
-  "readout-fig-ledger": "readout-deriv-signed",
-  "readout-tier1": "readout-fig-signed",
-  "readout-tier2": "readout-deriv-estimate", "readout-fig-estimate": "readout-deriv-estimate", "readout-fig-twins": "readout-deriv-estimate",
-  "zoo-base": "zoo", "zoo-penalty": "zoo", "zoo-constraint": "zoo", "zoo-matrix": "zoo", "zoo-two": "zoo",
+  "nonlin": "dials-fig-shape", "nonlin-fig-grid": "dials-fig-shape",
+  "nonlin-deriv-shape": "dials-deriv",
+  "nonlin-deriv-fi": "dials-deriv-fi", "nonlin-fig-fi": "dials-deriv-fi", "nonlin-fi": "dials-deriv-fi",
+  "nonlin-deriv-width": "dials-deriv-width", "nonlin-fig-tiling": "dials-deriv-width", "nonlin-tiling": "dials-deriv-width",
+  "similarity": "dials-fig-matrix", "similarity-shift": "dials-fig-matrix", "similarity-fig-shift": "dials-fig-matrix",
+  "similarity-fig-predictive": "cookbook-dynamics", "similarity-predictive": "cookbook-dynamics",
+  "similarity-deriv-shift": "dials-deriv-shift",
+  "similarity-deriv-predictive": "cookbook-deriv-dynamics",
+  "readout-fig-signed": "readout-deriv-signed", "readout-fig-ledger": "readout-deriv-signed", "readout-tier1": "readout-deriv-signed",
+  "readout-tier2": "readout-deriv-signed", "readout-fig-estimate": "readout-deriv-signed", "readout-fig-twins": "readout-deriv-signed",
+  "zoo": "cookbook", "zoo-grid": "cookbook", "zoo-base": "cookbook", "zoo-penalty": "cookbook", "zoo-constraint": "cookbook",
+  "zoo-matrix": "cookbook", "zoo-two": "cookbook",
   "zoo-fail": "more-trust",
   "more-deriv-aux": "more",
   // versus-deriv-online is retired without an entry: it falls back to its section, versus
 };
-const recs = new Map();                 // id -> {sec, root, ctx, fragment: Promise, init: Promise | null, hooks}
-const bus = new Map();                  // topic -> Set(fn), shared by every section (ctx.emit / ctx.on)
-const essay = document.getElementById("essay");
-const kitRoot = document.getElementById("kit");
+
+// Retired URL keys (blueprint 3, section 7): dropped, or rewritten as the section's new `step` key. "*" drops every
+// key of a retired section. A new key wins over an old one in the same section, and the old one is dropped.
+export const RETIRED_KEYS = {
+  intro: ["m", "c", "p"], rankone: "*", homeo: "*", nonlin: "*", similarity: "*", zoo: "*",
+  readout: ["sgr", "sgi", "sgrev", "tc", "trev"], versus: ["code", "brk"],
+};
+// the hero's playground keys: any of them without hero.step means the playground ("All")
+const HERO_PLAYGROUND = ["preset", "seed", "mode"];
+
+// rewriteKeys(params) -> a new URLSearchParams with retired keys dropped or rewritten (step 3 of the routing order)
+export function rewriteKeys(params) {
+  const out = new URLSearchParams(params);
+  const has = k => out.has(k), get = k => out.get(k);
+  // versus: code + brk -> versus.step (linear, rectified, plain); defaults code=signed, brk=none
+  if (has("versus.code") || has("versus.brk")) {
+    if (!has("versus.step")) {
+      const code = get("versus.code") ?? "signed", brk = get("versus.brk") ?? "none";
+      const step = brk === "plain" ? "plain" : code === "nonneg" ? "rectified" : code === "signed" ? "linear" : null;
+      if (step) out.set("versus.step", step);
+    }
+  }
+  // readout: trev=1 -> readout.step=data
+  if (!has("readout.step") && ["1", "true"].includes(get("readout.trev"))) out.set("readout.step", "data");
+  for (const [sec, keys] of Object.entries(RETIRED_KEYS))
+    for (const k of [...out.keys()]) if (k.startsWith(sec + ".") && (keys === "*" || keys.includes(k.slice(sec.length + 1)))) out.delete(k);
+  // hero: a playground key without a step opens the playground
+  if (!has("hero.step") && HERO_PLAYGROUND.some(k => has("hero." + k))) out.set("hero.step", "all");
+  return out;
+}
+
+// The page (from PAGES) that holds a section id, or null.
+function pageOfSection(pages, id) { return pages.find(p => p.sections.some(s => s.id === id)) || null; }
+const prefixOf = id => (id || "").split(/[-?]/)[0];
+
+// resolveHash(anchor, params, {exists(id), pages?, page?, oldAnchors?, retired?}) -> {anchor, params, file, alias}
+// Steps 1-3 of the routing order, without touching the page: `exists` says whether an id is on the current page
+// (its section's fragment loaded). file is null for this page, else the file of the page that holds the anchor.
+export function resolveHash(anchor, params, { exists, pages = PAGES, page = PAGE, oldAnchors = OLD_ANCHORS, retired = RETIRED } = {}) {
+  let file = null, alias = null, merged = new URLSearchParams(params);
+  if (anchor && anchor !== "kit" && prefixOf(anchor) !== "kit") {
+    const onPage = page.sections.some(s => s.id === prefixOf(anchor));
+    if (!(onPage && exists(anchor)) && oldAnchors[anchor] != null) {
+      alias = oldAnchors[anchor];
+      let rest = alias;
+      const hi = rest.indexOf("#");
+      if (hi >= 0) { file = rest.slice(0, hi) || null; rest = rest.slice(hi + 1); }
+      const qi = rest.indexOf("?");
+      anchor = qi < 0 ? rest : rest.slice(0, qi);
+      if (qi >= 0) { const aq = new URLSearchParams(rest.slice(qi + 1)); for (const [k, v] of aq) merged.set(k, v); }
+    }
+    const pre = prefixOf(anchor);
+    if (!file && !page.sections.some(s => s.id === pre)) {
+      const other = pageOfSection(pages, pre);
+      if (other) file = other.file;                       // an id on another page
+      else if (retired[pre]) anchor = retired[pre];       // a retired section's id: its successor section
+    }
+    if (file === page.file) file = null;
+  }
+  return { anchor: anchor || null, params: rewriteKeys(merged), file, alias };
+}
+
+// mergeLinkQuery(href, current) -> the hash an in-page link leads to. Without "?" it carries all current state;
+// with a query it sets only the sections its query names, and every other section keeps its current state.
+export function mergeLinkQuery(href, current) {
+  const raw = href.replace(/^#/, ""), qi = raw.indexOf("?");
+  if (qi < 0) { const qs = current.toString(); return "#" + raw + (qs ? "?" + qs : ""); }
+  const own = new URLSearchParams(raw.slice(qi + 1)), named = new Set([...own.keys()].map(k => k.split(".")[0]));
+  const out = new URLSearchParams();
+  for (const [k, v] of current) if (!named.has(k.split(".")[0])) out.append(k, v);
+  for (const [k, v] of own) out.append(k, v);
+  const qs = out.toString();
+  return "#" + raw.slice(0, qi) + (qs ? "?" + qs : "");
+}
 
 // ---------------------------------------------------------------- theme
 const THEME_KEY = "nmf-theme";
@@ -64,7 +150,7 @@ window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change",
 // ---------------------------------------------------------------- URL state
 // The query stays encoded for URLSearchParams (so %26 and %2B survive); only the anchor is decoded, and a malformed
 // escape never throws.
-function parseHash(hash = location.hash) {
+export function parseHash(hash = location.hash) {
   const raw = hash.replace(/^#/, ""), qi = raw.indexOf("?"), a = qi < 0 ? raw : raw.slice(0, qi);
   let anchor = a; try { anchor = decodeURIComponent(a); } catch { /* keep it raw */ }
   let params; try { params = new URLSearchParams(qi < 0 ? "" : raw.slice(qi + 1)); } catch { params = new URLSearchParams(); }
@@ -78,9 +164,10 @@ function paramsOf(id, all = parseHash().params) {
 }
 const sectionOfId = anchor => {
   if (!anchor) return null;
-  const pre = anchor.split("-")[0];
+  const pre = prefixOf(anchor);
   return byId.has(pre) || pre === "kit" ? pre : null;
 };
+const hashOf = (anchor, params) => { const qs = params.toString(); return anchor || qs ? `#${anchor || ""}${qs ? "?" + qs : ""}` : ""; };
 
 // the rail steps aside while a full-bleed figure is on screen
 const bleeds = new Set();
@@ -94,15 +181,9 @@ function decorate(root, rec) {
     if (hd.querySelector(":scope > .anchor")) return;
     hd.prepend(h("a", { class: "anchor", href: `#${hd.id}`, "aria-label": "Link to this heading", text: "#" }));
   });
-  // the section heading: no number; a link target for the section
+  // the section heading (its question): no number; a link target for the section
   const h2 = root.querySelector(".sec-head h2");
   if (h2 && !h2.id) { h2.id = `${sec.id}-title`; }
-  // dial sections: the shell owns the kicker ("[badge] normalization · homeostasis"), replacing any in the fragment
-  const dial = dialOf(sec), head = root.querySelector(".sec-head");
-  if (dial && head && !head.querySelector(":scope > .sec-kicker[data-shell]")) {
-    head.querySelectorAll(":scope > .sec-kicker").forEach(k => k.remove());
-    head.prepend(h("p", { class: "sec-kicker", "data-shell": "" }, dialBadge(dial.n), `${dial.name} · ${dial.brain}`));
-  }
   // side notes: margin notes on wide screens, tap-to-open below; numbered 1, 2, 3 down the page (numberSidenotes)
   let added = false;
   root.querySelectorAll(".sidenote:not([data-sn])").forEach(sn => {
@@ -143,8 +224,8 @@ function makeCtx(rec) {
   const hooks = rec.hooks = { show: [], hide: [], params: [] };
   const full = name => (name.startsWith(prefix) ? name : prefix + name);
   const ctx = {
-    // num: the section's index in SECTIONS (never display it); dial: its DIALS entry, or null
-    id: sec.id, num: sec.num, dial: dialOf(sec), root, prefix,
+    // num: the section's index in SECTIONS (never display it); page: the page's id (PAGES)
+    id: sec.id, num: sec.num, page: PAGE.id, dial: null, root, prefix,
     idOf: name => full(name),
     slot(name) { return root.querySelector(`[data-slot="${full(name)}"]`); },
     $: sel => root.querySelector(sel), $$: sel => [...root.querySelectorAll(sel)],
@@ -168,7 +249,7 @@ function makeCtx(rec) {
         else params.set(key, typeof v === "number" ? String(+v.toPrecision(4)) : typeof v === "boolean" ? (v ? "1" : "0") : String(v));
       }
       const a = keepAnchor || sectionOfId(anchor) === sec.id ? anchor : sec.id;
-      const qs = params.toString(), hash = a || qs ? `#${a || ""}${qs ? "?" + qs : ""}` : "";
+      const hash = hashOf(a, params);
       rec.lastQs = paramsOf(sec.id, params).toString();
       if (hash === location.hash) return;
       const url = hash || location.pathname + location.search;   // no anchor and no state left: drop the hash
@@ -183,16 +264,20 @@ function makeCtx(rec) {
     get visible() { return !!rec.visible && document.visibilityState === "visible"; },
     renderMath,
     decorate: el => decorate(el || root, rec),
-    // a tiny event bus shared by all sections (e.g. the zoo asks the hero to load a preset)
+    // a tiny event bus shared by all sections
     emit(topic, data) { (bus.get(topic) || []).forEach(f => f(data, sec.id)); },
     on(topic, fn) { if (!bus.has(topic)) bus.set(topic, new Set()); bus.get(topic).add(fn); return () => bus.get(topic).delete(fn); },
-    // scroll to an element id (anywhere on the page), carrying the current state
-    go(id) { const { params } = parseHash(), qs = params.toString(); location.hash = `#${id}${qs ? "?" + qs : ""}`; },
+    // scroll to an element id (anywhere on the page, or on another page), carrying the current state
+    go(id) { location.hash = mergeLinkQuery("#" + id, parseHash().params); },
   };
   return ctx;
 }
 
 // ---------------------------------------------------------------- loading
+const recs = new Map();                 // id -> {sec, root, ctx, fragment: Promise, init: Promise | null, hooks}
+const bus = new Map();                  // topic -> Set(fn), shared by every section (ctx.emit / ctx.on)
+const essay = document.getElementById("essay");
+const kitRoot = document.getElementById("kit");
 function register(sec, root) {
   const rec = { sec, root, init: null, visible: false, lastQs: paramsOf(sec.id).toString() };
   rec.ctx = makeCtx(rec);
@@ -232,31 +317,47 @@ function initSection(id) {
 }
 
 // ---------------------------------------------------------------- page assembly
-// Each part: a divider before its first section (Part II's shows the three dial badges) and a group in the
-// navigation (the rail and the phone sheet), a non-link part label above its sections. Dial sections show their
-// badge in the navigation; other sections show nothing before the label.
-const nav = document.getElementById("secnav-list"), rail = document.getElementById("rail-list");
-// "Part II · The three dials"; the rail, being narrow, hides the word "Part"
+// The masthead from the page's entry (index.html carries the same text, so nothing flashes).
+{
+  const set = (sel, text) => { const e = document.querySelector(sel); if (e && text && e.textContent !== text) e.textContent = text; };
+  set(".masthead .title", PAGE.title); set(".masthead .subtitle", PAGE.subtitle); set(".masthead .byline-note", PAGE.byline);
+}
+// navTree(pages, page, {part: (p) => label html}) -> the <li> items of one navigation list: a "Pages" group (hidden
+// while there is one page), then one group per part (a non-link label above its sections). No dial badges.
 const partName = p => (p.label ? `${p.label.replace(/^Part /, '<span class="np-word">Part </span>')} · ${p.title}` : p.title);
-const navLabel = sec => `${sec.dial ? dialBadgeHtml(sec.dial) : ""}<span class="nav-label">${sec.nav}</span>`;
-let lastPart = null, groups = [];
-for (const sec of SECTIONS) {
-  if (sec.part !== lastPart) {
-    lastPart = sec.part;
-    const p = partById.get(sec.part) || { id: sec.part, label: "", title: "" };
-    const dials = p.id === "dials" ? h("span", { class: "part-dials" }, DIALS.map(d => dialBadge(d.n))) : null;
-    essay.append(h("div", { class: "part-head", "data-part": p.id }, p.label ? h("span", { class: "part-k", text: p.label }) : null, h("span", { class: "part-t", text: p.title }), dials,
-      p.blurb ? h("p", { class: "part-b", text: p.blurb }) : null));
-    groups = [nav, rail].map(list => {
-      const ol = h("ol");
-      list?.append(h("li", { class: "nav-group", "data-part": p.id }, h("span", { class: "nav-part", html: partName(p) }), ol));
-      return ol;
-    });
+export function navTree(pages, page) {
+  const items = [];
+  const pl = h("ol");
+  for (const p of pages) pl.append(h("li", {}, h("a", { href: p === page ? "#top" : p.file, "data-page": p.id, "aria-current": p === page ? "page" : null, html: `<span class="nav-label">${p.nav || p.title}</span>` })));
+  items.push(h("li", { class: "nav-group nav-pages", hidden: pages.length < 2 }, h("span", { class: "nav-part", text: "Pages" }), pl));
+  const parts = new Map(page.parts.map(p => [p.id, p]));
+  let last = null, ol = null;
+  for (const sec of page.sections) {
+    if (sec.part !== last) {
+      last = sec.part;
+      const p = parts.get(sec.part) || { id: sec.part, label: "", title: "" };
+      ol = h("ol");
+      items.push(h("li", { class: "nav-group", "data-part": p.id }, h("span", { class: "nav-part", html: partName(p) }), ol));
+    }
+    ol.append(h("li", {}, h("a", { href: `#${sec.id}`, "data-sec": sec.id, html: `<span class="nav-label">${sec.nav}</span>` })));
   }
-  const root = h("section", { class: "sec loading", id: sec.id, "data-part": sec.part, "aria-label": sec.nav });
-  essay.append(root);
-  register(sec, root);
-  for (const ol of groups) ol.append(h("li", {}, h("a", { href: `#${sec.id}`, "data-sec": sec.id, html: navLabel(sec) })));
+  return items;
+}
+for (const list of [document.getElementById("secnav-list"), document.getElementById("rail-list")]) list?.append(...navTree(PAGES, PAGE));
+// Each part: a divider before its first section (small-caps label, the title, the blurb; no badges).
+{
+  let lastPart = null;
+  for (const sec of SECTIONS) {
+    if (sec.part !== lastPart) {
+      lastPart = sec.part;
+      const p = partById.get(sec.part) || { id: sec.part, label: "", title: "" };
+      essay.append(h("div", { class: "part-head", "data-part": p.id }, p.label ? h("span", { class: "part-k", text: p.label }) : null, h("span", { class: "part-t", text: p.title }),
+        p.blurb ? h("p", { class: "part-b", text: p.blurb }) : null));
+    }
+    const root = h("section", { class: "sec loading", id: sec.id, "data-part": sec.part, "aria-label": sec.nav });
+    essay.append(root);
+    register(sec, root);
+  }
 }
 
 // lazy init: a section's module runs when the section comes within about one viewport of the screen
@@ -282,8 +383,8 @@ function spy() {
   if (cur === currentSec) return;
   currentSec = cur;
   document.querySelectorAll("a[data-sec]").forEach(a => a.toggleAttribute("aria-current", a.dataset.sec === cur));
-  const sec = byId.get(cur), lab = document.getElementById("secnav-current");
-  if (lab) lab.innerHTML = navLabel(sec);
+  const lab = document.getElementById("secnav-current");
+  if (lab) lab.innerHTML = `<span class="nav-label">${byId.get(cur).nav}</span>`;
 }
 // progress bar and masthead visibility (the top bar shows the title once the masthead has scrolled away)
 const progress = document.getElementById("progress"), masthead = document.querySelector(".masthead");
@@ -308,11 +409,21 @@ document.addEventListener("click", e => { if (sheet && !sheet.hidden && !e.targe
 let navGen = 0, releaseHold = null;
 async function route({ force = false } = {}) {
   const gen = ++navGen, stale = () => gen !== navGen;
-  releaseHold?.();
-  const { anchor, params } = parseHash();
-  const kit = anchor === "kit" || sectionOfId(anchor) === "kit";
+  releaseHold?.(); setSheet(false);
+  const parsed = parseHash();
+  const kit = parsed.anchor === "kit" || sectionOfId(parsed.anchor) === "kit";
   showView(kit ? "kit" : "essay");
-  // apply URL state to every section that has run init and whose keys changed
+  // 1-3: canonicalize the anchor (after its section's fragment, so an id still on the page is kept), merge an
+  // alias's query, rewrite retired keys
+  const owner = sectionOfId(parsed.anchor);
+  if (owner && owner !== "kit") await recs.get(owner).fragment;
+  if (stale()) return;
+  const res = resolveHash(parsed.anchor, parsed.params, { exists: id => !!document.getElementById(id) });
+  if (res.file) { location.replace(res.file + hashOf(res.anchor, res.params)); return; }   // an id on another page
+  const { params } = res;
+  let to = res.anchor;
+  if (hashOf(to, params) !== location.hash && (to || params.toString() || location.hash)) history.replaceState(history.state, "", hashOf(to, params) || location.pathname + location.search);
+  // 4: apply URL state to every section that has run init and whose keys changed
   for (const rec of recs.values()) {
     if (!rec.init) continue;
     const qs = paramsOf(rec.sec.id, params).toString();
@@ -322,29 +433,25 @@ async function route({ force = false } = {}) {
       rec.lastQs = qs; rec.hooks.params.forEach(f => f(paramsOf(rec.sec.id, params), { force }));
     }
   }
-  if (!anchor) return;
+  if (!to) return;
   // sections above the target: fragments are all loading already; await them so the layout above is final
   await Promise.all([...recs.values()].map(r => r.fragment));
   if (stale()) return;
-  // the id itself (after its section's init, which may create it); else a retired id's new home; else its section
+  // 5: the id itself (after its section's init, which may create it); else its section, as before
   const find = async id => {
-    const owner = sectionOfId(id);
+    const own = sectionOfId(id);
     let t = document.getElementById(id);
-    if (owner && (!t || recs.get(owner)?.root.contains(t))) { await initSection(owner); t = document.getElementById(id); }
+    if (own && (!t || recs.get(own)?.root.contains(t))) { await initSection(own); t = document.getElementById(id); }
     return t;
   };
-  let to = anchor, target = await find(anchor);
+  let target = await find(to);
   if (stale()) return;
-  if (!target && OLD_ANCHORS[anchor]) { to = OLD_ANCHORS[anchor]; target = await find(to); if (stale()) return; }
-  if (!target) { const s = sectionOfId(to) || sectionOfId(anchor); if (s && s !== "kit") { to = s; target = document.getElementById(s); } }
+  if (!target) { const s = sectionOfId(to); if (s && s !== "kit") { to = s; target = document.getElementById(s); } }
   if (!target) return;
   // show where the link landed, so a copied link is current; the state is kept. Read the query again: the sections
-  // initialised or updated above may have normalised their keys since it was parsed (and moved the anchor).
+  // initialised or updated above may have normalised their keys since (and moved the anchor).
   const now = parseHash();
-  if (to !== anchor || now.anchor !== to) {
-    const qs = now.params.toString();
-    history.replaceState(history.state, "", `#${to}${qs ? "?" + qs : ""}`);
-  }
+  if (now.anchor !== to) history.replaceState(history.state, "", hashOf(to, now.params));
   if (target.matches("details")) target.open = true;
   for (let d = target.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
   requestAnimationFrame(() => {
@@ -361,7 +468,7 @@ function showView(v) {
   document.body.dataset.view = v;
   essay.hidden = v === "kit"; document.querySelector(".masthead").hidden = v === "kit";
   if (kitRoot) kitRoot.hidden = v !== "kit";
-  document.title = v === "kit" ? `Component kit · ${TITLE}` : TITLE;
+  document.title = v === "kit" ? `Component kit · ${TITLE}` : PAGE.title;
   const lab = document.getElementById("secnav-current");
   if (v === "kit") {
     if (lab) lab.innerHTML = `<span class="nav-label">Component kit</span>`;
@@ -383,19 +490,20 @@ function holdOn(target) {
   releaseHold = release;
 }
 addEventListener("hashchange", () => route());
-// In-page links without state (#homeo-deriv-spectrum, the navigation) carry the current state along, so following
-// them does not reset the figures. A link to the hash we are already on re-applies it and scrolls again.
+// In-page links (DESIGN.md section 2): without "?" they carry the current state along, so following them does not
+// reset the figures; with a query they set only the sections the query names. A link to the hash we are already on
+// re-applies it and scrolls again.
 document.addEventListener("click", e => {
   const a = e.target.closest("a[href^='#']");
   if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-  let href = a.getAttribute("href");
+  const href = a.getAttribute("href");
   if (href === "#top") {   // the title in the top bar: back to the top of the essay, state kept
     e.preventDefault(); const qs = parseHash().params.toString();
     history.pushState(null, "", qs ? `#?${qs}` : location.pathname + location.search); route(); scrollTo(0, 0); return;
   }
-  if (!href.includes("?")) { const qs = parseHash().params.toString(); if (qs) href += "?" + qs; }
   e.preventDefault();
-  if (href === location.hash) route({ force: true }); else location.hash = href;
+  const to = mergeLinkQuery(href, parseHash().params);
+  if (to === location.hash) route({ force: true }); else location.hash = to;
 });
 
 function start() {

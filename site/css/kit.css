@@ -1,6 +1,7 @@
-/* Components: controls (dial, segmented, slider, select, toggle, chips), transport, stat tiles, legends, colour
-   bars, the sim layout, charts (heatmap, line, scatter, bars, tiles, small multiples, ring plot, circuit), zoo
-   cards, and the component-kit page. Colours from tokens.css only. Contract: DESIGN.md. */
+/* Components: controls (dial, segmented, slider, select, toggle, chips), step chips, transport, stat tiles,
+   legends, colour bars, the sim layout and the context rail, charts (heatmap, line, scatter, bars, tiles, small
+   multiples, ring plot, circuit, the factorization picture), the network sketch, the equation box, zoo cards (until
+   the zoo is gone), and the component-kit page. Colours from tokens.css only. Contract: DESIGN.md. */
 
 select, input, button { font: inherit; color: inherit; }
 select { appearance: none; -webkit-appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238f8e88' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 8px center;
@@ -17,7 +18,21 @@ input[type=range] { accent-color: var(--fg); }
 .sim-below { grid-column: 1 / -1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px 28px;
   border-top: 1px solid var(--line-2); padding-top: 16px; margin-top: 2px; }
 .sim-below:empty { display: none; }
-@media (max-width: 900px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .sim:not(.sim-rail) { grid-template-columns: minmax(0, 1fr); } }
+/* the context rail (ui.simLayout({side: 260, sideFirst: true})): rail left from a 760 px interior, else stacked with
+   the lead slot first, then the rail, then the view (a container query on the layout, not the viewport) */
+.sim-wrap { container: simrail / inline-size; }
+.sim.sim-rail { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "side" "view" "below"; }
+.sim-rail > .sim-lead { grid-area: lead; min-width: 0; }
+.sim-rail > .sim-side { grid-area: side; }
+.sim-rail > .sim-view { grid-area: view; }
+.sim-rail > .sim-below { grid-area: below; }
+.sim-lead:empty { display: none; }
+@container simrail (min-width: 760px) {
+  .sim.sim-rail { grid-template-columns: var(--side-w, 260px) minmax(0, 1fr); grid-template-areas: "side lead" "side view" "below below"; grid-template-rows: auto 1fr auto; }
+}
+/* the rail's order: the sketch on top, then the equation box, then controls (authors append in this order) */
+.sim-side > .sk-host { justify-self: start; }
 .side-h { font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); margin: 0 0 6px; }
 
 /* ---------- control panel ---------- */
@@ -82,7 +97,6 @@ input[type=range] { accent-color: var(--fg); }
 .dial-badge[data-dial="1"] { --dc: var(--c-dial-1); --dc-t: var(--c-dial-1-text); }
 .dial-badge[data-dial="2"] { --dc: var(--c-dial-2); --dc-t: var(--c-dial-2-text); }
 .dial-badge[data-dial="3"] { --dc: var(--c-dial-3); --dc-t: var(--c-dial-3-text); }
-.rail .dial-badge, .secnav-sheet .dial-badge, .secnav-current .dial-badge { font-size: 9.5px; width: 16px; height: 16px; border-width: 1.3px; vertical-align: 0; }
 .zoo-k .dial-badge { font-size: 10px; width: 17px; height: 17px; border-width: 1.3px; vertical-align: -.1em; }
 .zoo-kv:has(> .zoo-k > .dial-badge:only-child) { grid-template-columns: 17px minmax(0, 1fr); }   /* a badge key needs no label column */
 .dial-sym .dial-badge { font-size: 11.5px; width: 20px; height: 20px; }
@@ -228,6 +242,10 @@ input[type=range] { accent-color: var(--fg); }
 .ring canvas { margin: 0 auto; }
 .circuit text.c-lab { font: 10.5px var(--sans); fill: var(--mute); }
 .circuit text.c-grp { font: italic 600 15px var(--serif); }
+.circuit text.c-tier { font: 11px var(--sans); fill: var(--ink-2); }
+.circuit tspan.c-tier-q { fill: var(--mute); }
+.circuit .c-mark { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3.5 2.5; }
+.circuit text.c-mark-l { font: 600 11px var(--sans); fill: var(--fg); }
 
 /* ---------- zoo: card grid of presets ---------- */
 .zoo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; font-family: var(--sans); }
@@ -268,3 +286,170 @@ input[type=range] { accent-color: var(--fg); }
 .sw-item span { color: var(--mute); font-size: 11.5px; }
 .ramp { height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
 .ramp-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px 12px; align-items: center; font: 12px/1.4 var(--sans); color: var(--ink-2); margin: 4px 0; }
+
+/* ---------- step chips (ui.steps): a tablist of numbered chips and the current step's sentence ---------- */
+.u-steps { display: grid; gap: 8px; margin: 0 0 14px; font: 13px/1.4 var(--sans); }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.step-chip { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 99px; padding: 4px 12px 4px 9px; font: 560 12.5px/1.35 var(--sans); cursor: pointer; white-space: nowrap; }
+.step-chip:hover { border-color: var(--mute-2); color: var(--fg); }
+.step-chip .step-n { font: 650 11px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--mute); }
+.step-chip[aria-selected="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.step-chip[aria-selected="true"] .step-n { color: var(--bg); opacity: .7; }
+.step-chip[data-step="all"] { padding-left: 12px; }
+.step-line { margin: 0; font: 15px/1.5 var(--serif); color: var(--fg); text-wrap: pretty; }
+.step-next { margin-left: 8px; border: 0; background: none; padding: 0; font: 600 12.5px/1.4 var(--sans); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.step-next:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+/* a cumulative figure's slot for a step not yet reached: its final size and a ghost label at >= 900 px; nothing below */
+.step-ghost { position: relative; }
+.step-ghost > * { visibility: hidden; }
+.step-ghost::after { content: attr(data-ghost); position: absolute; inset: 0; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px;
+  font: 12.5px/1.3 var(--sans); color: var(--mute-2); }
+@container fig (max-width: 899.98px) { .step-ghost { display: none !important; } }
+
+/* ---------- the factorization picture (charts.factorPic): matrix ≈ factor × factor, as blocks ---------- */
+.fp-row { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; outline-offset: 4px; }
+.fp-line { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.fp-opline { padding-left: 6px; }
+.fp-blk { display: grid; gap: 3px; justify-items: start; align-content: start; }
+.fp-blk canvas { display: block; image-rendering: pixelated; cursor: crosshair; touch-action: manipulation; }
+.fp-rule { display: block; height: 2px; width: 100%; border-radius: 1px; background: var(--rc, var(--line)); }
+.fp-lab { display: grid; gap: 0; font: 11.5px/1.3 var(--sans); width: max-content; max-width: 132px; }
+.fp-name { font-weight: 600; color: var(--rc-t, var(--ink-2)); white-space: nowrap; }
+.fp-sub { color: var(--mute); font-size: 11px; }
+.fp-op { font: 400 20px/1 var(--serif); color: var(--ink-2); align-self: center; margin-bottom: 26px; }
+.fp-row.stacked .fp-opline .fp-op { margin-bottom: 0; }
+.fp-layer .fp-name { color: var(--ink-2); font-weight: 560; }
+.fp-rule[data-role="x"], .fp-name[data-role="x"], .fp-rule[data-role="K"], .fp-name[data-role="K"] { --rc: var(--c-x); --rc-t: var(--c-x-text); }
+.fp-rule[data-role="y"], .fp-name[data-role="y"], .fp-rule[data-role="G"], .fp-name[data-role="G"] { --rc: var(--c-y); --rc-t: var(--c-y-text); }
+.fp-rule[data-role="W"], .fp-name[data-role="W"] { --rc: var(--c-W); --rc-t: var(--c-W-text); }
+.fp-rule[data-role="M"], .fp-name[data-role="M"] { --rc: var(--c-M); --rc-t: var(--c-M-text); }
+
+/* ---------- the equation box (js/eqbox.js) ---------- */
+.eqbox { --eq-fs: 13.5px; display: grid; gap: 8px; font: 12px/1.4 var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 10px 12px 10px; min-width: 0; }
+.eq-head { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
+.eq-name { font: 640 14px/1.3 var(--sans); color: var(--fg); text-wrap: balance; }
+.eq-name .dial-badge { font-size: 11px; width: 18px; height: 18px; vertical-align: .05em; }
+.eq-qual { font: 11.5px/1.35 var(--sans); color: var(--mute); }
+.eq-replay { margin-left: 6px; font: 650 9.5px/1.5 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--accent); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; vertical-align: 2px; }
+.eq-tier { display: grid; gap: 2px; padding-left: 9px; border-left: 3px solid transparent; transition: border-color .15s; }
+.eq-tl { font: 11px/1.3 var(--sans); color: var(--mute); }
+.eq-tl b { font: 650 10.5px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-right: 6px; }
+.eq-lines { display: grid; gap: 2px; min-width: 0; }
+.eq-line { font-size: var(--eq-fs); overflow-x: auto; overflow-y: hidden; padding: 1px 0; min-width: 0; scrollbar-width: thin; }
+.eq-line .katex { font-size: 1.05em; }
+.eq-pair { display: grid; gap: 0; }
+.eq-pl { font: 10.5px/1.3 var(--sans); color: var(--mute); }
+.eq-pair.eq-cmp .eq-line { color: var(--ink-2); opacity: .8; }
+.eq-fit { display: grid; gap: 1px; padding-left: 12px; color: var(--mute); }
+.eq-fl { font: 11px/1.3 var(--sans); color: var(--mute); }
+.eq-fit .eq-line { color: var(--ink-2); }
+.eq-compact-line:empty { display: none; }
+.eqbox[data-mode="compact"] { padding: 4px 8px; gap: 0; border-style: dashed; background: transparent; }
+.eqbox[data-mode="compact"] .eq-tier, .eqbox[data-mode="compact"] .eq-fit, .eqbox[data-mode="compact"] .eq-head { display: none; }
+.eq-info { font: 11.5px/1.35 var(--sans); color: var(--ink-2); min-height: 0; }
+.eqbox.has-marks .eq-info { min-height: 1.35em; }
+.eq-info .dial-badge { font-size: 9.5px; width: 15px; height: 15px; border-width: 1.3px; }
+/* marked tier: a 3 px --fg rule and full ink; the other tiers drop to --ink-2 */
+.eqbox[data-mark~="inference"] .eq-tier[data-tier="inference"], .eqbox[data-mark~="learning"] .eq-tier[data-tier="learning"] { border-left-color: var(--fg); }
+.eqbox[data-mark~="fit"] .eq-fit { border-left: 3px solid var(--fg); padding-left: 9px; color: var(--fg); }
+.eqbox[data-mark~="fit"] .eq-fit .eq-line { color: var(--fg); }
+.eqbox:is([data-mark~="inference"], [data-mark~="learning"], [data-mark~="fit"]) .eq-tier:not([data-tier]) { color: var(--ink-2); }
+.eqbox[data-mark~="inference"] .eq-tier[data-tier="learning"] .eq-line, .eqbox[data-mark~="learning"] .eq-tier[data-tier="inference"] .eq-line,
+.eqbox:is([data-mark~="inference"], [data-mark~="learning"]) .eq-fit .eq-line { color: var(--ink-2); }
+.eqbox[data-mark~="fit"] .eq-tier .eq-line { color: var(--ink-2); }
+/* progressive display (reveal): an unrevealed part keeps its place, so the box never moves between steps */
+.eqbox:not([data-reveal~="name"]) .eq-head > * { visibility: hidden; }
+.eqbox:not([data-reveal~="tiers"]) .eq-tl { visibility: hidden; }
+.eqbox:not([data-reveal~="inference"]) .eq-tier[data-tier="inference"] .eq-lines,
+.eqbox:not([data-reveal~="learning"]) .eq-tier[data-tier="learning"] .eq-lines,
+.eqbox:not([data-reveal~="fit"]) .eq-fit { visibility: hidden; }
+/* a dial's term: highlighted (eq-hl, the old zoo's hz-chg look) with its badge just before it, only while marked */
+.eqbox .eq-badge { display: none; }
+.eqbox .eq-badge.eq-on, .eqbox[data-mode="compact"] .eq-badge { display: inline-block; }
+.eqbox[data-mark~="d1"] .eq-b1, .eqbox[data-mark~="d2"] .eq-b2, .eqbox[data-mark~="d3"] .eq-b3 { display: inline-block; }
+.eq-badge { --dc: var(--fg); --dc-t: var(--fg); font: normal 650 .62em/1 var(--sans) !important; width: 1.32em; height: 1.32em; line-height: 1.32em !important; text-align: center;
+  border: 1.3px solid var(--dc); border-radius: 50%; color: var(--dc-t); margin-right: .18em; vertical-align: .12em; box-sizing: border-box; }
+.eq-badge .mord, .eq-badge * { font: inherit !important; color: inherit; }
+.eq-b1 { --dc: var(--c-dial-1); --dc-t: var(--c-dial-1-text); }
+.eq-b2 { --dc: var(--c-dial-2); --dc-t: var(--c-dial-2-text); }
+.eq-b3 { --dc: var(--c-dial-3); --dc-t: var(--c-dial-3-text); }
+.eq-hl { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px; padding: 0 2px; cursor: help; }
+.eq-hl:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.eq-blank { display: inline-block; border: 1.3px dashed var(--mute-2); border-radius: 4px; padding: .1em .35em; min-width: 1.8em; text-align: center; vertical-align: -.15em; }
+.eq-blank .eq-badge { margin: 0; }
+.eq-tag { font: 600 .62em/1 var(--sans) !important; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.eq-tag * { font: inherit !important; }
+/* compare mode: the two averages highlighted in both lines while learning is marked */
+.eqbox[data-mode="compare"][data-mark~="learning"] .eq-avg { box-shadow: inset 0 -1.5px 0 var(--fg); }
+
+/* ---------- the network sketch (js/sketch.js) ---------- */
+
+/* ---------- net: one svg.sk.sk-net, 200 x 150 ("m") or 150 x 110 ("s") ---------- */
+svg.sk { display: block; overflow: visible; }
+svg.sk-net { max-width: 100%; height: auto; }
+svg.sk text { font: 11px var(--sans); fill: var(--ink-2); }
+svg.sk-s text { font-size: 10px; }
+svg.sk .sk-x { stroke: var(--c-x); fill: var(--surface); stroke-width: 1.5; }
+svg.sk .sk-y { stroke: var(--c-y); fill: var(--surface); stroke-width: 1.5; }
+svg.sk .sk-W { stroke: var(--c-W); stroke-width: 1; stroke-opacity: .5; fill: none; stroke-linecap: round; }
+svg.sk .sk-M { stroke: var(--c-M); stroke-width: 1.3; stroke-opacity: .85; fill: none; stroke-linecap: round; }
+svg.sk .sk-th { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+svg.sk .sk-glyph path { fill: none; stroke: var(--c-y-text); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+svg.sk .sk-glyph path.ax { stroke-opacity: .3; stroke-width: .8; }
+svg.sk .sk-sym { font: italic 600 12.5px var(--serif); }
+svg.sk-s .sk-sym { font-size: 11.5px; }
+svg.sk .r-x { fill: var(--c-x-text); }
+svg.sk .r-y { fill: var(--c-y-text); }
+svg.sk .r-W { fill: var(--c-W-text); }
+svg.sk .r-M { fill: var(--c-M-text); }
+svg.sk .r-th { fill: var(--ink-2); }
+svg.sk .sk-par { fill: var(--mute); }
+svg.sk .sk-mbox { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3.5 2.5; }
+svg.sk .sk-lead { fill: none; stroke: var(--fg); stroke-width: 1; stroke-linejoin: round; }
+svg.sk text.sk-mlab { font-weight: 600; fill: var(--fg); }
+svg.sk .sk-blk { fill: var(--surface); stroke: var(--mute-2); stroke-width: 1.2; }
+
+/* ---------- pipe: a wrapping row of stage blocks and arrows ---------- */
+.sk-pipe { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: 16px; font: 11px/1.3 var(--sans); color: var(--ink-2); max-width: 100%; padding: 6px; box-sizing: border-box; }   /* room for a marked stage's outline */
+.sk-link { display: flex; align-items: flex-start; min-width: 0; }
+.sk-br { flex-basis: 100%; height: 0; }
+.sk-stage { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; border-radius: 10px; }
+.sk-stage.sk-circuit, .sk-stage.sk-offline { min-width: 104px; }
+.sk-stage.sk-mark { outline: 1.5px dashed var(--fg); outline-offset: 4px; }
+.sk-data-l { height: 64px; display: flex; align-items: center; padding: 0 2px; white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+.sk-off { box-sizing: border-box; width: 104px; height: 64px; border: 1.3px dashed var(--mute-2); border-radius: 8px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; text-align: center; }
+.sk-off-l { font: 11px/1.2 var(--sans); color: var(--ink-2); }
+.sk-off-n { font: 10px/1.2 var(--sans); color: var(--mute); }
+.sk-name { font: 600 11px/1.3 var(--sans); color: var(--ink-2); margin-top: 1px; text-align: center; }
+.sk-dials { display: grid; gap: 2px; justify-items: start; }
+.sk-dl { display: flex; align-items: center; gap: 4px; font: 10.5px/1.25 var(--sans); color: var(--ink-2); white-space: nowrap; }
+.sk-dials .dial-badge { font-size: 9px; width: 14px; height: 14px; border-width: 1.2px; vertical-align: 0; }
+.sk-slot { max-width: 100%; text-align: center; font-size: 12px; color: var(--fg); }
+.sk-slot:empty { display: none; }
+.sk-arrow { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 37px; min-width: 36px; padding: 0 2px; box-sizing: border-box; }
+.sk-arrow svg { display: block; }
+.sk-arrow .sk-arr { fill: none; stroke: var(--mute-2); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.sk-elab { font: 10.5px/1.2 var(--sans); color: var(--mute); white-space: nowrap; margin-bottom: 1px; }
+.sk-elab.sk-sym { font: italic 600 12px/1.1 var(--serif); }
+.sk-elab.r-x { color: var(--c-x-text); }
+.sk-elab.r-y { color: var(--c-y-text); }
+.sk-elab.r-W { color: var(--c-W-text); }
+.sk-elab.r-M { color: var(--c-M-text); }
+
+/* ---------- kit page: self-tests and samples ---------- */
+.kit-sum { font: 600 13.5px/1.4 var(--sans); margin: 0 0 6px; }
+.kit-sum.pass::before { content: "✓ "; }
+.kit-sum.fail { color: var(--accent); }
+.kit-sum.fail::before { content: "✗ "; }
+.kit-test-details > summary { cursor: pointer; font: 12.5px/1.4 var(--sans); color: var(--ink-2); }
+.kit-tests table.data { font-size: 12px; }
+.kit-tests td code { white-space: pre-wrap; word-break: break-word; font-size: 11px; }
+.kit-tests tr.fail td { color: var(--accent); }
+.kit-sheet { position: static; width: auto; max-width: 320px; max-height: none; box-shadow: none; }
+.kit-sample-sec { display: grid; gap: 12px; }
+.kit-sample-sec .fig { margin: 0; }
+.kit-eq-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.kit-col .sk-host { min-height: 60px; }

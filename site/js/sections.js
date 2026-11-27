@@ -1,48 +1,66 @@
 // The essay's structure, in page order. This file is the single source of truth for it: main.js builds one
-// <section id="<id>"> per entry, a part divider before the first section of each part, the grouped navigation,
-// the dial kickers, and the lazy loading of
-//   content/<id>.html   (the fragment: heading, lead, figures, prose)   and
+// <section id="<id>"> per entry of the current page (PAGES, named by <body data-page>), a part divider before the
+// first section of each part, the grouped navigation, and the lazy loading of
+//   content/<id>.html   (the fragment: question heading, answer lede, figures, prose)   and
 //   js/sec_<id>.js      (the module: export async function init(root, ctx))
 // To add, remove or reorder a section, edit this file only (DESIGN.md section 2). Section ids are one lower-case
-// word (no hyphens): they are the prefix of every element id and data-slot inside the section ("homeo-fig-pfamily").
-//   nav:    short label for the navigation (<= ~20 characters, no badge character: the shell draws the badge)
+// word (no hyphens), unique across every page: they are the prefix of every element id and data-slot inside the
+// section ("dials-fig-norm"), so content/<id>.html needs no per-page folder.
+//   nav:    short label for the navigation (<= ~20 characters, no badge: the navigation carries no dial badges)
 //   part:   the id of the part it belongs to (PARTS); a part's sections are contiguous
-//   dial:   1 | 2 | 3 for the three dial sections (DIALS); the shell writes their kicker
 //   js:     false if the section has no module (static fragment only)
 // There are no section numbers on the page; `num` is only the index, for code that needs an order.
 
 // The three parts and the reference shelf. label is the small-caps line of the divider ("" for none); blurb is the
-// one line under the divider's title (omit for none).
+// one line under the divider's title (omit for none). Wording: blueprint 3, section 2 (verbatim).
 export const PARTS = [
-  { id: "idea", label: "Part I", title: "The idea", blurb: "What the circuit is, and the identity everything else rests on." },
-  { id: "dials", label: "Part II", title: "The three dials", blurb: "Each dial changes one term of the same objective. One section per dial, from the simplest." },
-  { id: "back", label: "Part III", title: "Reading it back", blurb: "If the circuit is a factorization, two things follow: its learning rule is an algorithm with a name, and its weights can be read without running it." },
+  { id: "tmpl", label: "Part I", title: "The template", blurb: "No neurons yet: what a factorization is, what it is used for, and one common way to compute it." },
+  { id: "circ", label: "Part II", title: "The circuit", blurb: "The same division of work between a fast step and a slow one, done by neurons with local rules, and the three settings that choose what they fit." },
+  { id: "use", label: "Part III", title: "Recipes and readings", blurb: "Wiring recipes for five known factorizations and how far each works, why the learning rule is an algorithm and not an analogy, and reading the answer back from the weights." },
   { id: "ref", label: "", title: "Reference" },
 ];
 
-// The three dials: the numbering is defined here and everything else reads it (blueprint section 2).
-//   n:     the dial's number, shown in its badge (ui.dialBadge(n))
-//   key:   the hero catalog's dial key (js/sec_hero_catalog.js; data/presets.json is unchanged)
-//   sec:   the dial's section id
-//   role:  the circuit object it acts on, whose role colour the badge takes (--c-dial-n aliases --c-<role>)
-//   name:  its name in the factorization; brain: its name in the brain; sym: its TeX symbol
+// The three dials: the circuit's three settings. The numbering is defined here and everything else reads it.
+// They have no sections of their own any more: all three live in `dials`, one figure each (`anchor`).
+//   n:        the dial's number, shown in its badge (ui.dialBadge(n))
+//   key:      the manifest's dial key (data/presets.json `dials` and `states[].dials`) and the hero catalog's
+//   sec:      the section that explains it ("dials" for all three); anchor: its figure there
+//   role:     the circuit object it acts on, whose role colour the badge takes (--c-dial-n aliases --c-<role>)
+//   name:     its name in the factorization; brain: its name in the brain; sym: its TeX symbol
+//   settings: the page's setting names, in order, each with the manifest value(s) it stands for
 export const DIALS = [
-  { n: 1, key: "penalty", sec: "homeo", role: "M", name: "normalization", brain: "homeostasis", sym: "$S(M)$" },
-  { n: 2, key: "constraint", sec: "nonlin", role: "y", name: "factor shape", brain: "nonlinearity", sym: "$\\psi$" },
-  { n: 3, key: "matrix", sec: "similarity", role: "x", name: "the matrix", brain: "input statistics", sym: "$K$" },
+  { n: 1, key: "penalty", sec: "dials", anchor: "dials-fig-norm", role: "M", name: "normalization", brain: "homeostasis", sym: "$S(M)$",
+    settings: [{ name: "decay", value: "decay" }, { name: "whitening", value: "whiten" }, { name: "$p=1.5$", value: "p=1.5" }, { name: "$p=3$", value: "p=3" }] },
+  { n: 2, key: "constraint", sec: "dials", anchor: "dials-fig-shape", role: "y", name: "factor shape", brain: "nonlinearity", sym: "$\\psi$",
+    settings: [{ name: "linear", value: "signed" }, { name: "rectified", value: "nonneg" }, { name: "sparse", value: "l1" }, { name: "rectified sparse", value: "nonneg_l1" }] },
+  { n: 3, key: "matrix", sec: "dials", anchor: "dials-fig-matrix", role: "x", name: "the matrix", brain: "input statistics", sym: "$K$",
+    settings: [{ name: "geometric", value: "geometric" }, { name: "shifted", value: "shifted" }, { name: "predictive", value: "predictive" }] },
 ];
 
 export const SECTIONS = [
-  { id: "intro", nav: "Introduction", part: "idea" },
-  { id: "rankone", nav: "Rank-one tiles", part: "idea" },
-  { id: "hero", nav: "One circuit, three dials", part: "idea" },
-  { id: "homeo", nav: "Normalization", part: "dials", dial: 1 },
-  { id: "nonlin", nav: "Factor shape", part: "dials", dial: 2 },
-  { id: "similarity", nav: "The matrix", part: "dials", dial: 3 },
-  { id: "versus", nav: "Circuit as algorithm", part: "back" },
-  { id: "readout", nav: "Reading the weights", part: "back" },
-  { id: "zoo", nav: "Zoo", part: "ref" },
+  { id: "intro", nav: "The template", part: "tmpl" },
+  { id: "alternate", nav: "Two steps", part: "tmpl" },
+  { id: "hero", nav: "The circuit", part: "circ" },
+  { id: "dials", nav: "Three dials", part: "circ" },
+  { id: "cookbook", nav: "Cookbook", part: "use" },
+  { id: "versus", nav: "Rule = algorithm", part: "use" },
+  { id: "readout", nav: "Reading the weights", part: "use" },
+  { id: "close", nav: "What it suggests", part: "use", js: false },
   { id: "more", nav: "Sources and trust", part: "ref", js: false },
-].map((s, i) => ({ js: true, dial: null, ...s, num: i }));
+].map((s, i) => ({ js: true, ...s, num: i }));
 
 export const TITLE = "Neurons as Matrix Factorization Machines";
+
+// The pages of the site. There is one now; a second page later adds an entry here (its own file, title, sections
+// and parts; section ids stay unique across pages) and an HTML file whose <body data-page="<id>"> names it. The rail
+// and the phone sheet list the pages above the parts once there are two or more.
+export const PAGES = [
+  { id: "learning", file: "index.html", nav: "What the synapses learn", title: TITLE,
+    subtitle: "Matrix factorization as the basic abstraction for what neurons learn: the template, a circuit that computes it with local rules, and recipes for known factorizations.",
+    byline: "Every example is small and synthetic; how far to trust them is said at the end.",
+    sections: SECTIONS, parts: PARTS },
+];
+
+// Sections that existed on an earlier version of the page and where their content went. A hash naming an id with
+// one of these prefixes, and not found in OLD_ANCHORS (main.js), lands on the successor section.
+export const RETIRED = { rankone: "hero", homeo: "dials", nonlin: "dials", similarity: "dials", zoo: "cookbook" };

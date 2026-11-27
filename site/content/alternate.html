@@ -1,0 +1,17 @@
+<!-- Section alternate: STUB written by the shell (WP0); owned by WP2 from handoff. Every id and data-slot starts with "alternate-". -->
+<header class="sec-head">
+  <h2>How is a factorization computed?</h2>
+  <p class="lede">One common way alternates two steps, named by what they hold fixed. Inference: with the patterns fixed, find each sample's code. Learning: with the codes fixed, update the patterns; for squared error this needs only two averages over the data, samples times codes and codes times codes.</p>
+</header>
+<p class="ph stub-note"><span class="ph-tag">Stub</span>Section <code>alternate</code>, a scaffold from the shell (WP0); WP2 builds it. The heading, lede and figure questions are the blueprint's wording.</p>
+<p>k-means clustering is the best-known case: inference assigns each point to its nearest centre, and learning moves each centre to the mean of its points. In a circuit these become a fast step and a slow one.</p>
+<figure class="fig card wide" id="alternate-fig-kmeans">
+  <div class="fig-title fig-q">What do the two steps do, one at a time?</div>
+  <div class="fig-sub">Play, or step one move at a time.</div>
+  <div data-slot="alternate-kmeans" class="fig-placeholder" style="--ph-h: 420px"><div><b>Placeholder</b>Lloyd's algorithm on 90 points in three groups, one move per click; the equation box in k-means mode in the context rail, and the factorization X ≈ A Y with one-hot codes underneath.</div></div>
+  <figcaption>Points take the colour of their centre; crosses are the centres. Underneath, the same state as a factorization: the data ≈ the centres × codes with one 1 per point.</figcaption>
+</figure>
+<details class="deriv" id="alternate-deriv-als">
+  <summary>The same two steps for PCA and NMF</summary>
+  <p class="ph"><span class="ph-tag">Placeholder</span>Alternating least squares; NMF's learning step as nonnegative least squares (MATH.md 0.2).</p>
+</details>

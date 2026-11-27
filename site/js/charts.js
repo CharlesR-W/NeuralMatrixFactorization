@@ -240,7 +240,10 @@ export function linkHeatmaps(maps, { mode = "cell" } = {}) {
 // ---------------------------------------------------------------- line chart (SVG)
 // lineChart(el, {x?, series: [{name, y, x?, color?, dash?, width?, band?: [lo[], hi[]], dots?, points?, r?}], xlog?, ylog?,
 //                xrange?, yrange?, xlabel?, ylabel?, height?: 220, xfmt?, yfmt?, refs?: [{x|y, label?, color?}],
-//                cursor?: x, legend?: auto, xname?, tooltip?(x) -> element | null})
+//                cursor?: x, legend?: auto, xname?, tooltip?(x) -> element | null, tickValues?: [y values],
+//                xTickValues?: [x values]})
+// tickValues: the y ticks (and gridlines) are drawn only at these values (within the range), e.g. a log axis with
+// ticks at 1e0, 1e-5, 1e-10 and 1e-15 only; xTickValues the same for x.
 // `points: true` draws a series as dots only (a scatter over a curve); `dots: true` adds dots to a line.
 // `tooltip(x)` (opt-in) replaces the default hover box (every series at the nearest x) with your own content.
 // Series colours default to the categorical order. update({...}) merges and redraws; setCursor(x) moves the
@@ -270,7 +273,7 @@ export function lineChart(el, o) {
     const xr = st.xrange || nd(extent(allX, st.xlog), st.xlog), yr = st.yrange || (st.ylog ? nd(extent(allY, true), true) : pad(extent(allY)));
     const showLegend = st.legend ?? series.length > 1;
     // same frame (size, axes, references, series styles, legend, theme): move the marks only, build nothing
-    const key = JSON.stringify([W, Hh, xr, yr, !!st.xlog, !!st.ylog, st.xlabel ?? "", st.ylabel ?? "", P.fg, P.surface,
+    const key = JSON.stringify([W, Hh, xr, yr, !!st.xlog, !!st.ylog, st.xlabel ?? "", st.ylabel ?? "", P.fg, P.surface, st.tickValues ?? null, st.xTickValues ?? null,
       (st.refs || []).map(r => [r.x, r.y, r.label, r.color]), series.map(s => [s.name, s.color, !!s.dash, s.width, !!s.points, !!s.dots, s.r, !!s.band]), showLegend]);
     if (key === lastKey && parts && lastFmt[0] === st.xfmt && lastFmt[1] === st.yfmt) {
       series.forEach((s, i) => {
@@ -288,8 +291,10 @@ export function lineChart(el, o) {
     X = scale(st.xlog ? "log" : "linear", xr[0], xr[1], m.l, W - m.r);
     Y = scale(st.ylog ? "log" : "linear", yr[0], yr[1], Hh - m.b, m.t);
     const yfmt = st.yfmt || (v => fmt(v)), xfmt = st.xfmt || (v => fmt(v));
-    const yt = st.ylog ? logTicks(yr[0], yr[1]) : niceTicks(yr[0], yr[1], Math.max(3, Math.round(Hh / 55)));
-    const xt = st.xlog ? logTicks(xr[0], xr[1]) : niceTicks(xr[0], xr[1], Math.max(3, Math.round(W / 90)));
+    // tickValues / xTickValues: draw ticks (and gridlines) only at these values, e.g. [1, 1e-5, 1e-10, 1e-15]
+    const within = (v, [a, b]) => v >= Math.min(a, b) * (1 - 1e-9) && v <= Math.max(a, b) * (1 + 1e-9);
+    const yt = st.tickValues ? st.tickValues.filter(v => within(v, yr)) : st.ylog ? logTicks(yr[0], yr[1]) : niceTicks(yr[0], yr[1], Math.max(3, Math.round(Hh / 55)));
+    const xt = st.xTickValues ? st.xTickValues.filter(v => within(v, xr)) : st.xlog ? logTicks(xr[0], xr[1]) : niceTicks(xr[0], xr[1], Math.max(3, Math.round(W / 90)));
     const g = svgEl("g", { class: "grid" }, svg);
     yt.forEach(v => svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, g));
     const ax = svgEl("g", { class: "axis" }, svg);
@@ -718,5 +723,217 @@ export function smallMultiples(el, o) {
     update(d) { st = { ...st, ...d }; build(); },
     highlight(i) { cells.forEach((c, k) => c.el.classList.toggle("sel", k === i)); },
     destroy() { cells.forEach(c => c.chart?.destroy?.()); el.replaceChildren(); },
+  };
+}
+
+// ---------------------------------------------------------------- the factorization picture (blueprint 3.4)
+// factorPic(el, {M, L, R, op?: "≈" | "=", sym?: false, show?: ["M", "L", "R"], maxPx?: 220, layer?: true, onSelect?(sel)})
+//   M, L, R: {values, rows?, cols?, label, sub?, role?: "x" | "y" | "W" | "M" | "K" | "G", map?: "div" | "seq", range?}
+//     values: row-major Float32Array (rows * cols) or an array of rows. M is the table ("data X"), L the left factor
+//     ("patterns A", d x k) and R the right factor ("codes Y", k x T). With sym: true, L is drawn as the transpose of
+//     R (K ≈ YᵀY) and may be omitted (or given without values, for its label).
+//   show: the blocks drawn, any subset in this order (e.g. ["R"] for the table Y alone).
+//   maxPx: the largest block side; the other sides scale with their dimensions (minimum 12 px), and everything
+//     shrinks to fit the container. Below 600 px of container width the blocks stack: M, then the operator, then
+//     L × R (and the layer panel).
+//   layer: selecting factor a shows its rank-one layer (column a of L times row a of R) in a fourth, smaller panel,
+//     on M's colour scale; its place is kept while nothing is selected.
+//   onSelect(sel): sel = {factor: a} | {sample: t} | null, from the pointer (point at a block), a tap, or the keyboard
+//     (the picture is focusable: ← → move the sample, ↑ ↓ the factor, Esc clears). A selection persists until the next.
+//     Pointing at M picks its column (a sample); at L its column (a factor); at R its row (a factor).
+// Selecting factor a outlines column a of L and row a of R; sample t outlines column t of M and of R (and row t of L
+// when sym). Methods: update({M?, L?, R?}) (values and ranges only: repaints the canvases, never relayouts; for a
+// new `show`, `sym` or shape, destroy() and build a new one), select(sel) (silent: never calls onSelect), destroy().
+// What a factor looks like in the data's own terms (images, points, traces, a curve on a ring) is the caller's job.
+export function factorPic(el, o) {
+  el.classList.add("chart", "fp");
+  let st = { op: "≈", sym: false, show: ["M", "L", "R"], maxPx: 220, layer: true, ...o };
+  const specs = { M: { ...(o.M || {}) }, L: { ...(o.L || {}) }, R: { ...(o.R || {}) } };
+  let sel = null;
+  const shapeOf = s => {
+    const v = s.values;
+    if (v && !ArrayBuffer.isView(v)) return [v.length, v[0]?.length || 0];
+    return [s.rows || 0, s.cols || 0];
+  };
+  const getter = s => { const v = s.values, [, C] = shapeOf(s); return v ? (ArrayBuffer.isView(v) ? (i, j) => v[i * C + j] : (i, j) => v[i][j]) : () => NaN; };
+  // L under sym: the transpose of R
+  const dims = k => {
+    if (k === "L" && st.sym) { const [r, c] = shapeOf(specs.R); return [c, r]; }
+    return shapeOf(specs[k]);
+  };
+  const at = k => {
+    if (k === "L" && st.sym) { const g = getter(specs.R); return (i, j) => g(j, i); }
+    return getter(specs[k]);
+  };
+  const specOf = k => (k === "L" && st.sym ? { ...specs.R, ...stripVals(specs.L), values: null } : specs[k]);
+  const stripVals = s => { const { values, ...rest } = s || {}; return rest; };
+  const rangeOf = k => {
+    const s = specOf(k); if (s.range) return s.range;
+    const [R, C] = dims(k), g = at(k); let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const v = g(i, j); if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+    if (!(lo <= hi)) { lo = 0; hi = 1; }
+    const map = mapNameOf(k, lo);
+    if (map === "div") { const m = Math.max(Math.abs(lo), Math.abs(hi)) || 1; return [-m, m]; }
+    return [lo, hi === lo ? lo + 1 : hi];
+  };
+  const mapNameOf = (k, lo) => specOf(k).map || (lo < 0 ? "div" : "seq");
+
+  const shown = ["M", "L", "R"].filter(k => st.show.includes(k) && (k !== "L" || st.sym || specs.L.values));
+  const root = h("div", { class: "fp-row", tabindex: "0", role: "group", "aria-label": "factorization picture: " + shown.map(k => specOf(k).label || k).join(", ") });
+  el.replaceChildren(root);
+  const blocks = {};
+  const opEl = t => h("span", { class: "fp-op", "aria-hidden": "true", text: t });
+  for (const k of shown) {
+    const s = specOf(k), cv = h("canvas", { class: "fp-cv" });
+    const lab = h("div", { class: "fp-lab" }, h("span", { class: "fp-name", "data-role": s.role || null, html: s.label || "" }), s.sub ? h("span", { class: "fp-sub", html: s.sub }) : null);
+    const blk = h("div", { class: "fp-blk", "data-k": k }, h("i", { class: "fp-rule", "data-role": s.role || null }), cv, lab);
+    blocks[k] = { k, cv, blk, off: document.createElement("canvas"), geom: null };
+  }
+  const hasLayer = st.layer && shown.includes("L") && shown.includes("R") && (shown.includes("M") || specs.M.values);
+  let layer = null;
+  if (hasLayer) {
+    const cv = h("canvas", { class: "fp-cv" }), name = h("span", { class: "fp-name" }), subl = h("span", { class: "fp-sub" });
+    layer = { cv, name, subl, blk: h("div", { class: "fp-blk fp-layer" }, h("i", { class: "fp-rule" }), cv, h("div", { class: "fp-lab" }, name, subl)), geom: null };
+  }
+  // arrangement: M op L × R [layer]; stacked below 600 px: M / op / L × R / layer
+  const lineA = h("div", { class: "fp-line" }), lineB = h("div", { class: "fp-line" });
+  function arrange(stacked) {
+    lineA.replaceChildren(); lineB.replaceChildren(); root.replaceChildren();
+    const hasM = !!blocks.M, factors = ["L", "R"].filter(k => blocks[k]);
+    const prod = [];
+    factors.forEach((k, i) => { if (i) prod.push(opEl("×")); prod.push(blocks[k].blk); });
+    if (!stacked) {
+      if (hasM) lineA.append(blocks.M.blk);
+      if (hasM && factors.length) lineA.append(opEl(st.op));
+      lineA.append(...prod);
+      if (layer) lineA.append(layer.blk);
+      root.append(lineA);
+    } else {
+      if (hasM) lineA.append(blocks.M.blk);
+      root.append(lineA);
+      if (hasM && factors.length) root.append(h("div", { class: "fp-line fp-opline" }, opEl(st.op)));
+      lineB.append(...prod);
+      if (layer) lineB.append(layer.blk);
+      root.append(lineB);
+    }
+    root.classList.toggle("stacked", stacked);
+  }
+  // sizes: one scale s (px per entry) for every block, capped at maxPx for the largest side, shrunk to fit width W
+  const OP = 26, GAP = 10, MIN = 12;
+  function layout(W) {
+    const stacked = W < 600;
+    const ks = Object.keys(blocks);
+    const big = Math.max(1, ...ks.flatMap(k => dims(k)));
+    let s = st.maxPx / big;
+    const size = (k, sc) => { const [r, c] = dims(k); return [Math.max(MIN, c * sc), Math.max(MIN, r * sc)]; };
+    const widthAt = sc => {
+      const w = k => (blocks[k] ? size(k, sc)[0] : 0);
+      const lw = layer ? Math.max(MIN, dims("M")[1] * sc * 0.5) : 0;
+      const prod = w("L") + w("R") + (blocks.L && blocks.R ? OP + 2 * GAP : 0) + (layer ? lw + GAP : 0);
+      return stacked ? Math.max(w("M"), prod) : w("M") + (blocks.M && (blocks.L || blocks.R) ? OP + 2 * GAP : 0) + prod;
+    };
+    for (let it = 0; it < 4; it++) { const tw = widthAt(s); if (tw <= W - 2) break; s *= Math.max(0.2, (W - 2) / tw); }
+    arrange(stacked);
+    for (const k of ks) {
+      const [w, hh] = size(k, s), b = blocks[k];
+      b.geom = { w, hh, ctx: hidpi(b.cv, w, hh) };
+      b.blk.style.minWidth = w + "px"; b.blk.firstChild.style.width = w + "px";
+    }
+    if (layer) {
+      const [R, C] = dims("M").length && blocks.M ? dims("M") : [dims("L")[0], dims("R")[1]];
+      const w = Math.max(MIN, C * s * 0.5), hh = Math.max(MIN, R * s * 0.5);
+      layer.geom = { w, hh, ctx: hidpi(layer.cv, w, hh), R, C };
+      layer.blk.style.minWidth = w + "px"; layer.blk.firstChild.style.width = w + "px";
+    }
+    paintAll();
+  }
+  // values -> offscreen image (one pixel per entry) -> scaled without smoothing
+  function paintOff(off, R, C, g, map, range) {
+    if (!R || !C) return;
+    if (off.width !== C || off.height !== R) { off.width = C; off.height = R; }
+    const c2 = off.getContext("2d"), img = c2.createImageData(C, R), d = img.data, table = lut(map), [lo, hi] = range, k = 255 / ((hi - lo) || 1), nan = hexToRgb(P.wash);
+    for (let i = 0, p = 0; i < R; i++) for (let j = 0; j < C; j++, p += 4) {
+      const v = g(i, j);
+      if (!Number.isFinite(v)) { d[p] = nan[0]; d[p + 1] = nan[1]; d[p + 2] = nan[2]; d[p + 3] = 255; continue; }
+      const q = Math.max(0, Math.min(255, Math.round((v - lo) * k))) * 4; d[p] = table[q]; d[p + 1] = table[q + 1]; d[p + 2] = table[q + 2]; d[p + 3] = 255;
+    }
+    c2.putImageData(img, 0, 0);
+  }
+  function paintBlock(b) {
+    if (!b.geom) return;
+    const [R, C] = dims(b.k), range = rangeOf(b.k), map = mapNameOf(b.k, range[0]);
+    paintOff(b.off, R, C, at(b.k), map, range);
+    const { ctx, w, hh } = b.geom;
+    ctx.clearRect(0, 0, w, hh); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(b.off, 0, 0, w, hh);
+    ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, w - 1, hh - 1);
+    // the selection: factor a = column a of L, row a of R; sample t = column t of M and R (row t of L when sym)
+    const cw = w / C, ch = hh / R, out = (x, y, ww, hgt) => { ctx.lineWidth = 3; ctx.strokeStyle = P.surface; ctx.strokeRect(x, y, ww, hgt); ctx.lineWidth = 1.5; ctx.strokeStyle = P.fg; ctx.strokeRect(x, y, ww, hgt); };
+    if (sel?.factor != null) {
+      const a = sel.factor;
+      if (b.k === "L" && a < C) out(a * cw + .75, .75, Math.max(cw - 1.5, 1.5), hh - 1.5);
+      if (b.k === "R" && a < R) out(.75, a * ch + .75, w - 1.5, Math.max(ch - 1.5, 1.5));
+    }
+    if (sel?.sample != null) {
+      const t = sel.sample;
+      if ((b.k === "M" || b.k === "R") && t < C) out(t * cw + .75, .75, Math.max(cw - 1.5, 1.5), hh - 1.5);
+      if (b.k === "L" && st.sym && t < R) out(.75, t * ch + .75, w - 1.5, Math.max(ch - 1.5, 1.5));
+    }
+  }
+  function paintLayer() {
+    if (!layer?.geom) return;
+    const { ctx, w, hh, R, C } = layer.geom, a = sel?.factor;
+    ctx.clearRect(0, 0, w, hh);
+    const [, kL] = dims("L");
+    if (a == null || a >= kL) {
+      ctx.fillStyle = P.wash; ctx.fillRect(0, 0, w, hh);
+      layer.name.textContent = "a layer"; layer.subl.textContent = "select a factor";
+      return;
+    }
+    const gL = at("L"), gR = at("R"), range = blocks.M ? rangeOf("M") : null;
+    const off = layer.off || (layer.off = document.createElement("canvas"));
+    let rg = range; if (!rg) { let m = 0; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) m = Math.max(m, Math.abs(gL(i, a) * gR(a, j))); rg = [-(m || 1), m || 1]; }
+    paintOff(off, R, C, (i, j) => gL(i, a) * gR(a, j), blocks.M ? mapNameOf("M", rg[0]) : "div", rg);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, w, hh);
+    ctx.strokeStyle = P.line; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, w - 1, hh - 1);
+    layer.name.textContent = `layer ${a + 1}`; layer.subl.textContent = `column ${a + 1} × row ${a + 1}`;
+  }
+  function paintAll() { for (const b of Object.values(blocks)) paintBlock(b); paintLayer(); }
+  // pointer, tap and keyboard selection
+  const same = (p, q) => (p == null && q == null) || (p && q && p.factor === q.factor && p.sample === q.sample);
+  const choose = (next, fire = true) => { if (same(next, sel)) return; sel = next; paintAll(); if (fire) st.onSelect?.(sel); };
+  for (const b of Object.values(blocks)) {
+    const pick = ev => {
+      if (!b.geom) return null;
+      const r = b.cv.getBoundingClientRect(), [R, C] = dims(b.k);
+      const j = Math.floor((ev.clientX - r.left) / (r.width / C)), i = Math.floor((ev.clientY - r.top) / (r.height / R));
+      return i >= 0 && j >= 0 && i < R && j < C ? [i, j] : null;
+    };
+    const selOf = ([i, j]) => (b.k === "M" ? { sample: j } : b.k === "L" ? { factor: j } : { factor: i });
+    b.cv.addEventListener("pointermove", ev => {
+      const p = pick(ev); if (!p) { hideTip(); return; }
+      choose(selOf(p));
+      const s = specOf(b.k), v = at(b.k)(p[0], p[1]);
+      showTip(ev.clientX, ev.clientY, tipRows(String(s.label || b.k).replace(/<[^>]+>/g, ""), [{ name: "row", value: p[0] + 1 }, { name: "column", value: p[1] + 1 }, { name: "value", value: fmt(v) }]));
+    });
+    b.cv.addEventListener("pointerleave", hideTip);
+    b.cv.addEventListener("click", ev => { const p = pick(ev); if (p) choose(selOf(p)); });
+  }
+  root.addEventListener("keydown", e => {
+    const kF = dims(blocks.R ? "R" : "L")[blocks.R ? 0 : 1] || 0, kT = blocks.M ? dims("M")[1] : blocks.R ? dims("R")[1] : 0;
+    let next = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const d = e.key === "ArrowRight" ? 1 : -1, t = sel?.sample ?? (d > 0 ? -1 : kT); next = { sample: Math.max(0, Math.min(kT - 1, t + d)) }; }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { const d = e.key === "ArrowDown" ? 1 : -1, a = sel?.factor ?? (d > 0 ? -1 : kF); next = { factor: Math.max(0, Math.min(kF - 1, a + d)) }; }
+    else if (e.key === "Escape") next = null;
+    else return;
+    e.preventDefault(); choose(next);
+  });
+  const sz = sized(el, layout, () => {});
+  return {
+    el,
+    update(d = {}) { for (const k of ["M", "L", "R"]) if (d[k]) specs[k] = { ...specs[k], ...d[k] }; paintAll(); },
+    select(s) { choose(s ?? null, false); },
+    get selection() { return sel; },
+    destroy() { sz.disconnect(); hideTip(); el.replaceChildren(); el.classList.remove("fp"); },
   };
 }

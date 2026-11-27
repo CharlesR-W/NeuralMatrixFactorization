@@ -1,27 +1,74 @@
 <!-- The component kit (#kit): every component of the design system with fake data, for section authors to copy.
-     Not linked from the essay. Markup patterns here are the reference for DESIGN.md section 4; the JS is js/kit.js. -->
+     Not linked from the essay. Markup patterns here are the reference for DESIGN.md section 4; the JS is js/kit.js.
+     It also holds the shell's self-tests: the equation box's resolver against the manifest and an expected-meaning
+     table, and the routing of old anchors and keys (each prints its result and logs a console error on a failure). -->
 <header class="sec-head">
   <h2>Component kit</h2>
   <p class="lede">Every component of the design system, with fake data. Copy the markup from <code>content/kit.html</code> and the calls from <code>js/kit.js</code>. Nothing on this page is a result.</p>
 </header>
-<p class="kit-intro">Toggle the theme in the top bar to check both palettes. Hover any neuron (in the circuit, the ring, the tiles) and the other views follow: they share one <code>ui.linked()</code> selection.</p>
+<p class="kit-intro">Toggle the theme in the top bar to check both palettes, and narrow the window to 390 px for the phone layout. Point at or tap a neuron, a block or a term: linked views follow, and a selection stays until the next one.</p>
 
-<h3 class="kit-h" id="kit-colour">Colour: roles, identity, maps</h3>
-<p>The recurring objects each have one role colour, used for their nodes, tags and labels, never for data values: input <span class="role" data-role="x">x</span> (and the input-side matrices <span class="role" data-role="K">K</span> = <i>X</i>ᵀ<i>X</i>), activity <span class="role" data-role="y">y</span> (and the output Gram <span class="role" data-role="G">YᵀY</span>), feedforward Hebbian weights <span class="role" data-role="W">W</span>, lateral anti-Hebbian weights <span class="role" data-role="M">M</span>. In maths: $\cW{W} \leftarrow \cW{W} + \eta\,(\cy{y}\cx{x}^\top - \cW{W})$ and $\cM{M} \leftarrow \cM{M} + \tau^{-1}(\cy{y}\cy{y}^\top - \cM{M})$.</p>
-<div class="wide" data-slot="kit-swatches"></div>
+<h3 class="kit-h" id="kit-template">The section template: a question, its answer, a figure's question</h3>
+<p>Every section's <code>h2</code> is its question and its lede the answer, in full, once. No kicker. Every figure's title is the concrete question that figure answers (<code>&lt;div class="fig-title fig-q"&gt;</code>): at most about twelve words, ending in "?", answerable by looking at the figure, never containing its answer. In a <code>dials</code> figure it starts with the dial's badge.</p>
+<div class="kit-sample-sec" data-slot="kit-template"></div>
 
 <h3 class="kit-h" id="kit-dials">Parts and dials</h3>
-<p>The page has three parts and a reference shelf (<code>PARTS</code> in <code>js/sections.js</code>). The shell puts a divider before the first section of each part, with the part's one-line blurb under its title, and groups the navigation under the part labels; authors write neither. Only the dial sections have a kicker, and the shell writes it. Each of the three dials (<code>DIALS</code>) has one identity: its number in an outlined circle in the role colour of the object it acts on. Use <code>ui.dialBadgeHtml(n)</code> where a dial is meant, and nowhere else.</p>
+<p>The page has three parts and a reference shelf (<code>PARTS</code> in <code>js/sections.js</code>). The shell puts a divider before the first section of each part, with its blurb, and groups the navigation under the part labels; authors write neither. The three dials (<code>DIALS</code>) are the circuit's three settings. Their badge appears only where a reader cross-references a dial: the <code>dials</code> figures' questions, the equation box's highlighted term, the hero's dial controls, the cookbook's wiring chips and the parameter table's group rows. Not in the navigation and not in a divider.</p>
 <div data-slot="kit-dials"></div>
 
+<h3 class="kit-h" id="kit-sketch">The network sketch (<code>js/sketch.js</code>)</h3>
+<p>A small static schematic of the network or pipeline a figure is about, with the element the reader is asked about marked on it. It sits at the top of the figure's context rail. It shows no values, never animates and is not linked to hover.</p>
+<div class="kit-grid wide" data-slot="kit-sketch"></div>
+<div class="wide" data-slot="kit-pipes"></div>
+
+<h3 class="kit-h" id="kit-eqbox">The equation box (<code>js/eqbox.js</code>)</h3>
+<p>One component, the same everywhere: the algorithm's name, the two tiers (inference, learning), then the fit. Choose a state, a mode and a mark; the second row shows the fixed cases every author uses.</p>
+<div class="wide" data-slot="kit-eqbox-play"></div>
+<div class="kit-grid wide kit-eq-grid" data-slot="kit-eqbox"></div>
+
+<h3 class="kit-h" id="kit-eq-tests">Resolver gate: every preset id, and what each one means</h3>
+<p>The resolver is a table keyed by the manifest's preset ids (<code>data/presets.json</code> <code>states</code>). First: every manifest id is in the table with its dials and spec exactly as the manifest writes them, and nothing else is. Second: the returned meaning (header, qualifier, rule terms, fit) against a hand-written expected table.</p>
+<div class="wide" data-slot="kit-eq-tests"></div>
+
+<h3 class="kit-h" id="kit-rail">The context rail, step chips and ghost slots</h3>
+<p>A stepped figure with the rail (<code>ui.simLayout({side: 260, sideFirst: true})</code>): sketch, then equation box, then controls on the left from a 760 px interior; above the view, sketch first, when narrower. Steps are cumulative: at 900 px and wider a slot not yet reached keeps its final size and shows a ghost label.</p>
+<figure class="fig card wide" id="kit-fig-rail">
+  <div class="fig-title fig-q">Where are the patterns, and where are the codes?</div>
+  <div class="fig-sub">Choose a step; point at or tap a block.</div>
+  <div data-slot="kit-rail"></div>
+  <figcaption>Fake data: six bars and sixteen images built from them. The equation box never moves between steps.</figcaption>
+</figure>
+
+<h3 class="kit-h" id="kit-factor">The factorization picture (<code>factorPic</code> in <code>js/charts.js</code>)</h3>
+<figure class="fig card wide" id="kit-fig-factor">
+  <div class="fig-title fig-q">What are the two factors?</div>
+  <div class="fig-sub">Point at or tap an image, a pattern or a code.</div>
+  <div data-slot="kit-factor"></div>
+  <div class="kit-code" data-slot="kit-factor-sel">selection: none</div>
+  <figcaption>The blocks' shapes show the dimensions; selecting a pattern shows its rank-one layer.</figcaption>
+</figure>
+<div class="fig-row wide">
+  <figure class="fig card"><div class="fig-title fig-q">What does the circuit fit?</div><div data-slot="kit-factor-sym"></div><figcaption><code>sym: true</code>: K ≈ YᵀY, the left factor drawn as the transpose of the right.</figcaption></figure>
+  <figure class="fig card"><div class="fig-title fig-q">Which column is the current stimulus?</div><div data-slot="kit-factor-r"></div><figcaption><code>show: ["R"]</code>: the table Y alone, a sample selected.</figcaption></figure>
+</div>
+
+<h3 class="kit-h" id="kit-routing">Routing: old anchors, old keys, links, a second page</h3>
+<p>The shell's routing order: canonicalize the anchor (an id on the page stays; otherwise <code>OLD_ANCHORS</code>, whose values may carry a query or another page's file; otherwise a retired section's prefix falls back to its successor), merge the alias's query (the alias wins per key), rewrite retired keys, apply, initialise. The cases below run the shell's own functions.</p>
+<div class="wide" data-slot="kit-routing"></div>
+<p>A synthetic second page, to check the seams: the navigation with a "Pages" list above the parts (hidden while there is one page).</p>
+<div class="kit-grid wide" data-slot="kit-pages"></div>
+
+<h3 class="kit-h" id="kit-colour">Colour: roles, identity, maps</h3>
+<p>The recurring objects each have one role colour, used for their nodes, tags and labels, never for data values: input <span class="role" data-role="x">x</span> (and the input-side matrices <span class="role" data-role="K">K</span> = <i>X</i>ᵀ<i>X</i>), activity <span class="role" data-role="y">y</span> (and the output Gram <span class="role" data-role="G">YᵀY</span>), feedforward Hebbian weights <span class="role" data-role="W">W</span>, lateral anti-Hebbian weights <span class="role" data-role="M">M</span>. In Part I the same colours mark the data X (teal), the patterns A (indigo) and the codes Y (amber). In maths: $\cW{W} \leftarrow \cW{W} + \eta\,(\cy{y}\cx{x}^\top - \cW{W})$.</p>
+<div class="wide" data-slot="kit-swatches"></div>
+
 <h3 class="kit-h" id="kit-prose">Prose patterns</h3>
-<p>Body text is a serif at 18.5 px in a 680 px column. A side note sits in the margin on wide screens<span class="sidenote">Side notes are numbered 1, 2, 3 down the page and turn into tap-to-open notes on narrow screens. Argued sections do not use them.</span> and inline maths such as $K = X^\top X \approx Y^\top Y = \sum_a f_a f_a^\top$ renders with KaTeX.</p>
-<aside class="callout"><p>A callout. Argued sections do not use callouts: a caveat costs at most a clause in the sentence it qualifies (DESIGN.md section 3).</p></aside>
+<p>Body text is a serif at 18.5 px in a 680 px column, and inline maths such as $K = X^\top X \approx Y^\top Y = \sum_a f_a f_a^\top$ renders with KaTeX. Argued sections use no side notes, callouts or <code>h3</code>s.</p>
 <details class="deriv" id="kit-deriv-example">
   <summary>From the objective to the circuit</summary>
   <p><span class="claim">verified numerically</span>Short paragraphs, with displayed maths where it is the point:</p>
   <div class="eq" id="kit-eq-sm" data-num="1">$$\min_{Y}\; -\tfrac{1}{T^2}\operatorname{tr}\!\left(X^\top X\, Y^\top Y\right) + \tfrac{1}{T^2}\operatorname{tr}\!\left(Y^\top Y\, Y^\top Y\right)$$</div>
-  <p>Cite it as <a href="#kit-eq-sm">(1)</a>. A link to the dropdown's id, or to anything inside it, opens it.</p>
+  <p id="kit-deriv-para">Cite it as <a href="#kit-eq-sm">(1)</a>. A link to the dropdown's id, or to anything inside it, opens it.</p>
 </details>
 <div class="table-scroll"><table class="data">
   <thead><tr><th>circuit parameter</th><th>objective term</th><th class="num">value</th></tr></thead>
@@ -32,35 +79,56 @@
 
 <h3 class="kit-h" id="kit-frames">Figure frames</h3>
 <figure class="fig card" id="kit-fig-normal">
-  <div class="fig-title">A normal figure: text-column width</div>
+  <div class="fig-title fig-q">How fast does the objective fall?</div>
   <div class="fig-sub">One line on how to use it.</div>
   <div data-slot="kit-normal"></div>
-  <figcaption>The caption says how to read the figure, in at most two sentences; the title is a short label, and the claim is in the section's lead.</figcaption>
+  <figcaption>The caption says how to read the figure, in at most two sentences; the title is the figure's question, and the claim is in the section's lede.</figcaption>
   <details class="fig-details"><summary>Details</summary>Parameters, seeds, solver settings.</details>
 </figure>
 <figure class="fig card wide" id="kit-fig-wide">
-  <div class="fig-title">A wide figure (1080 px): two linked maps</div>
-  <div class="fig-sub">Hover a cell in either map; the same cell is outlined in the other.</div>
+  <div class="fig-title fig-q">Where does the learned Gram miss the data's similarity?</div>
+  <div class="fig-sub">Point at a cell in any map; the same cell is outlined in the others.</div>
   <div class="chart-row" data-slot="kit-linked"></div>
-  <figcaption>Both maps share one fixed diverging range, so equal colours are equal values.</figcaption>
+  <figcaption>All three maps share one fixed diverging range, so equal colours are equal values.</figcaption>
 </figure>
 <figure class="fig card bleed" id="kit-fig-bleed">
-  <div class="fig-title">A full-bleed figure: the hero layout</div>
+  <div class="fig-title fig-q">What does a live run look like in the default layout?</div>
   <div class="fig-sub">Press play: a fake run, so the transport, the stat tiles and every linked view have something to follow.</div>
   <div data-slot="kit-hero"></div>
   <figcaption>The side column holds the dials, the transport and the stat tiles; the linked views below follow the run. The "replay" tag marks a precomputed trace.</figcaption>
 </figure>
 <figure class="fig card" id="kit-fig-empty">
-  <div class="fig-title">An empty frame while building</div>
+  <div class="fig-title fig-q">What goes here?</div>
   <div data-slot="kit-empty" class="fig-placeholder" style="--ph-h: 160px"><div><b>Placeholder</b>What will go here, in one sentence.</div></div>
   <figcaption>Use it in placeholders so the page keeps its final rhythm.</figcaption>
 </figure>
 <div class="fig-row wide">
-  <figure class="fig card"><div class="fig-title">Side by side (div.fig-row)</div><div data-slot="kit-row-a"></div></figure>
-  <figure class="fig card"><div class="fig-title">Stacks below about 660 px</div><div data-slot="kit-row-b"></div></figure>
+  <figure class="fig card"><div class="fig-title fig-q">Side by side?</div><div data-slot="kit-row-a"></div></figure>
+  <figure class="fig card"><div class="fig-title fig-q">Stacked below 660 px?</div><div data-slot="kit-row-b"></div></figure>
 </div>
 
+<h3 class="kit-h" id="kit-controls">Controls</h3>
+<div class="kit-grid wide" data-slot="kit-controls"></div>
+
+<h3 class="kit-h" id="kit-charts">Charts</h3>
+<div class="kit-grid wide" data-slot="kit-charts"></div>
+
+<h3 class="kit-h" id="kit-objects">The recurring objects, linked</h3>
+<figure class="fig card wide" id="kit-fig-objects">
+  <div class="fig-title fig-q">Which neuron is which, in the circuit, the ring and the tiles?</div>
+  <div class="fig-sub">Point at a neuron in any of the three.</div>
+  <div data-slot="kit-objects"></div>
+  <figcaption>Edge colour is the sign of the weight on the diverging map (the colour its entry has in a heatmap of W or M); width is its magnitude. The circuit carries the sketch's tier labels and mark (<code>tiers: true, mark: "M"</code>), as the hero's drawing does.</figcaption>
+</figure>
+
+<h3 class="kit-h" id="kit-multiples">Small multiples</h3>
+<figure class="fig card wide" id="kit-fig-multiples">
+  <div class="fig-title fig-q">How do four response curves change the fields?</div>
+  <div data-slot="kit-multiples"></div>
+</figure>
+
 <h3 class="kit-h" id="kit-scrolly">Sticky figure with scrolling captions</h3>
+<p>Available, but no figure on this page uses it: stepped figures use step chips.</p>
 <div class="scrolly wide" id="kit-scrolly-demo">
   <div class="scrolly-fig">
     <figure class="fig card">
@@ -75,26 +143,3 @@
     <div class="step"><span class="step-k">Step 4</span><p>What is left over: the residual $K - Y^\top Y$.</p></div>
   </div>
 </div>
-
-<h3 class="kit-h" id="kit-controls">Controls</h3>
-<div class="kit-grid wide" data-slot="kit-controls"></div>
-
-<h3 class="kit-h" id="kit-charts">Charts</h3>
-<div class="kit-grid wide" data-slot="kit-charts"></div>
-
-<h3 class="kit-h" id="kit-objects">The recurring objects, linked</h3>
-<figure class="fig card wide" id="kit-fig-objects">
-  <div class="fig-title">Circuit, fields and tiles, one selection</div>
-  <div class="fig-sub">Hover a neuron in any of the three.</div>
-  <div data-slot="kit-objects"></div>
-  <figcaption>Edge colour is the sign of the weight on the diverging map (the colour its entry has in a heatmap of W or M); width is its magnitude.</figcaption>
-</figure>
-
-<h3 class="kit-h" id="kit-multiples">Small multiples</h3>
-<figure class="fig card wide" id="kit-fig-multiples">
-  <div class="fig-title">The 2 × 2: fake fields on one scale</div>
-  <div data-slot="kit-multiples"></div>
-</figure>
-
-<h3 class="kit-h" id="kit-zoo">Zoo cards</h3>
-<div class="zoo-grid wide" data-slot="kit-zoo"></div>

@@ -1,6 +1,7 @@
-// Component library: controls (dial, segmented, slider, select, toggle, chips), transport, stat tiles, legends,
-// colour bars, role tags, figure frames, callouts, the scrolly (sticky figure + scrolling captions) driver, zoo
-// cards, dial badges, a linked-selection helper, the tooltip, number formatting and maths rendering. API: DESIGN.md section 7.
+// Component library: controls (dial, segmented, slider, select, toggle, chips), step chips, transport, stat tiles,
+// legends, colour bars, role tags, figure frames, the sim layout and context rail, callouts, the scrolly driver, zoo
+// cards (until the zoo is gone), dial badges, a linked-selection helper, the tooltip, number formatting and maths
+// rendering. API: DESIGN.md section 7.
 // Every component factory takes one options object and returns `{el, ...}`; `parent` appends it for you.
 // Callbacks: onInput (continuous, sliders only) and onChange (committed). set(v) never fires callbacks.
 import { gradientCss, cssColor } from "./palette.js";
@@ -173,9 +174,10 @@ export const ROLE_NAME = { x: "input", y: "activity", W: "feedforward weights (H
 
 // ---------------------------------------------------------------- dial badges
 // The one identity of each dial (js/sections.js DIALS): its number in an outlined circle in the role colour of the
-// object it acts on (1 normalization: M, 2 factor shape: y, 3 the matrix: x). Used only where a dial is meant: the
-// intro schematic, the hero's dial headers, the dial sections' kickers, the navigation, the Part II divider, the
-// correspondence table's group rows and the zoo cards' dial rows. Never as decoration.
+// object it acts on (1 normalization: M, 2 factor shape: y, 3 the matrix: x). Used only where a reader
+// cross-references a dial: the `dials` figures' questions, the equation box's highlighted term, the hero's dial
+// controls, the cookbook's wiring chips and the parameter table's group rows. Never as decoration; not in the
+// navigation, kickers or part dividers.
 // dialBadgeHtml(n) -> HTML string (for ui.dial's `symbol`, zooCard row keys, template literals); dialBadge(n) -> element.
 export const dialBadgeHtml = n => `<span class="dial-badge" data-dial="${+n}" role="img" aria-label="dial ${+n}">${+n}</span>`;
 export function dialBadge(n) { const t = document.createElement("template"); t.innerHTML = dialBadgeHtml(n); return t.content.firstChild; }
@@ -358,7 +360,7 @@ export function chips(o) {
 }
 
 // ---------------------------------------------------------------- transport
-// transport({onTick(speed) -> frame|null, onSeek(frame, i), onReset() -> frame|null, onRestore?(frame),
+// transport({onTick(speed, {manual}) -> frame|null, onSeek(frame, i), onReset() -> frame|null, onRestore?(frame),
 //            speeds: [1, 4, 16], speed, timeFmt(t), autoplay, maxHistory: 400, watch: Element, replay?: bool, parent})
 // Methods: play pause toggle step reset record seek setSpeed destroy; clearHistory({all?}) drops the recorded frames
 // (all but the latest, or all); setStatus(text) shows a note beside the time (it wraps when long).
@@ -423,8 +425,10 @@ export function transport(o) {
   // a run that stops between frames (pause, step, held) redraws in full from its latest frame through onSeek, so
   // sections may throttle their views while playing; a run that ends with done draws its own final frame
   const settle = () => { flush(); if (dirty && pos < 0 && frames.length) { dirty = false; o.onSeek?.(frames[frames.length - 1], frames.length - 1); } };
-  const tick = (lazy = false) => {
-    const f = o.onTick(speed);
+  // manual: true when the step button asked for exactly one move (so a slow figure, e.g. Lloyd's algorithm, can
+  // advance one move per click while it advances on its own clock when playing)
+  const tick = (lazy = false, manual = false) => {
+    const f = o.onTick(speed, { manual });
     if (f) { dirty = !f.done; record(f, lazy && !f.done); if (f.done) { pause(); status.textContent = f.doneLabel || "converged"; } }
   };
   const live = () => playing && onScreen && document.visibilityState === "visible";
@@ -443,7 +447,7 @@ export function transport(o) {
   function startPlay() { resumeFromScrub(); status.textContent = ""; playing = true; setPlayIcon(); kick(); }
   function pause() { playing = false; setPlayIcon(); me.setHeld(false); settle(); }
   play.addEventListener("click", () => (playing ? pause() : startPlay()));
-  step.addEventListener("click", () => { pause(); resumeFromScrub(); status.textContent = ""; tick(); settle(); });
+  step.addEventListener("click", () => { pause(); resumeFromScrub(); status.textContent = ""; tick(false, true); settle(); });
   reset.addEventListener("click", () => api.reset());
   scrub.addEventListener("input", () => {
     // the slider may lag the history by up to 100 ms while playing: its end means the latest frame
@@ -601,12 +605,83 @@ export function callout(o) {
   return put({ el }, o.parent);
 }
 
-// simLayout({parent, side?: px}) -> {el, view, side, below}: the big view left, controls and readouts right
-// (side column default 300 px); stacks (view first) below 900 px. For interactive figures inside figure.fig.card.
+// simLayout({parent, side?: px, sideFirst?: false}) -> {el, view, side, below, lead}
+// Default: the big view left, controls and readouts right (side column default 300 px); stacks (view first)
+// below 900 px of viewport. For interactive figures inside figure.fig.card.
+// sideFirst: true is the figure's context rail (blueprint 3.3): the side column (sketch on top, then the equation
+// box, then any controls) on the LEFT, `side` px wide (260 for the rail), while the figure's interior is at least
+// 760 px wide (a container query on the layout, not the viewport); narrower, the rail becomes a block above the
+// view. `lead` is an optional slot that sits at the top of the main column when wide and comes FIRST of all when
+// narrow, before the rail: the hero puts its circuit drawing (its sketch) there so a phone reader meets the network
+// before its equations. Empty slots take no space. The view's own tracks stay fluid.
 export function simLayout(o = {}) {
   const view = h("div", { class: "sim-view" }), side = h("div", { class: "sim-side" }), below = h("div", { class: "sim-below" });
-  const el = h("div", { class: "sim", style: o.side ? { "--side-w": o.side + "px" } : null }, view, side, below);
-  return put({ el, view, side, below }, o.parent);
+  if (!o.sideFirst) {
+    const el = h("div", { class: "sim", style: o.side ? { "--side-w": o.side + "px" } : null }, view, side, below);
+    return put({ el, view, side, below, lead: null }, o.parent);
+  }
+  const lead = h("div", { class: "sim-lead" });
+  const grid = h("div", { class: "sim sim-rail" }, lead, side, view, below);
+  const el = h("div", { class: "sim-wrap", style: { "--side-w": (o.side || 260) + "px" } }, grid);
+  return put({ el, view, side, below, lead }, o.parent);
+}
+
+// ---------------------------------------------------------------- step chips (blueprint 3.5)
+// steps({parent, items: [{id, label, text?}], value, onChange(id), onInvalid?(badId, fallbackId), next?: "next →"})
+//   -> {el, set(id, {silent = true}), get(), ghost(slotEl, stepId), destroy()}
+// A tablist of chips ("1 Network · 2 Inference · … · All"; the item with id "all" is unnumbered), arrow keys move,
+// and under it p.step-line: the current step's sentence (items[i].text, may contain $TeX$) and a "next →" button.
+// Clicking a chip, an arrow key or "next" calls onChange(id); the caller writes the URL (ctx.setParams) and shows
+// the step. set(id) (default silent) updates chips and sentence without onChange: use it from ctx.onParams. An
+// unknown id falls back to the first step and calls onInvalid(bad, first), so the caller can correct its key with
+// {keepAnchor: true}. ghost(el, stepId): in a cumulative figure, el belongs to step stepId; while an earlier step is
+// shown it keeps its final size and shows a one-line ghost label ("step 3 · learning") at figure widths >= 900 px,
+// and takes no space below that. Steps never advance on scroll or a timer. At most five chips.
+export function steps(o) {
+  const items = o.items.slice(0, 5);
+  const numOf = it => (it.id === "all" ? "" : String(items.filter(x => x.id !== "all").indexOf(it) + 1));
+  const row = h("div", { class: "steps", role: "tablist", "aria-label": o.label || "Steps" });
+  const text = h("span", { class: "step-text" });
+  const nextBtn = h("button", { type: "button", class: "step-next", html: o.next || "next →" });
+  const line = h("p", { class: "step-line", "aria-live": "polite" }, text, nextBtn);
+  const el = h("div", { class: "u-steps" }, row, line);
+  const ghosts = [];
+  let cur = null;
+  const btns = items.map((it, i) => {
+    const n = numOf(it);
+    const b = h("button", { type: "button", role: "tab", class: "step-chip", "data-step": it.id, "aria-selected": "false", tabindex: "-1" },
+      n ? h("span", { class: "step-n", text: n }) : null, h("span", { class: "step-l", html: it.label }));
+    b.addEventListener("click", () => go(i));
+    b.addEventListener("keydown", e => {
+      const k = e.key, j = k === "ArrowRight" || k === "ArrowDown" ? i + 1 : k === "ArrowLeft" || k === "ArrowUp" ? i - 1 : k === "Home" ? 0 : k === "End" ? items.length - 1 : null;
+      if (j == null) return;
+      e.preventDefault(); const t = Math.max(0, Math.min(items.length - 1, j)); go(t); btns[t].focus();
+    });
+    row.append(b); return b;
+  });
+  nextBtn.addEventListener("click", () => { const i = items.findIndex(x => x.id === cur); if (i < items.length - 1) go(i + 1); });
+  function show(id) {
+    cur = id;
+    const i = items.findIndex(x => x.id === id), it = items[i];
+    btns.forEach((b, k) => { const on = k === i; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    text.innerHTML = it.text || ""; renderMath(text);
+    nextBtn.hidden = i >= items.length - 1;
+    for (const g of ghosts) {
+      const gi = items.findIndex(x => x.id === g.step), all = id === "all";
+      const before = !all && gi > i;
+      g.el.classList.toggle("step-ghost", before);
+      if (before) g.el.dataset.ghost = `step ${numOf(items[gi]) || items[gi].label} · ${String(items[gi].label).replace(/<[^>]+>/g, "").toLowerCase()}`;
+    }
+  }
+  function go(i) { const it = items[i]; if (!it || it.id === cur) return; show(it.id); o.onChange?.(it.id); }
+  function set(id, { silent = true } = {}) {
+    let to = id;
+    if (!items.some(x => x.id === id)) { to = items[0].id; o.onInvalid?.(id, to); }
+    if (to === cur) return;
+    show(to); if (!silent) o.onChange?.(to);
+  }
+  set(o.value ?? items[0].id);
+  return put({ el, set, get: () => cur, line, ghost(slot, step) { ghosts.push({ el: slot, step }); show(cur); }, destroy() { el.remove(); } }, o.parent);
 }
 
 // ---------------------------------------------------------------- scrolly: sticky figure + scrolling captions

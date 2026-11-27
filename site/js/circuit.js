@@ -3,7 +3,8 @@
 // so it can follow a live simulation. API: DESIGN.md section 8 "circuit.js".
 //
 // circuit(el, {nIn, nOut, W, M, x?, y?, edgeColor?: "sign" | "role", wmax?, mmax?, xmax?, ymax?, minEdge?: 0.03,
-//              inLabels?, outLabels?, nodeColors?, height?: 260, groupLabels?: true, tooltip?(hit), onHover?(hit | null),
+//              inLabels?, outLabels?, nodeColors?, height?: 260, groupLabels?: true, tiers?: false,
+//              mark?: null | "x" | "y" | "W" | "M" | ["W", "M"], markLabel?: "", tooltip?(hit), onHover?(hit | null),
 //              onClick?(hit)})
 //   W: nOut x nIn (row-major Float32Array or array of rows): W[a][j] is the synapse from input j to neuron a.
 //   M: nOut x nOut, symmetric; the lateral term enters the activity as -M y. Diagonal entries are not drawn.
@@ -13,6 +14,9 @@
 //   Edge width and opacity grow with |w| / wmax (|m| / mmax). FIX wmax and mmax across frames of a run.
 //   Edges below minEdge * max are hidden.
 //   nodeColors: css[] (nOut) to give neurons an identity colour ring (e.g. the colour of their tile or field).
+//   tiers: the two tier labels of the network sketch (js/sketch.js) at the left, "y · settles (inference)" level with
+//     the neurons and "W, M · change (learning)" level with the weights, so the hero's drawing can be its sketch.
+//   mark / markLabel: the sketch's mark, a dashed --fg outline around a group with a short label (<= 3 words).
 // hit = {kind: "x" | "y", i}. Hovering a node highlights its synapses and dims the rest.
 // Methods: update(partial), highlight(hit | null) (no callback), destroy().
 import { P, cmap, rgbToCss, resolve } from "./palette.js";
@@ -28,7 +32,7 @@ export function circuit(el, o) {
 
   function build(Wd) {
     host.replaceChildren();
-    const { nIn, nOut } = st, Hh = st.height, padL = st.groupLabels ? 34 : 12, padR = 12;
+    const { nIn, nOut } = st, Hh = st.height, tierW = st.tiers ? 92 : 0, padL = tierW + (st.groupLabels ? 34 : 12), padR = st.mark && st.markLabel ? 16 : 12;
     const svg = svgEl("svg", { width: Wd, height: Hh, viewBox: `0 0 ${Wd} ${Hh}`, role: "img", "aria-label": `circuit with ${nIn} inputs and ${nOut} neurons` }, host);
     const span = Wd - padL - padR;
     const r = Math.max(4, Math.min(13, span / nOut / 3.2)), s = Math.max(4, Math.min(11, span / nIn / 3.4));
@@ -55,8 +59,23 @@ export function circuit(el, o) {
     if (fits(nOut, 18)) outX.forEach((x, a) => lab(x, yTop + r + 14, st.outLabels?.[a] ?? `y${sub(a + 1)}`, "c-lab"));
     const groups = [];
     if (st.groupLabels) {
-      groups.push(["x", lab(12, yBot + 4, "x", "c-grp")], ["y", lab(12, yTop + 4, "y", "c-grp")],
-        ["W", lab(12, (yTop + yBot) / 2 + 4, "W", "c-grp")], ["M", lab(12, Math.max(14, yTop - r - 22), "M", "c-grp")]);
+      const gx = tierW + 12;
+      groups.push(["x", lab(gx, yBot + 4, "x", "c-grp")], ["y", lab(gx, yTop + 4, "y", "c-grp")],
+        ["W", lab(gx, (yTop + yBot) / 2 + 4, "W", "c-grp")], ["M", lab(gx, Math.max(14, yTop - r - 22), "M", "c-grp")]);
+    }
+    if (st.tiers) {
+      const tier = (y, a, b) => { const t = svgEl("text", { x: 0, y, class: "c-tier" }, svg); t.append(tspan(a, 0, 0), tspan(b, 0, 13, "c-tier-q")); };
+      const tspan = (text, x, dy, cls) => { const e = svgEl("tspan", { x, dy, class: cls }); e.textContent = text; return e; };
+      tier(yTop - 2, "y · settles", "(inference)");
+      tier((yTop + yBot) / 2 + 4, "W, M · change", "(learning)");
+    }
+    // the sketch's mark: a dashed outline around the group the reader is asked about, and its label
+    const marks = [].concat(st.mark || []), boxes = [];
+    const box = k => k === "x" ? [padL - 4, yBot - 2 * s - 4, span + 8, 2 * s + 8] : k === "y" ? [padL - 4, yTop - r - 5, span + 8, 2 * r + 10]
+      : k === "W" ? [padL - 4, yTop + r + 6, span + 8, yBot - s - yTop - r - 12] : k === "M" ? [padL - 4, archTop - 4, span + 8, yTop - r - archTop + 2] : null;
+    for (const k of marks) { const b = box(k); if (!b) continue; boxes.push(b); svgEl("rect", { x: b[0], y: b[1], width: b[2], height: b[3], rx: 5, class: "c-mark" }, svg); }
+    if (boxes.length && st.markLabel) {
+      const b = boxes[0], t = svgEl("text", { x: b[0] + b[2], y: Math.max(11, b[1] - 4), "text-anchor": "end", class: "c-mark-l" }, svg); t.textContent = st.markLabel;
     }
     parts = { svg, wEdges, mEdges, inNodes, outNodes, outRing, groups, r, s };
     // hover on nodes
@@ -117,14 +136,14 @@ export function circuit(el, o) {
     parts.groups.forEach(([role, t]) => sa(t, "fill", P.roleText[role]));
   }
   function draw(Wd) {
-    const k = `${Wd}|${st.nIn}|${st.nOut}|${st.height}|${st.groupLabels}|${(st.inLabels || []).join()}|${(st.outLabels || []).join()}`;
+    const k = `${Wd}|${st.nIn}|${st.nOut}|${st.height}|${st.groupLabels}|${st.tiers}|${[].concat(st.mark || []).join()}|${st.markLabel}|${(st.inLabels || []).join()}|${(st.outLabels || []).join()}`;
     if (k !== key) { key = k; build(Wd); }
     paint();
   }
   const sz = sized(el, draw);
   return {
     el,
-    update(d) { const shape = d.nIn !== undefined && d.nIn !== st.nIn || d.nOut !== undefined && d.nOut !== st.nOut || d.height !== undefined; st = { ...st, ...d }; if (shape) { key = ""; sz.redraw(); } else paint(); },
+    update(d) { const shape = d.nIn !== undefined && d.nIn !== st.nIn || d.nOut !== undefined && d.nOut !== st.nOut || d.height !== undefined || "tiers" in d || "mark" in d || "markLabel" in d; st = { ...st, ...d }; if (shape) { key = ""; sz.redraw(); } else paint(); },
     highlight(hit) { ext = hit; paint(); },
     destroy() { sz.disconnect(); el.replaceChildren(); },
   };

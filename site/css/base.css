@@ -68,7 +68,6 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .theme-toggle:hover { color: var(--fg); border-color: var(--mute-2); }
 .theme-toggle[data-mode="light"] .i-sun, .theme-toggle[data-mode="dark"] .i-moon { display: none; }
 .progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fg); opacity: .5; transform-origin: 0 50%; transform: scaleX(0); }
-.secnav-current .dial-badge { align-self: center; }
 
 .secnav-sheet { position: absolute; right: var(--gutter); top: calc(var(--topbar-h) + 6px); width: min(320px, calc(100vw - 2 * var(--gutter)));
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px;
@@ -78,12 +77,13 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .secnav-sheet a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 6px; text-decoration: none; font: 14px/1.35 var(--sans); color: var(--ink-2); }
 .secnav-sheet a:hover { background: var(--wash); color: var(--fg); }
 .secnav-sheet a[aria-current] { color: var(--fg); font-weight: 600; background: var(--wash); }
-.secnav-sheet a .dial-badge { align-self: center; }
 /* the navigation is grouped by part: a non-link label above each group (li.nav-group > span.nav-part + ol) */
 .nav-part { display: block; font: 650 11px/1.35 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute-2); }
 .secnav-sheet .nav-part { padding: 12px 10px 3px; }
 .secnav-sheet .nav-group:first-child .nav-part { padding-top: 4px; }
 .secnav-sheet .nav-group ol { padding-left: 8px; }
+/* the "Pages" group above the parts (hidden while there is one page) */
+.nav-pages a[aria-current="page"] { color: var(--fg); font-weight: 600; }
 
 /* left rail on wide screens: the sections, the current one marked */
 .rail { display: none; }
@@ -98,7 +98,6 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
   .rail .np-word { display: none; }
   .rail .nav-group:first-child .nav-part { margin-top: 0; }
   .rail .nav-group ol { padding-left: 8px; }
-  .rail a .dial-badge { align-self: center; }
 }
 
 /* ---------- masthead ---------- */
@@ -133,16 +132,11 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .essay > .part-head:first-child { margin-top: 28px; }
 .part-k { display: block; font: 650 11.5px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
 .part-t { display: inline; font: 400 22px/1.3 var(--serif); color: var(--fg); font-variation-settings: "opsz" 24; }
-.part-dials { display: inline-flex; gap: 6px; margin-left: 12px; vertical-align: .12em; }
-.part-dials .dial-badge { font-size: 11px; width: 20px; height: 20px; }
 .part-b { margin: 6px 0 0; font: 400 17px/1.5 var(--serif); color: var(--ink-2); font-variation-settings: "opsz" 18; text-wrap: pretty; }
 .part-head + .sec { margin-top: 0; }
 
-/* section head: kicker, heading, lead (no section numbers; dial sections get a badge in the kicker) */
+/* section head: the heading is the section's question, the lede its answer (no kicker, no section number) */
 .sec-head { margin-bottom: 1.4em; }
-.sec-kicker { font: 650 11.5px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 0 0 10px; }
-.sec-kicker:has(> .dial-badge) { display: flex; align-items: center; gap: 8px; }
-.sec-kicker .dial-badge { font-size: 11px; width: 20px; height: 20px; }
 .sec h2 { font: 650 30px/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 .45em; font-variation-settings: "opsz" 40; position: relative; text-wrap: balance; }
 .lede { font-size: 21px; line-height: 1.55; color: var(--ink-2); margin: 0; text-wrap: pretty; }
 .sec h3 { font: 640 15.5px/1.35 var(--sans); letter-spacing: .005em; margin: 1.9em 0 .55em; position: relative; }
@@ -164,11 +158,16 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .m-x { color: var(--c-x-text); } .m-y { color: var(--c-y-text); } .m-W { color: var(--c-W-text); } .m-M { color: var(--c-M-text); } .m-K { color: var(--c-x-text); }
 
 /* ---------- figures ---------- */
-.fig { margin: 1.8em 0 2.2em; font: 15px/1.5 var(--sans); }
+/* every figure is a size container ("fig"): breakpoints inside figures are container queries on the figure */
+.fig { margin: 1.8em 0 2.2em; font: 15px/1.5 var(--sans); container: fig / inline-size; }
 .sec > .fig { margin-top: 1.4em; margin-bottom: 2.2em; }
 .fig > img, .fig > svg, .fig > canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .fig-title { font: 640 15.5px/1.35 var(--sans); color: var(--fg); margin: 0 0 3px; text-wrap: balance; }
 .fig-sub { font: 13px/1.45 var(--sans); color: var(--mute); margin: 0 0 14px; }
+/* the question line: a figure's title is the concrete question it answers (the lede's serif, 19 px, --fg) */
+.fig-title.fig-q { font: 600 19px/1.35 var(--serif); font-variation-settings: "opsz" 20; color: var(--fg); margin-bottom: 4px; letter-spacing: -.003em; }
+.fig-title.fig-q:has(+ :not(.fig-sub)) { margin-bottom: 12px; }
+.fig-q .dial-badge { font-size: 12.5px; width: 22px; height: 22px; margin-right: 6px; vertical-align: .14em; }
 .fig figcaption { font: 13.5px/1.55 var(--sans); color: var(--ink-2); margin-top: 14px; max-width: var(--prose-w); text-wrap: pretty; }
 .fig figcaption b:first-child { color: var(--fg); font-weight: 620; }
 .fig details.fig-details { font: 12.5px/1.5 var(--sans); color: var(--mute); margin-top: 6px; max-width: var(--prose-w); }
@@ -301,6 +300,7 @@ body[data-view="kit"] .foot { display: none; }
   .sec h2 { font-size: 25px; }
   .part-head { margin-top: 76px; }
   .part-t { font-size: 20px; }
+  .fig-title.fig-q { font-size: 17.5px; }
   .part-b { font-size: 16px; }
   .lede { font-size: 18.5px; }
   .sec .anchor { display: none; }

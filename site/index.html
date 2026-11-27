@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neurons as Matrix Factorization Machines</title>
-<meta name="description" content="Interactive companion to the essay: neural populations learn constrained factorizations of data-derived matrices. Draft.">
+<meta name="description" content="Interactive companion to the essay: matrix factorization as the basic abstraction for what neurons learn. Draft.">
 <script>try { var t = localStorage.getItem("nmf-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2317171a%27/%3E%3Crect x=%274%27 y=%274%27 width=%273%27 height=%273%27 fill=%27%23fff%27/%3E%3Crect x=%279%27 y=%279%27 width=%273%27 height=%273%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preload" href="vendor/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,22 +13,21 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/kit.css">
-<!-- one stylesheet per section (owned by that section's author; every rule scoped under #<id>) -->
+<!-- one stylesheet per section, in page order (owned by that section's author; every rule scoped under #<id>) -->
 <link rel="stylesheet" href="css/sec_intro.css">
-<link rel="stylesheet" href="css/sec_rankone.css">
+<link rel="stylesheet" href="css/sec_alternate.css">
 <link rel="stylesheet" href="css/sec_hero.css">
+<link rel="stylesheet" href="css/sec_dials.css">
+<link rel="stylesheet" href="css/sec_cookbook.css">
 <link rel="stylesheet" href="css/sec_versus.css">
-<link rel="stylesheet" href="css/sec_homeo.css">
-<link rel="stylesheet" href="css/sec_nonlin.css">
-<link rel="stylesheet" href="css/sec_similarity.css">
 <link rel="stylesheet" href="css/sec_readout.css">
-<link rel="stylesheet" href="css/sec_zoo.css">
+<link rel="stylesheet" href="css/sec_close.css">
 <link rel="stylesheet" href="css/sec_more.css">
 <script defer src="vendor/katex/katex.min.js"></script>
 <script defer src="vendor/katex/auto-render.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </head>
-<body data-view="essay">
+<body data-page="learning" data-view="essay">
 <a class="skip" href="#intro">Skip to the essay</a>
 
 <header class="topbar">
@@ -55,8 +54,8 @@
   <div class="masthead-inner">
     <p class="masthead-kicker">An interactive companion to the essay</p>
     <h1 class="title">Neurons as Matrix Factorization Machines</h1>
-    <p class="subtitle">Populations of neurons learn constrained factorizations of matrices built from their inputs. Homeostasis picks the normalization, the nonlinearity picks the shape of the factors, and the input features, with any similarity shift, pick the matrix.</p>
-    <p class="byline"><span>Draft</span><span class="dot">·</span><span>November 2026</span><span class="dot">·</span><span>All data on this page are synthetic</span></p>
+    <p class="subtitle">Matrix factorization as the basic abstraction for what neurons learn: the template, a circuit that computes it with local rules, and recipes for known factorizations.</p>
+    <p class="byline"><span>Draft</span><span class="dot">·</span><span>November 2026</span><span class="dot">·</span><span class="byline-note">Every example is small and synthetic; how far to trust them is said at the end.</span></p>
   </div>
 </header>
 
