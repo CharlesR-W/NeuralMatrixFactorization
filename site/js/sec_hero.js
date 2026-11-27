@@ -445,7 +445,7 @@ export async function init(root, ctx) {
       items.push({ key: "live", label: "live units", fmt: v => `${v} of ${S.k}` });
       items.push(psi === "signed" ? { key: "neg", label: "negative among active responses", fmt: v => ui.fmtPct(v, 0), help: "share of responses below −10⁻⁶ of the largest |response|, among those with magnitude above that level" } : { key: "width", label: "median field support", fmt: v => `${Math.round(v)}°`, help: "per live unit: 3° times the number of stimuli with response above 10⁻⁶ of that unit's peak (not a contiguous arc); median over live units" });
     }
-    if (D.kind === "rotation" && psi !== "signed") items.push({ key: "lock", label: "phase lock (mean)", fmt: v => ui.fmt(v, 3) }, { key: "decode", label: "decode error, in-sample", fmt: v => `${ui.fmt(v, 2)}°`, help: "population-vector decode of the phase; 90° is chance" });
+    if (D.kind === "rotation" && psi !== "signed") items.push({ key: "lock", label: "phase lock (mean)", fmt: v => ui.fmt(v, 3) }, { key: "decode", label: "decode error, in-sample", fmt: v => `${ui.fmt(v, 2)}°`, help: "in-sample population-vector decode of the phase; 90° for independent uniform angles" });
     if (D.kind === "rotation" && psi === "signed") items.push({ key: "r2", label: "cos/sin fit R², mean", fmt: v => ui.fmt(v, 3) });
     stats = ui.stats({ parent: statBox, items, cols: 2 });
     if (S.theory && S.spec.p !== 1) stats.set("rho", `${ui.fmt(S.theory.rho, 3)} > ${ui.fmt(S.theory.rho_star, 3)}`.replace(">", S.theory.rho > S.theory.rho_star ? ">" : "<"));

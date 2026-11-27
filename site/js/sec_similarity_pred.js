@@ -34,6 +34,11 @@ export async function predictiveFigure(ctx, m) {
   const slot = ctx.slot("predictive");
   const ds = Object.fromEntries(await Promise.all(COND.map(async c => [c.value, await m.dataset(c.ds)])));
   const T = TOY.T, phase = ds.pred.phase;
+  // the ring shows each unit's mean response in 10° bins of the phase (400 noisy time steps), as the hero and the zoo do
+  const NB = 36, TAU = 2 * Math.PI, binOf = Array.from(phase, v => Math.min(NB - 1, Math.floor((((v % TAU) + TAU) % TAU) / TAU * NB)));
+  const binCount = binOf.reduce((c, b) => (c[b]++, c), new Float64Array(NB)), binAngles = Array.from({ length: NB }, (_, b) => (b + 0.5) / NB * TAU);
+  const binned = Array.from({ length: 6 }, () => new Float64Array(NB));
+  const binY = Y => { binned.forEach(r => r.fill(0)); for (let t = 0; t < T; t++) for (let a = 0; a < 6; a++) binned[a][binOf[t]] += Y[a * T + t]; binned.forEach(r => { for (let b = 0; b < NB; b++) r[b] = binCount[b] ? r[b] / binCount[b] : 0; }); return binned; };
   const toy = regenerate();
   const check = verify(toy, ds);
   const order = range(T).sort((a, b) => phase[a] - phase[b]);
@@ -51,7 +56,7 @@ export async function predictiveFigure(ctx, m) {
   const entryOf = c => m.state(COND.find(x => x.value === c).state);
   let sim = new E.Sim(m, entryOf(cond), ds[cond], { seed });
   const amp = {};
-  for (const c of COND) { const f = await m.fixture(c.state); amp[c.value] = 1.08 * Math.max(...f.batch.final.Y.flat()); }
+  for (const c of COND) { const f = await m.fixture(c.state); amp[c.value] = 1.08 * Math.max(...binY(Float64Array.from(f.batch.final.Y.flat())).flatMap(r => Array.from(r))); }
 
   // ---------------------------------------------------------------- layout
   slot.replaceChildren();
@@ -92,7 +97,7 @@ export async function predictiveFigure(ctx, m) {
   const lockBox = ui.h("div"), decBox = ui.h("div");
   rowB.append(ctl,
     ui.h("div", { class: "similarity-circbody" },
-      ui.h("div", {}, ui.h("div", { class: "chart-title", html: "<span>Learned fields against the rotation's phase</span>" }), ringBox),
+      ui.h("div", {}, ui.h("div", { class: "chart-title", html: "<span>Learned fields against the rotation's phase</span> <span class='mute'>mean response in 10° bins</span>" }), ringBox),
       ui.h("div", { class: "similarity-circside" }, stats.el, status)),
     ui.h("div", { class: "chart-title similarity-refhead", html: "<span>Measured on the validation runs</span><span class=\"mute\">filled: the certified state, five circuit seeds · hollow: eight shuffles × two data seeds · ring: your run, live</span>" }),
     ui.h("div", { class: "chart-row similarity-refrow" }, lockBox, decBox));
@@ -172,8 +177,8 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- the circuit
-  const rp = ringPlot(ringBox, { angles: phase, fields: [], size: 300, range: amp[cond], colors: range(6).map(catColor), showData: false,
-    tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "phase", value: `${Math.round(phase[i] * DEG)}°` }, { name: "response", value: ui.fmt(curY ? curY[a * T + i] : NaN), color: catColor(a), shape: "line" }]) });
+  const rp = ringPlot(ringBox, { angles: binAngles, fields: [], size: 300, range: amp[cond], colors: range(6).map(catColor), showData: false,
+    tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "phase", value: `${Math.round(binAngles[i] * DEG - 5)}–${Math.round(binAngles[i] * DEG + 5)}°` }, { name: `mean response (${binCount[i]} steps)`, value: ui.fmt(binned[a][i]), color: catColor(a), shape: "line" }]) });
   let curY = null, live = null;
   function frame(heavy, canvasOnly = false) {
     const s = sim.snapshot({ gram: false });
@@ -187,7 +192,7 @@ export async function predictiveFigure(ctx, m) {
     curY = f.Y;
     if (canvasOnly && drawn++ % 2) return;   // between throttled frames the 400-point ring redraws every other frame (~30 Hz)
     const Y = new E.Mat(6, T, f.Y);
-    rp.update({ fields: range(6).map(a => f.Y.subarray(a * T, (a + 1) * T)), range: amp[f.cond] });
+    rp.update({ fields: binY(f.Y), range: amp[f.cond] });
     if (canvasOnly) return;
     const lock = E.readouts.phaseLock(Y, phase), lm = lock.reduce((p, v) => p + v, 0) / lock.length;
     const dec = E.readouts.phaseDecodeError(Y, phase);
