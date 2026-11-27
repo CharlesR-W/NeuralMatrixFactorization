@@ -173,7 +173,7 @@ export async function init(root, ctx) {
     oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
       + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term uses only the two neurons a synapse joins."}</div>`;
     const cell = grid.find(g => g.matrix === m.grid && g.constraint === c.grid && g.penalty === p.grid);
-    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero">Open the circuit</a> (section 2) to run it.</div>`;
+    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero?hero.preset=${encodeURIComponent(cell.state)}">Open this setting in the circuit</a> (section 2) to run it.</div>`;
     else if (cell) oField.innerHTML = `<span class="is-nc">Not certified.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
     else oField.innerHTML = `<span class="is-nc">Not available.</span>`;
     ctx.renderMath(box);

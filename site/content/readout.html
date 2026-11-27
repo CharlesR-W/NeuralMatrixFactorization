@@ -5,7 +5,7 @@
   <p class="lede">At a fixed point of the plasticity rules the weights are moments of the data, so some answers can be read off from <span class="role" data-role="W">W</span> and <span class="role" data-role="M">M</span> exactly, and some only after assuming a rule.</p>
 </header>
 
-<p>The feedforward rule stops changing when $\beta W=\langle yx^\top\rangle$ and the lateral rule when $g(M)=\langle yy^\top\rangle$. So $W$ stores the input-output correlation and $g(M)$ the output correlation, and a few lines of linear algebra turn them back into statements about the data and the code. The readouts come in two tiers, kept apart below. Tier 1 readouts are identities that hold at every fixed point of the stated rules. Tier 2 readouts estimate a rule parameter, and they are only as good as the assumed family of rules. Every readout lists what it needs besides <span class="role" data-role="W">W</span> and <span class="role" data-role="M">M</span>; the data themselves are never an input.</p>
+<p>The feedforward rule stops changing when $\beta W=\langle yx^\top\rangle$ and the lateral rule when $g(M)=\langle yy^\top\rangle$: $W$ stores the input-output correlation and $g(M)$ the output correlation, and a few lines of linear algebra turn them back into statements about the data and the code. Tier 1 readouts are identities at every fixed point of the stated rules; tier 2 readouts estimate a rule parameter and are only as good as the assumed family of rules. The data themselves are never an input.</p>
 
 <figure class="fig card wide" id="readout-fig-ledger">
   <div class="fig-title">Each readout lists what it needs besides the weights; dashed chips mark extra information.</div>
@@ -35,9 +35,10 @@
       <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">similarity shift $\alpha$</span><span class="ro-f">adaptive threshold, constant-sum code: $\alpha=\theta_a/(Wv)_a$ · needs $(Wv)_a\ne0$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c ro-x">θ</i><i class="ro-c ro-x">v</i><i class="ro-c ro-fam">family</i></span></a>
       <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">threshold $\lambda$</span><span class="ro-f">nonneg_l1 fixed point: $\lambda=D_{aa}/\bar y_a-\theta_a$ · needs a unit with $\bar y_a&gt;0$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">θ, v</i><i class="ro-c ro-x">β, γ, p</i><i class="ro-c ro-fam">family</i></span></a>
       <a class="ro-row ro-bad" href="#readout-fig-twins"><span class="ro-what">when the weights do not identify the rule</span><span class="ro-f">gain ratio free: one neuron on an eigenvector, or an isotropic retained spectrum</span><span class="ro-in"><i class="ro-c ro-fam">worked case</i></span></a>
+      <div class="ro-key-note"><p><b>The extra inputs.</b> $v$ is the ring code's constant-sum vector ($v^\top x=1$ for every stimulus) and $\phi_i$ the inputs' preferred angles: facts about how stimuli are encoded, not about which stimuli were shown. "Family" means the reader assumes the form of the rule (MATH.md 7.3).</p></div>
     </div>
   </div>
-  <figcaption>$v$ is the ring code's constant-sum vector ($v^\top x=1$ for every stimulus) and $\phi_i$ the inputs' preferred angles: facts about how stimuli are encoded, not about which stimuli were shown. "Family" means the reader assumes the form of the rule (MATH.md 7.3).</figcaption>
+  <figcaption>Tier 1 holds at any fixed point of the stated rules; tier 2 only inside the assumed family and under the condition listed on its row.</figcaption>
 </figure>
 
 <!-- ============================================================ TIER 1 -->

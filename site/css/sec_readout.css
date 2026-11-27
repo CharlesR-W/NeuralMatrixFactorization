@@ -117,3 +117,5 @@
   #readout .ro-slot-signed > .ro-loading { min-height: 2000px; }
   #readout .ro-slot-tiling > .ro-loading { min-height: 2200px; }
 }
+#readout .ro-key-note { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); font: 12.5px/1.5 var(--sans); color: var(--ink-2); }
+#readout .ro-key-note p { margin: 0; }

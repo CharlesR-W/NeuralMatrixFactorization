@@ -2,7 +2,7 @@
 <header class="sec-head">
   <p class="sec-kicker">Dial · the normalization</p>
   <h2>Homeostasis picks the normalization</h2>
-  <p class="lede">The lateral rule $\Delta \cM{M}\propto \cy{y}\cy{y}^\top-g(M)$ pairs an anti-Hebbian correlation term with a homeostatic term $g(M)$. At the principal optimum of the circuit studied here (linear neurons, no similarity shift, unit gains), changing only that second term changes how the output spectrum relates to the input spectrum: a decay copies the input's leading eigenvalues, a fixed covariance target flattens them, and a matrix power with $p&gt;2$ spreads them. Most homeostatic and plasticity parameters weight or enforce one term of the objective the circuit optimises; the learning rates affect only the dynamics.</p>
+  <p class="lede">The lateral rule $\Delta \cM{M}\propto \cy{y}\cy{y}^\top-g(M)$ pairs an anti-Hebbian correlation term with a homeostatic term $g(M)$. For linear neurons with no similarity shift and unit gains, changing only $g$ changes the output spectrum at the principal optimum: a decay copies the input's leading eigenvalues, a fixed covariance target flattens them, and a matrix power with $p&gt;2$ spreads them.</p>
 </header>
 
 <p>The first two figures use a synthetic Gaussian cloud in eight dimensions whose sample second-moment matrix has eigenvalues exactly 3, 2, 1.3, 0.8, 0.4, 0.2, 0.1 and 0.05, and four linear (signed) neurons with no similarity shift and unit gains $\beta=\gamma=1$; the third adds the ring code of section 1. Every run you can play is a certified state of the circuit, learning in your browser, except one labelled replay.</p>
@@ -71,7 +71,7 @@
   <p><span class="claim">measured</span>The batch update is an Euler step of this flow, so the step size has its own limit: the fixed point is linearly stable for the discrete update only if $\eta_W$ is below a bound set by the Jacobian's eigenvalues. Whitening is stiff when the retained spectrum is spread. On the ring at $p=1$ the local bound is 0.026; at the shipped step size 0.005 the five validation seeds reached the criterion in 1927-1963 steps. Both conditions are local: from random starts on the ring at $p=1$, $\eta_W=0.01$ converged in 4 of 5 seeds and $\eta_W=0.02$ in none, although both are below the bound (MATH.md 4.2.4).</p>
 </details>
 
-<p>The other terms of the rules can be read the same way. The lookup below, from the table in MATH.md 2.4, shows which objective terms the parameters weight or enforce, and which parameters affect only the dynamics.</p>
+<p>The other terms of the rules can be read the same way: most homeostatic and plasticity parameters weight or enforce one term of the objective the circuit optimises, and the learning rates affect only the dynamics.</p>
 
 <figure class="fig card wide" id="homeo-fig-lookup">
   <div class="fig-title">Where each homeostatic and plasticity parameter enters the objective.</div>
