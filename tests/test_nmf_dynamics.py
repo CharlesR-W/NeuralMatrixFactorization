@@ -30,16 +30,15 @@ def test_alpha_readout_holds_along_any_trajectory():
 
 
 def test_online_reaches_batch_optimum():
-    """[3.3] constant per-sample rate 0.01, 300 epochs: online final objective within 1e-4 (relative) of the
-    batch optimum and the same tiling, for the validation seeds (read from the manifest)."""
+    """[3.3] constant per-sample rate (0.01 ring, 0.005 predictive): online final objective within 5e-4
+    (relative) of the batch objective of the same seed and the same number of live units (manifest)."""
     m = json.loads((ROOT / "site" / "data" / "presets.json").read_text())
     for s in m["states"]:
         on = s["expected"].get("online")
         if not on or s["spec"]["psi"] == "signed" and s["dataset"] == "gauss":
             continue
-        Jb = s["expected"]["J"]["seed0"]
-        for Jo in on["J"]["all"]:
-            assert abs(Jo - Jb) <= 1e-3 * abs(Jb), s["id"]
+        for Jb, Jo in zip(s["expected"]["J"]["all"], on["J"]["all"]):   # same seeds 0, 1, 2
+            assert abs(Jo - Jb) <= 5e-4 * abs(Jb), s["id"]
         if "n_live" in on:
             assert on["n_live"]["all"] == s["expected"]["n_live"]["all"][:len(on["n_live"]["all"])], s["id"]
 
@@ -115,7 +114,7 @@ def test_nonneg_whitening_diverges_k7():
 @pytest.mark.parametrize("shuffle_seed", [1, 2])
 def test_shuffled_control_is_weaker_but_not_chance(shuffle_seed):
     """[6.3] shuffled pairing: phase lock well below the predictive 0.88 but above the raw-increment 0.05
-    (range over 16 shuffles 0.27-0.82; here two shuffles)."""
+    (8 shuffles x 2 data seeds gave 0.27-0.59, lab/results/predictive_controls.json; here two shuffles)."""
     p = dict(presets.ROTATION_PARAMS, shuffle_seed=shuffle_seed)
     D = data.build("rotation_shuf", **p)
     X = D["X"]

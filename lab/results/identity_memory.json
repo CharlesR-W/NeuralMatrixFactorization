@@ -1,0 +1,38 @@
+[
+ {
+  "state": "nonneg a=0.2",
+  "eta": 0.2,
+  "steps": 300,
+  "max_code_diff_with_memory": 3.714587808862654e-15,
+  "max_code_diff_memoryless": 0.3438495948730393,
+  "J_circuit": -0.027868187349129853,
+  "J_memoryless": -0.027868187090364708
+ },
+ {
+  "state": "nonneg_l1 a=0.2 lam=0.005",
+  "eta": 0.2,
+  "steps": 300,
+  "max_code_diff_with_memory": 2.3876288202901264e-15,
+  "max_code_diff_memoryless": 0.15369387405727603,
+  "J_circuit": -0.020923961630237263,
+  "J_memoryless": -0.020923972343811076
+ },
+ {
+  "state": "l1 lam=0.003",
+  "eta": 0.2,
+  "steps": 300,
+  "max_code_diff_with_memory": 2.9757582664101844e-14,
+  "max_code_diff_memoryless": 0.18409454998612224,
+  "J_circuit": -0.047463589627758006,
+  "J_memoryless": -0.04741271488236862
+ },
+ {
+  "state": "signed a=0.25",
+  "eta": 0.2,
+  "steps": 300,
+  "max_code_diff_with_memory": 6.816583989542828e-15,
+  "max_code_diff_memoryless": 1.055471069348567e-14,
+  "J_circuit": -0.030398532179755626,
+  "J_memoryless": -0.030398532179755647
+ }
+]

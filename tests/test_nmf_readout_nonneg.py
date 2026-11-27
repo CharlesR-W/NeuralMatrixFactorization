@@ -120,3 +120,29 @@ def test_lifetime_sparseness_readout(tiling):
     ls = ro.lifetime_sparseness(th, M, spec)
     true = Y.mean(1) ** 2 / (Y ** 2).mean(1)
     assert np.abs(ls - true).max() < 1e-6
+
+
+@pytest.mark.parametrize("sid", ["ring.geometric.nonneg.decay", "ring.shifted.nonneg.decay", "ring.shifted.nonneg_l1.decay"])
+def test_kkt_gap_full_matrix_and_suppression_sign(tiling_full, sid):
+    """[7.2] the full matrix identity beta W W' - g(M) M = <y theta'> + <y h'> (h = u - M y, the selected
+    subgradient), and its off-diagonal sign: <y_a h_b> <= lam <y_a> (<= 0 for nonneg): unit b is held at or
+    below threshold, on average, while a fires."""
+    W, M, th, Y, X, spec, _ = _parts(tiling_full[sid])
+    T = X.shape[1]
+    st = c.State(W, M, th)
+    H = c.drive(st, X) - M @ Y
+    D = ro.kkt_gap(W, M, spec)
+    yb = Y.mean(1)
+    assert np.abs(D - (np.outer(yb, th) + Y @ H.T / T)).max() < 1e-7 * np.abs(np.diag(W @ W.T)).max()
+    G = Y @ H.T / T - spec.lam * yb[:, None]
+    off = G - np.diag(np.diag(G))
+    assert off.max() < 1e-9
+
+
+@pytest.fixture(scope="module")
+def tiling_full(tiling):
+    out = dict(tiling)
+    st = presets.STATE_BY_ID["ring.shifted.nonneg_l1.decay"]
+    if "ring.shifted.nonneg_l1.decay" not in out:
+        out["ring.shifted.nonneg_l1.decay"] = presets.run_batch_state(st, 0)
+    return out
