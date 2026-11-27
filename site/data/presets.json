@@ -1,0 +1,7145 @@
+{
+ "schema_version": 1,
+ "generated": {
+  "by": "uv run python -m nmf.presets build <results_dir>",
+  "git": "1a3f5e5",
+  "date": "2026-11-26",
+  "results_dir": "/data/scratch_nmf/out/20261126-192535-presets2"
+ },
+ "conventions": {
+  "notation": "docs/MATH.md section 1; columns of X (d x T) and Y (k x T) are samples; <.> = mean over columns",
+  "objective": "L = beta/2 |W|^2 - S(M) - beta/(2 alpha) |theta|^2 + < 1/2 y'My - y'Wx + theta'y + psi(y) >",
+  "inference": {
+   "problem": "y = argmin 1/2 y'My - y'u + psi(y), u = W x - theta",
+   "solver": "cyclic coordinate descent a = 0..k-1 with the f-I curve y_a = prox(h_a)/M_aa, h_a = u_a - sum_{b != a} M_ab y_b (any convergent solver gives the same unique optimum)",
+   "residual": "max_{a,t} |y - prox_psi(y - (M y - u))| (prox with unit step); stop below tol",
+   "fixture_tol": 1e-12,
+   "recommended_browser_tol": 1e-10,
+   "warm_start": "batch mode warm-starts from the previous step's Y; online mode starts each sample from y = 0",
+   "dormant": "units with M_aa <= 1e-12 * max_b M_bb are held at y = 0 (constrained psi only)"
+  },
+  "prox": {
+   "signed": "v",
+   "nonneg": "max(v, 0)",
+   "l1": "sign(v) max(|v| - lam, 0)",
+   "nonneg_l1": "max(v - lam, 0)"
+  },
+  "batch_update": "each step: Y = infer(state, X); then simultaneously W += eta_W (Y X'/T - beta W), M += eta_M (Y Y'/T - g(M)), theta += eta_theta (alpha mean(Y) - beta theta); M is re-symmetrised (M + M')/2; g(M) = gamma M^(p-1) (gamma I at p = 1, gamma M at p = 2, eigendecomposition otherwise)",
+  "online_update": "each epoch draws a Fisher-Yates permutation of 0..T-1 from stream 3 (one Rng per run, seeded with the run seed); for each sample t: y = infer from 0; W += eta_W (y x' - beta W); M += eta_M (y y' - g(M)); theta += eta_theta (alpha y - beta theta)",
+  "learn_residual": "max over (W, M, theta) of |update term|_F / |beta W|_F, |g(M)|_F, |beta theta|_F (denominators floored at 1e-12; theta only when alpha > 0)",
+  "prng": {
+   "algorithm": "mulberry32 on uint32, initial state 16*seed + stream",
+   "streams": {
+    "W": 1,
+    "M": 2,
+    "order": 3,
+    "data": 4,
+    "shuffle": 5
+   },
+   "uniform": "uint32 / 2^32",
+   "normal": "sqrt(-2 ln(1 - u1)) cos(2 pi u2), two uniforms per normal",
+   "permutation": "Fisher-Yates from the top: for i = n-1..1, j = floor(u (i+1)), swap(i, j)",
+   "fixture": "fixtures/prng.json"
+  },
+  "init": "random: W0 = w_scale * normal(k*d) reshaped row-major (stream 1), M0 = m0 I, theta0 = 0; warm: the converged reference weights of the source state for the same seed",
+  "field_stats": {
+   "live_rel": 0.001,
+   "support_rel": 1e-06,
+   "cover_rel": 0.01,
+   "lobe_rel": 0.05,
+   "doc": "nmf/analysis.py module docstring"
+  },
+  "status": {
+   "live": "every validation seed reaches learn_res < 1e-4 within 3000 batch steps",
+   "replay": "precomputed trace (frames of W, M, theta); the browser recomputes Y by inference",
+   "unvalidated": "validation missing: do not offer"
+  },
+  "tolerances": "see site/data/README.md"
+ },
+ "datasets": {
+  "ring": {
+   "label": "Population code on a ring (16 inputs, 120 stimuli)",
+   "builder": "ring",
+   "params": {
+    "T": 120,
+    "d": 16,
+    "kappa": 4.0
+   },
+   "d": 16,
+   "T": 120,
+   "fixture": "fixtures/dataset_ring.json"
+  },
+  "gauss": {
+   "label": "Gaussian cloud, 8 dimensions, exact sample spectrum",
+   "builder": "gauss",
+   "params": {
+    "lams": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2,
+     0.1,
+     0.05
+    ],
+    "T": 400,
+    "seed": 0
+   },
+   "d": 8,
+   "T": 400,
+   "fixture": "fixtures/dataset_gauss.json"
+  },
+  "rotation_pred": {
+   "label": "Noisy rotation + nuisance: predictive features B p_t",
+   "builder": "rotation_pred",
+   "params": {
+    "T": 400,
+    "omega": 0.2513274123,
+    "phase_noise": 0.05,
+    "nuisance": 0.5,
+    "n_nuisance": 6,
+    "tau": 1,
+    "zeta": 2,
+    "seed": 0
+   },
+   "d": 8,
+   "T": 400,
+   "fixture": "fixtures/dataset_rotation_pred.json"
+  },
+  "rotation_shuf": {
+   "label": "Control: same past increments, future pairing shuffled",
+   "builder": "rotation_shuf",
+   "params": {
+    "T": 400,
+    "omega": 0.2513274123,
+    "phase_noise": 0.05,
+    "nuisance": 0.5,
+    "n_nuisance": 6,
+    "tau": 1,
+    "zeta": 2,
+    "seed": 0
+   },
+   "d": 8,
+   "T": 400,
+   "fixture": "fixtures/dataset_rotation_shuf.json"
+  },
+  "rotation_geom": {
+   "label": "Control: raw past increments p_t (geometric similarity)",
+   "builder": "rotation_geom",
+   "params": {
+    "T": 400,
+    "omega": 0.2513274123,
+    "phase_noise": 0.05,
+    "nuisance": 0.5,
+    "n_nuisance": 6,
+    "tau": 1,
+    "zeta": 2,
+    "seed": 0
+   },
+   "d": 8,
+   "T": 400,
+   "fixture": "fixtures/dataset_rotation_geom.json"
+  }
+ },
+ "dials": {
+  "matrix": [
+   {
+    "id": "geometric",
+    "label": "Geometric similarity  K = X'X",
+    "alpha": 0.0,
+    "datasets": [
+     "ring"
+    ]
+   },
+   {
+    "id": "shifted",
+    "label": "Shifted similarity  K - alpha 1 1'",
+    "alpha": 0.2,
+    "datasets": [
+     "ring"
+    ]
+   },
+   {
+    "id": "predictive",
+    "label": "Predictive similarity  G G' (fixed predictive features)",
+    "datasets": [
+     "rotation_pred"
+    ]
+   },
+   {
+    "id": "predictive_shuffled",
+    "label": "Control: pairing shuffled",
+    "control": true,
+    "datasets": [
+     "rotation_shuf"
+    ]
+   },
+   {
+    "id": "increments_geometric",
+    "label": "Control: raw increments (geometry only)",
+    "control": true,
+    "datasets": [
+     "rotation_geom"
+    ]
+   },
+   {
+    "id": "gauss",
+    "label": "Gaussian cloud (section 4 spectrum figure)",
+    "datasets": [
+     "gauss"
+    ]
+   }
+  ],
+  "constraint": [
+   {
+    "id": "signed",
+    "psi": "signed",
+    "label": "signed (linear)"
+   },
+   {
+    "id": "nonneg",
+    "psi": "nonneg",
+    "label": "nonnegative (rectified)"
+   },
+   {
+    "id": "l1",
+    "psi": "l1",
+    "label": "signed sparse (soft threshold)"
+   },
+   {
+    "id": "nonneg_l1",
+    "psi": "nonneg_l1",
+    "label": "nonnegative sparse (threshold-linear)"
+   }
+  ],
+  "penalty": [
+   {
+    "id": "decay",
+    "p": 2.0,
+    "label": "lateral decay  dM ~ yy' - M"
+   },
+   {
+    "id": "whiten",
+    "p": 1.0,
+    "label": "covariance target  dM ~ yy' - I"
+   },
+   {
+    "id": "p=1.5",
+    "p": 1.5,
+    "label": "power  dM ~ yy' - M^(p-1)"
+   }
+  ]
+ },
+ "states": [
+  {
+   "id": "ring.geometric.signed.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "signed",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.05,
+    "eta_theta": 0.05
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.0521168905,
+     "min": -0.0521168905,
+     "max": -0.0521168905,
+     "all": [
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.01464699346,
+     "min": 0.01464699346,
+     "max": 0.01464699346,
+     "all": [
+      0.01464699346,
+      0.01464699346,
+      0.01464699346,
+      0.01464699346,
+      0.01464699346
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.680531563e-09,
+     "min": 9.570116417e-09,
+     "max": 9.845158396e-09,
+     "all": [
+      9.680531563e-09,
+      9.787375703e-09,
+      9.845158396e-09,
+      9.594780065e-09,
+      9.570116417e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 230,
+     "min": 230.0,
+     "max": 230.0,
+     "all": [
+      230,
+      230,
+      230,
+      230,
+      230
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 330,
+     "min": 320.0,
+     "max": 330.0,
+     "all": [
+      330,
+      320,
+      330,
+      320,
+      330
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.05211689048,
+     "min": -0.05211689049,
+     "max": -0.05211689048,
+     "all": [
+      -0.05211689048,
+      -0.05211689049,
+      -0.05211689048,
+      -0.05211689049,
+      -0.05211689048
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.7380476639,
+     "min": 0.6635765102,
+     "max": 1.070820752,
+     "all": [
+      0.7380476639,
+      0.7506283325,
+      1.070820752,
+      1.06023001,
+      0.6635765102
+     ]
+    },
+    "width_median": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_min": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_max": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 4,
+     "min": 4.0,
+     "max": 4.0,
+     "all": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.3345238095,
+     "min": 0.3345238095,
+     "max": 0.5571428571,
+     "all": [
+      0.3345238095,
+      0.5571428571,
+      0.3845238095,
+      0.4452380952,
+      0.4892857143
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      0.2987468665,
+      0.2227669643,
+      0.2227669643,
+      0.09646393337,
+      0.09646393337,
+      0.02604851345,
+      0.02604851345
+     ],
+     "all": [
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      0.298746866,
+      0.2227669637,
+      0.2227669635,
+      0.09646393296,
+      0.09646393265,
+      0.02604851285,
+      0.02604851177
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     421,
+     416,
+     423,
+     416,
+     423
+    ],
+    "J_tol": 5.21168905e-09,
+    "online": {
+     "J": {
+      "all": [
+       -0.0521168283,
+       -0.05211683626,
+       -0.05211680438
+      ],
+      "min": -0.05211683626,
+      "max": -0.05211680438
+     },
+     "gram_err": {
+      "all": [
+       0.01468766962,
+       0.01468247043,
+       0.01470327782
+      ],
+      "min": 0.01468247043,
+      "max": 0.01470327782
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       7
+      ],
+      "min": 7.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.7266007265,
+       0.7707229129,
+       1.0737661
+      ],
+      "min": 0.7266007265,
+      "max": 1.0737661
+     },
+     "width_median": {
+      "all": [
+       360.0,
+       360.0,
+       360.0
+      ],
+      "min": 360.0,
+      "max": 360.0
+     },
+     "spectrum": {
+      "all": [
+       [
+        0.2988012368,
+        0.2228236519,
+        0.2228121764,
+        0.09652073829,
+        0.09650463373,
+        0.02610454599,
+        0.02610013324
+       ],
+       [
+        0.2987997794,
+        0.2228233124,
+        0.2228180025,
+        0.09652148126,
+        0.09650622573,
+        0.02610213989,
+        0.02609831733
+       ],
+       [
+        0.2987912359,
+        0.2228218462,
+        0.2228072073,
+        0.09651941948,
+        0.09651391198,
+        0.02610242871,
+        0.02609807706
+       ]
+      ]
+     }
+    }
+   },
+   "theory": {
+    "input_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345,
+     0.004691312499,
+     0.004691312499
+    ],
+    "output_variance": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345
+    ],
+    "M_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345
+    ],
+    "rho": 1.0,
+    "rho_star": 0.8269305858,
+    "gap_ok": true
+   },
+   "live_budget_steps": 345,
+   "fixture": "fixtures/ring.geometric.signed.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.geometric.signed.whiten",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "signed",
+    "penalty": "whiten"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.005,
+    "eta_M": 0.005,
+    "eta_theta": 0.005
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "Whitening the 7 retained modes (variances 0.30 down to 0.026) is stiff: eta_W above ~0.01 loses positive-definiteness of M.",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.4946528444,
+     "min": -0.4946528444,
+     "max": -0.4946528444,
+     "all": [
+      -0.4946528444,
+      -0.4946528444,
+      -0.4946528444,
+      -0.4946528444,
+      -0.4946528444
+     ]
+    },
+    "gram_err": {
+     "seed0": 5.008191149,
+     "min": 5.008191149,
+     "max": 5.008191149,
+     "all": [
+      5.008191149,
+      5.008191149,
+      5.008191149,
+      5.008191149,
+      5.008191149
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.976989045e-09,
+     "min": 9.95984703e-09,
+     "max": 9.982955004e-09,
+     "all": [
+      9.976989045e-09,
+      9.95984703e-09,
+      9.971518981e-09,
+      9.970111996e-09,
+      9.982955004e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 1930,
+     "min": 1930.0,
+     "max": 1970.0,
+     "all": [
+      1930,
+      1930,
+      1950,
+      1940,
+      1970
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 2980,
+     "min": 2970.0,
+     "max": 3030.0,
+     "all": [
+      2980,
+      2970,
+      3010,
+      2980,
+      3030
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.4946570214,
+     "min": -0.4946570214,
+     "max": -0.4946560977,
+     "all": [
+      -0.4946570214,
+      -0.4946570177,
+      -0.4946563354,
+      -0.4946568999,
+      -0.4946560977
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.7654873911,
+     "min": 0.3727189693,
+     "max": 0.9164469711,
+     "all": [
+      0.7654873911,
+      0.3727189693,
+      0.5829508121,
+      0.9164469711,
+      0.6184993743
+     ]
+    },
+    "width_median": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_min": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_max": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 6,
+     "min": 6.0,
+     "max": 6.0,
+     "all": [
+      6,
+      6,
+      6,
+      6,
+      6
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.4142857143,
+     "min": 0.3845238095,
+     "max": 0.544047619,
+     "all": [
+      0.4142857143,
+      0.544047619,
+      0.3845238095,
+      0.4714285714,
+      0.5107142857
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "all": [
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      0.2987468665,
+      0.2227669642,
+      0.2227669642,
+      0.09646393331,
+      0.09646393328,
+      0.02604851342,
+      0.0260485134
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     4081,
+     4072,
+     4110,
+     4077,
+     4131
+    ],
+    "J_tol": 4.946528444e-08
+   },
+   "theory": {
+    "input_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345,
+     0.004691312499,
+     0.004691312499
+    ],
+    "output_variance": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "M_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345
+    ],
+    "rho": 1.0,
+    "rho_star": 0.2289576649,
+    "gap_ok": true
+   },
+   "live_budget_steps": 2955,
+   "fixture": "fixtures/ring.geometric.signed.whiten.json",
+   "replay": null
+  },
+  {
+   "id": "ring.geometric.signed.p1_5",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "signed",
+    "penalty": "p=1.5"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.5,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.05,
+    "eta_theta": 0.05
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.1473004226,
+     "min": -0.1473004226,
+     "max": -0.1473004226,
+     "all": [
+      -0.1473004226,
+      -0.1473004226,
+      -0.1473004226,
+      -0.1473004226,
+      -0.1473004226
+     ]
+    },
+    "gram_err": {
+     "seed0": 1.227183964,
+     "min": 1.227183964,
+     "max": 1.227183964,
+     "all": [
+      1.227183964,
+      1.227183964,
+      1.227183964,
+      1.227183964,
+      1.227183964
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.809847322e-09,
+     "min": 9.675719116e-09,
+     "max": 9.895068632e-09,
+     "all": [
+      9.809847322e-09,
+      9.675719116e-09,
+      9.793295642e-09,
+      9.681393662e-09,
+      9.895068632e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 220,
+     "min": 220.0,
+     "max": 220.0,
+     "all": [
+      220,
+      220,
+      220,
+      220,
+      220
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 320,
+     "min": 320.0,
+     "max": 320.0,
+     "all": [
+      320,
+      320,
+      320,
+      320,
+      320
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.1473004225,
+     "min": -0.1473004225,
+     "max": -0.1473004225,
+     "all": [
+      -0.1473004225,
+      -0.1473004225,
+      -0.1473004225,
+      -0.1473004225,
+      -0.1473004225
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.7307005587,
+     "min": 0.4200879643,
+     "max": 1.08615334,
+     "all": [
+      0.7307005587,
+      0.4200879643,
+      0.6881194577,
+      1.08615334,
+      0.6923714458
+     ]
+    },
+    "width_median": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_min": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_max": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 4,
+     "min": 4.0,
+     "max": 6.0,
+     "all": [
+      4,
+      5,
+      5,
+      5,
+      6
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.3785714286,
+     "min": 0.3785714286,
+     "max": 0.5547619048,
+     "all": [
+      0.3785714286,
+      0.5547619048,
+      0.3964285714,
+      0.4488095238,
+      0.5095238095
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      0.5465774113,
+      0.4719819533,
+      0.4719819533,
+      0.3105864342,
+      0.3105864339,
+      0.1613955177,
+      0.1613955152
+     ],
+     "all": [
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864342,
+       0.3105864339,
+       0.1613955177,
+       0.1613955152
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.310586434,
+       0.3105864334,
+       0.1613955185,
+       0.1613955161
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864341,
+       0.3105864339,
+       0.1613955174,
+       0.1613955152
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864342,
+       0.3105864338,
+       0.1613955174,
+       0.1613955154
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864341,
+       0.3105864336,
+       0.1613955171,
+       0.161395516
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      0.2987468664,
+      0.2227669639,
+      0.2227669638,
+      0.09646393277,
+      0.0964639323,
+      0.02604851301,
+      0.02604851189
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     420,
+     416,
+     423,
+     416,
+     421
+    ],
+    "J_tol": 1.473004226e-08
+   },
+   "theory": {
+    "input_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345,
+     0.004691312499,
+     0.004691312499
+    ],
+    "output_variance": [
+     0.5465774113,
+     0.4719819533,
+     0.4719819533,
+     0.3105864346,
+     0.3105864346,
+     0.1613955187,
+     0.1613955187
+    ],
+    "M_eigs": [
+     0.2987468665,
+     0.2227669643,
+     0.2227669643,
+     0.09646393337,
+     0.09646393337,
+     0.02604851345,
+     0.02604851345
+    ],
+    "rho": 1.0,
+    "rho_star": 0.4439866571,
+    "gap_ok": true
+   },
+   "live_budget_steps": 330,
+   "fixture": "fixtures/ring.geometric.signed.p1_5.json",
+   "replay": null
+  },
+  {
+   "id": "ring.geometric.nonneg.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "nonneg",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "nonneg",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.3,
+    "eta_M": 0.3,
+    "eta_theta": 0.3
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.05208945585,
+     "min": -0.05208945585,
+     "max": -0.05208945584,
+     "all": [
+      -0.05208945585,
+      -0.05208945584,
+      -0.05208945585,
+      -0.05208945585,
+      -0.05208945585
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.02721814724,
+     "min": 0.02721814724,
+     "max": 0.02721815146,
+     "all": [
+      0.02721814724,
+      0.02721815146,
+      0.02721814866,
+      0.02721814757,
+      0.02721814739
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.998646407e-09,
+     "min": 9.959002074e-09,
+     "max": 2.252784665e-08,
+     "all": [
+      9.998646407e-09,
+      1.458675887e-08,
+      2.252784665e-08,
+      9.986619639e-09,
+      9.959002074e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 560,
+     "min": 370.0,
+     "max": 610.0,
+     "all": [
+      560,
+      560,
+      610,
+      370,
+      570
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 1170,
+     "min": 990.0,
+     "max": 1230.0,
+     "all": [
+      1170,
+      1190,
+      1230,
+      990,
+      1190
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.0520894268,
+     "min": -0.05208942902,
+     "max": -0.05208942553,
+     "all": [
+      -0.0520894268,
+      -0.0520894281,
+      -0.05208942609,
+      -0.05208942553,
+      -0.05208942902
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.0002047468599,
+     "min": 0.0002047468599,
+     "max": 0.000226681151,
+     "all": [
+      0.0002047468599,
+      0.000226681151,
+      0.0002163873506,
+      0.0002074837506,
+      0.0002061961874
+     ]
+    },
+    "width_median": {
+     "seed0": 255.0,
+     "min": 255.0,
+     "max": 258.0,
+     "all": [
+      255.0,
+      258.0,
+      255.0,
+      255.0,
+      255.0
+     ]
+    },
+    "width_min": {
+     "seed0": 255.0,
+     "min": 255.0,
+     "max": 255.0,
+     "all": [
+      255.0,
+      255.0,
+      255.0,
+      255.0,
+      255.0
+     ]
+    },
+    "width_max": {
+     "seed0": 258.0,
+     "min": 258.0,
+     "max": 258.0,
+     "all": [
+      258.0,
+      258.0,
+      258.0,
+      258.0,
+      258.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 1,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "cap",
+     "cap",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     1772,
+     20000,
+     20000,
+     1701,
+     1835
+    ],
+    "J_tol": 5.208945585e-09,
+    "online": {
+     "J": {
+      "all": [
+       -0.05208933765,
+       -0.05208926376,
+       -0.05208931638
+      ],
+      "min": -0.05208933765,
+      "max": -0.05208926376
+     },
+     "gram_err": {
+      "all": [
+       0.02725977066,
+       0.02728575762,
+       0.02726725322
+      ],
+      "min": 0.02725977066,
+      "max": 0.02728575762
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       7
+      ],
+      "min": 7.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.001800731444,
+       0.0009297348656,
+       0.00113308745
+      ],
+      "min": 0.0009297348656,
+      "max": 0.001800731444
+     },
+     "width_median": {
+      "all": [
+       255.0,
+       255.0,
+       258.0
+      ],
+      "min": 255.0,
+      "max": 258.0
+     }
+    }
+   },
+   "live_budget_steps": 915,
+   "fixture": "fixtures/ring.geometric.nonneg.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.geometric.l1.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "l1",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "l1",
+    "lam": 0.002,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.2,
+    "eta_M": 0.2,
+    "eta_theta": 0.2
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.5,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "A unit can fall silent and stay silent under the l1 penalty (1 of 5 validation seeds ends with 6 live units).",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.04921277665,
+     "min": -0.04921277665,
+     "max": -0.04920551219,
+     "all": [
+      -0.04921277665,
+      -0.04921277665,
+      -0.04920551219,
+      -0.04921277664,
+      -0.04921277665
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.03385320661,
+     "min": 0.03385315851,
+     "max": 0.06711766496,
+     "all": [
+      0.03385320661,
+      0.0338532065,
+      0.06711766496,
+      0.03385315851,
+      0.033853257
+     ]
+    },
+    "learn_res": {
+     "seed0": 2.35358436e-08,
+     "min": 9.997042323e-09,
+     "max": 4.340067241e-08,
+     "all": [
+      2.35358436e-08,
+      2.350623945e-08,
+      9.997042323e-09,
+      4.340067241e-08,
+      1.174628132e-08
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 940,
+     "min": 940.0,
+     "max": 2100.0,
+     "all": [
+      940,
+      1230,
+      2100,
+      1540,
+      1700
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 1870,
+     "min": 1870.0,
+     "max": 4780.0,
+     "all": [
+      1870,
+      2150,
+      4780,
+      2470,
+      2620
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.04921274854,
+     "min": -0.04921274905,
+     "max": -0.04920549582,
+     "all": [
+      -0.04921274854,
+      -0.04921274905,
+      -0.04920549582,
+      -0.04921274818,
+      -0.04921274899
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 6.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      6,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 6.542443719e-05,
+     "min": 4.016064685e-08,
+     "max": 6.673205974e-05,
+     "all": [
+      6.542443719e-05,
+      6.539139797e-05,
+      4.016064685e-08,
+      6.673205974e-05,
+      6.505641625e-05
+     ]
+    },
+    "width_median": {
+     "seed0": 213.0,
+     "min": 213.0,
+     "max": 258.0,
+     "all": [
+      213.0,
+      213.0,
+      258.0,
+      213.0,
+      213.0
+     ]
+    },
+    "width_min": {
+     "seed0": 213.0,
+     "min": 213.0,
+     "max": 258.0,
+     "all": [
+      213.0,
+      213.0,
+      258.0,
+      213.0,
+      213.0
+     ]
+    },
+    "width_max": {
+     "seed0": 219.0,
+     "min": 219.0,
+     "max": 258.0,
+     "all": [
+      219.0,
+      219.0,
+      258.0,
+      219.0,
+      219.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 1,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.0,
+     "min": 0.0,
+     "max": 0.7165668663,
+     "all": [
+      0.0,
+      0.7165668663,
+      0.3953488372,
+      0.5708582834,
+      0.2854291417
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 1.0,
+     "all": [
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "cap",
+     "cap",
+     "converged",
+     "cap",
+     "cap"
+    ],
+    "steps": [
+     20000,
+     20000,
+     16707,
+     20000,
+     20000
+    ],
+    "J_tol": 7.2644541e-06,
+    "online": {
+     "J": {
+      "all": [
+       -0.04921250943,
+       -0.04921246378,
+       -0.0492047937
+      ],
+      "min": -0.04921250943,
+      "max": -0.0492047937
+     },
+     "gram_err": {
+      "all": [
+       0.03387914987,
+       0.03387963106,
+       0.06703882831
+      ],
+      "min": 0.03387914987,
+      "max": 0.06703882831
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       6
+      ],
+      "min": 6.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.001599229396,
+       0.00143839751,
+       0.001593426709
+      ],
+      "min": 0.00143839751,
+      "max": 0.001599229396
+     },
+     "width_median": {
+      "all": [
+       216.0,
+       213.0,
+       259.5
+      ],
+      "min": 213.0,
+      "max": 259.5
+     }
+    }
+   },
+   "live_budget_steps": 3150,
+   "fixture": "fixtures/ring.geometric.l1.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.geometric.nonneg_l1.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "nonneg_l1",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "nonneg_l1",
+    "lam": 0.005,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.2,
+    "eta_M": 0.2,
+    "eta_theta": 0.2
+   },
+   "init": {
+    "kind": "warm",
+    "source": "ring.geometric.nonneg.decay"
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.04497196741,
+     "min": -0.04497196746,
+     "max": -0.04497196741,
+     "all": [
+      -0.04497196741,
+      -0.04497196746,
+      -0.04497196745,
+      -0.04497196744,
+      -0.04497196743
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.05365429519,
+     "min": 0.05365351883,
+     "max": 0.05365429519,
+     "all": [
+      0.05365429519,
+      0.05365351883,
+      0.05365364364,
+      0.05365390313,
+      0.05365400911
+     ]
+    },
+    "learn_res": {
+     "seed0": 1.505427355e-07,
+     "min": 9.999969215e-09,
+     "max": 1.505427355e-07,
+     "all": [
+      1.505427355e-07,
+      9.999969215e-09,
+      6.155038196e-08,
+      1.080346164e-07,
+      1.223253765e-07
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 30,
+     "min": 30.0,
+     "max": 30.0,
+     "all": [
+      30,
+      30,
+      30,
+      30,
+      30
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 380,
+     "min": 380.0,
+     "max": 390.0,
+     "all": [
+      380,
+      390,
+      380,
+      380,
+      380
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.04497196727,
+     "min": -0.04497196731,
+     "max": -0.04497196727,
+     "all": [
+      -0.04497196727,
+      -0.04497196731,
+      -0.04497196731,
+      -0.04497196729,
+      -0.04497196728
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.0001046892218,
+     "min": 9.870307119e-05,
+     "max": 0.0001046892218,
+     "all": [
+      0.0001046892218,
+      9.870307119e-05,
+      9.972146181e-05,
+      0.0001019433445,
+      0.0001027889912
+     ]
+    },
+    "width_median": {
+     "seed0": 156.0,
+     "min": 156.0,
+     "max": 156.0,
+     "all": [
+      156.0,
+      156.0,
+      156.0,
+      156.0,
+      156.0
+     ]
+    },
+    "width_min": {
+     "seed0": 156.0,
+     "min": 156.0,
+     "max": 156.0,
+     "all": [
+      156.0,
+      156.0,
+      156.0,
+      156.0,
+      156.0
+     ]
+    },
+    "width_max": {
+     "seed0": 159.0,
+     "min": 159.0,
+     "max": 159.0,
+     "all": [
+      159.0,
+      159.0,
+      159.0,
+      159.0,
+      159.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 1,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "cap",
+     "converged",
+     "cap",
+     "cap",
+     "cap"
+    ],
+    "steps": [
+     20000,
+     11564,
+     20000,
+     20000,
+     20000
+    ],
+    "J_tol": 4.497196744e-09,
+    "online": {
+     "J": {
+      "all": [
+       -0.04497111653,
+       -0.04497104941,
+       -0.04497109264
+      ],
+      "min": -0.04497111653,
+      "max": -0.04497104941
+     },
+     "gram_err": {
+      "all": [
+       0.0537158695,
+       0.05370279555,
+       0.05377787282
+      ],
+      "min": 0.05370279555,
+      "max": 0.05377787282
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       7
+      ],
+      "min": 7.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.002386715282,
+       0.002232844329,
+       0.00100914557
+      ],
+      "min": 0.00100914557,
+      "max": 0.002386715282
+     },
+     "width_median": {
+      "all": [
+       156.0,
+       156.0,
+       156.0
+      ],
+      "min": 156.0,
+      "max": 156.0
+     }
+    }
+   },
+   "live_budget_steps": 45,
+   "fixture": "fixtures/ring.geometric.nonneg_l1.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.shifted.signed.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "signed",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.2,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.05,
+    "eta_theta": 0.05
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.03224220384,
+     "min": -0.03224220384,
+     "max": -0.03224220384,
+     "all": [
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.01862072824,
+     "min": 0.01862072824,
+     "max": 0.01862072824,
+     "all": [
+      0.01862072824,
+      0.01862072824,
+      0.01862072824,
+      0.01862072824,
+      0.01862072824
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.574832031e-09,
+     "min": 9.574832031e-09,
+     "max": 9.944368275e-09,
+     "all": [
+      9.574832031e-09,
+      9.741492543e-09,
+      9.851188406e-09,
+      9.944368275e-09,
+      9.937581891e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 240,
+     "min": 240.0,
+     "max": 240.0,
+     "all": [
+      240,
+      240,
+      240,
+      240,
+      240
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 330,
+     "min": 330.0,
+     "max": 330.0,
+     "all": [
+      330,
+      330,
+      330,
+      330,
+      330
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.03224220384,
+     "min": -0.03224220384,
+     "max": -0.03224220384,
+     "all": [
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.763232556,
+     "min": 0.5788007509,
+     "max": 1.139598394,
+     "all": [
+      0.763232556,
+      0.9277372522,
+      1.139598394,
+      1.026437898,
+      0.5788007509
+     ]
+    },
+    "width_median": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_min": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "width_max": {
+     "seed0": 360.0,
+     "min": 360.0,
+     "max": 360.0,
+     "all": [
+      360.0,
+      360.0,
+      360.0,
+      360.0,
+      360.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 4,
+     "min": 4.0,
+     "max": 4.0,
+     "all": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.4119047619,
+     "min": 0.4119047619,
+     "max": 0.530952381,
+     "all": [
+      0.4119047619,
+      0.530952381,
+      0.4166666667,
+      0.4821428571,
+      0.5011904762
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      0.2227669643,
+      0.2227669643,
+      0.09874686653,
+      0.09646393337,
+      0.09646393337,
+      0.02604851345,
+      0.02604851345
+     ],
+     "all": [
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      0.2227669638,
+      0.2227669637,
+      0.09874686636,
+      0.09646393304,
+      0.09646393279,
+      0.02604851296,
+      0.02604851209
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     425,
+     420,
+     427,
+     419,
+     426
+    ],
+    "J_tol": 3.224220384e-09
+   },
+   "live_budget_steps": 360,
+   "fixture": "fixtures/ring.shifted.signed.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.shifted.nonneg.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "nonneg",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "nonneg",
+    "lam": 0.0,
+    "alpha": 0.2,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.3,
+    "eta_M": 0.3,
+    "eta_theta": 0.3
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.02786819029,
+     "min": -0.02786819029,
+     "max": -0.02786818994,
+     "all": [
+      -0.02786819029,
+      -0.02786819029,
+      -0.02786819029,
+      -0.02786819029,
+      -0.02786818994
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.3687286477,
+     "min": 0.3687286477,
+     "max": 0.3687286623,
+     "all": [
+      0.3687286477,
+      0.3687286477,
+      0.3687286477,
+      0.3687286477,
+      0.3687286623
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.997433927e-09,
+     "min": 9.997433927e-09,
+     "max": 1.129057668e-06,
+     "all": [
+      9.997433927e-09,
+      9.999494399e-09,
+      9.998149505e-09,
+      9.998128416e-09,
+      1.129057668e-06
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 190,
+     "min": 180.0,
+     "max": 200.0,
+     "all": [
+      190,
+      190,
+      200,
+      190,
+      180
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 320,
+     "min": 310.0,
+     "max": 450.0,
+     "all": [
+      320,
+      320,
+      340,
+      450,
+      310
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.02786818775,
+     "min": -0.02786818775,
+     "max": -0.02786818521,
+     "all": [
+      -0.02786818775,
+      -0.02786818706,
+      -0.02786818521,
+      -0.02786818545,
+      -0.02786818708
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.0002935213139,
+     "min": 0.0002935175081,
+     "max": 0.0002950410044,
+     "all": [
+      0.0002935213139,
+      0.0002935217096,
+      0.0002935197449,
+      0.0002935175081,
+      0.0002950410044
+     ]
+    },
+    "width_median": {
+     "seed0": 120.0,
+     "min": 120.0,
+     "max": 120.0,
+     "all": [
+      120.0,
+      120.0,
+      120.0,
+      120.0,
+      120.0
+     ]
+    },
+    "width_min": {
+     "seed0": 117.0,
+     "min": 117.0,
+     "max": 120.0,
+     "all": [
+      117.0,
+      117.0,
+      117.0,
+      117.0,
+      120.0
+     ]
+    },
+    "width_max": {
+     "seed0": 120.0,
+     "min": 120.0,
+     "max": 120.0,
+     "all": [
+      120.0,
+      120.0,
+      120.0,
+      120.0,
+      120.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 1,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "cap"
+    ],
+    "steps": [
+     4003,
+     7290,
+     17219,
+     9752,
+     20000
+    ],
+    "J_tol": 2.786819022e-09,
+    "online": {
+     "J": {
+      "all": [
+       -0.02786655427,
+       -0.0278674127,
+       -0.02786690622
+      ],
+      "min": -0.0278674127,
+      "max": -0.02786655427
+     },
+     "gram_err": {
+      "all": [
+       0.3687974236,
+       0.3687613381,
+       0.3687826292
+      ],
+      "min": 0.3687613381,
+      "max": 0.3687974236
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       7
+      ],
+      "min": 7.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.003850163208,
+       0.002317988288,
+       0.003171830963
+      ],
+      "min": 0.002317988288,
+      "max": 0.003850163208
+     },
+     "width_median": {
+      "all": [
+       120.0,
+       120.0,
+       120.0
+      ],
+      "min": 120.0,
+      "max": 120.0
+     }
+    }
+   },
+   "live_budget_steps": 300,
+   "fixture": "fixtures/ring.shifted.nonneg.decay.json",
+   "replay": null
+  },
+  {
+   "id": "ring.shifted.nonneg_l1.decay",
+   "dataset": "ring",
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "nonneg_l1",
+    "penalty": "decay"
+   },
+   "k": 7,
+   "spec": {
+    "psi": "nonneg_l1",
+    "lam": 0.01,
+    "alpha": 0.2,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.2,
+    "eta_M": 0.2,
+    "eta_theta": 0.2
+   },
+   "init": {
+    "kind": "warm",
+    "source": "ring.shifted.nonneg.decay"
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.01,
+    "epochs": 300
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.01659224766,
+     "min": -0.01659224766,
+     "max": -0.01659224766,
+     "all": [
+      -0.01659224766,
+      -0.01659224766,
+      -0.01659224766,
+      -0.01659224766,
+      -0.01659224766
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.3860260372,
+     "min": 0.3860260367,
+     "max": 0.3860260373,
+     "all": [
+      0.3860260372,
+      0.3860260373,
+      0.3860260371,
+      0.3860260367,
+      0.386026037
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.93572102e-09,
+     "min": 9.93572102e-09,
+     "max": 9.999811998e-09,
+     "all": [
+      9.93572102e-09,
+      9.99487932e-09,
+      9.985863424e-09,
+      9.950791977e-09,
+      9.999811998e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 20,
+     "min": 20.0,
+     "max": 20.0,
+     "all": [
+      20,
+      20,
+      20,
+      20,
+      20
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 200,
+     "min": 200.0,
+     "max": 3780.0,
+     "all": [
+      200,
+      200,
+      200,
+      200,
+      3780
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.01659224675,
+     "min": -0.01659224675,
+     "max": -0.01659224626,
+     "all": [
+      -0.01659224675,
+      -0.01659224675,
+      -0.01659224675,
+      -0.01659224675,
+      -0.01659224626
+     ]
+    },
+    "n_live": {
+     "seed0": 7,
+     "min": 7.0,
+     "max": 7.0,
+     "all": [
+      7,
+      7,
+      7,
+      7,
+      7
+     ]
+    },
+    "spacing_cv": {
+     "seed0": 0.0007115208967,
+     "min": 0.0007115197153,
+     "max": 0.0007115609565,
+     "all": [
+      0.0007115208967,
+      0.000711524587,
+      0.0007115197153,
+      0.0007115253202,
+      0.0007115609565
+     ]
+    },
+    "width_median": {
+     "seed0": 111.0,
+     "min": 111.0,
+     "max": 111.0,
+     "all": [
+      111.0,
+      111.0,
+      111.0,
+      111.0,
+      111.0
+     ]
+    },
+    "width_min": {
+     "seed0": 111.0,
+     "min": 111.0,
+     "max": 111.0,
+     "all": [
+      111.0,
+      111.0,
+      111.0,
+      111.0,
+      111.0
+     ]
+    },
+    "width_max": {
+     "seed0": 114.0,
+     "min": 114.0,
+     "max": 114.0,
+     "all": [
+      114.0,
+      114.0,
+      114.0,
+      114.0,
+      114.0
+     ]
+    },
+    "major_lobes_max": {
+     "seed0": 1,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "frac_negative": {
+     "seed0": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "coverage": {
+     "seed0": 1.0,
+     "min": 1.0,
+     "max": 1.0,
+     "all": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     430,
+     435,
+     427,
+     431,
+     18829
+    ],
+    "J_tol": 1.659224766e-09,
+    "online": {
+     "J": {
+      "all": [
+       -0.01658474225,
+       -0.01658781202,
+       -0.01658631723
+      ],
+      "min": -0.01658781202,
+      "max": -0.01658474225
+     },
+     "gram_err": {
+      "all": [
+       0.3859004018,
+       0.3858832887,
+       0.386054569
+      ],
+      "min": 0.3858832887,
+      "max": 0.386054569
+     },
+     "n_live": {
+      "all": [
+       7,
+       7,
+       7
+      ],
+      "min": 7.0,
+      "max": 7.0
+     },
+     "spacing_cv": {
+      "all": [
+       0.005846955667,
+       0.003038438517,
+       0.005293762189
+      ],
+      "min": 0.003038438517,
+      "max": 0.005846955667
+     },
+     "width_median": {
+      "all": [
+       111.0,
+       111.0,
+       111.0
+      ],
+      "min": 111.0,
+      "max": 111.0
+     }
+    }
+   },
+   "live_budget_steps": 30,
+   "fixture": "fixtures/ring.shifted.nonneg_l1.decay.json",
+   "replay": null
+  },
+  {
+   "id": "rotation.predictive.nonneg.decay",
+   "dataset": "rotation_pred",
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "nonneg",
+    "penalty": "decay"
+   },
+   "k": 6,
+   "spec": {
+    "psi": "nonneg",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.3,
+    "eta_M": 0.3,
+    "eta_theta": 0.3
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.005,
+    "epochs": 200
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.05035450592,
+     "min": -0.05035450592,
+     "max": -0.05035179563,
+     "all": [
+      -0.05035450592,
+      -0.05035179563,
+      -0.05035450592,
+      -0.05035179563,
+      -0.05035450592
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.7179318203,
+     "min": 0.7179318203,
+     "max": 0.7179499846,
+     "all": [
+      0.7179318203,
+      0.7179499846,
+      0.7179318203,
+      0.7179499846,
+      0.7179318203
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.973437875e-09,
+     "min": 9.95747712e-09,
+     "max": 9.993902312e-09,
+     "all": [
+      9.973437875e-09,
+      9.979051021e-09,
+      9.970889099e-09,
+      9.95747712e-09,
+      9.993902312e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 610,
+     "min": 450.0,
+     "max": 1830.0,
+     "all": [
+      610,
+      1830,
+      890,
+      1210,
+      450
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 1800,
+     "min": 1630.0,
+     "max": 2680.0,
+     "all": [
+      1800,
+      2680,
+      2070,
+      2060,
+      1630
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.05035442963,
+     "min": -0.0503544344,
+     "max": -0.05035174412,
+     "all": [
+      -0.05035442963,
+      -0.05035174499,
+      -0.05035443025,
+      -0.05035174412,
+      -0.0503544344
+     ]
+    },
+    "phase_lock_mean": {
+     "seed0": 0.8763490583,
+     "min": 0.8763490583,
+     "max": 0.8766154859,
+     "all": [
+      0.8763490583,
+      0.8766154859,
+      0.8763490583,
+      0.8766154858,
+      0.8763490583
+     ]
+    },
+    "decode_err_deg": {
+     "seed0": 2.893742021,
+     "min": 2.893742021,
+     "max": 2.905441373,
+     "all": [
+      2.893742021,
+      2.905441373,
+      2.893742021,
+      2.905441373,
+      2.893742023
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     2930,
+     3595,
+     3209,
+     2977,
+     2761
+    ],
+    "J_tol": 2.7102985e-06,
+    "online": {
+     "J": {
+      "all": [
+       -0.05034069868,
+       -0.05034275718,
+       -0.05034930581
+      ],
+      "min": -0.05034930581,
+      "max": -0.05034069868
+     },
+     "gram_err": {
+      "all": [
+       0.7180243513,
+       0.7180105568,
+       0.7179666709
+      ],
+      "min": 0.7179666709,
+      "max": 0.7180243513
+     },
+     "phase_lock_mean": {
+      "all": [
+       0.875994075,
+       0.8754125322,
+       0.8759879972
+      ],
+      "min": 0.8754125322,
+      "max": 0.875994075
+     },
+     "decode_err_deg": {
+      "all": [
+       2.92205827,
+       2.970415049,
+       2.885119534
+      ],
+      "min": 2.885119534,
+      "max": 2.970415049
+     }
+    }
+   },
+   "live_budget_steps": 2745,
+   "fixture": "fixtures/rotation.predictive.nonneg.decay.json",
+   "replay": null
+  },
+  {
+   "id": "rotation.predictive.signed.decay",
+   "dataset": "rotation_pred",
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "signed",
+    "penalty": "decay"
+   },
+   "k": 2,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.05,
+    "eta_theta": 0.05
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "Signed factors of G G' span the canonical (CCA) subspace; k = 2 = number of predictive dimensions.",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.1031836792,
+     "min": -0.1031836792,
+     "max": -0.1031836792,
+     "all": [
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.08389194805,
+     "min": 0.08389194805,
+     "max": 0.08389194805,
+     "all": [
+      0.08389194805,
+      0.08389194805,
+      0.08389194805,
+      0.08389194805,
+      0.08389194805
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.796081459e-09,
+     "min": 9.581206075e-09,
+     "max": 9.796081459e-09,
+     "all": [
+      9.796081459e-09,
+      9.581206075e-09,
+      9.585118506e-09,
+      9.685933579e-09,
+      9.787765466e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 220,
+     "min": 220.0,
+     "max": 230.0,
+     "all": [
+      220,
+      230,
+      220,
+      220,
+      230
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 310,
+     "min": 310.0,
+     "max": 320.0,
+     "all": [
+      310,
+      320,
+      310,
+      310,
+      320
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.1031836792,
+     "min": -0.1031836792,
+     "max": -0.1031836792,
+     "all": [
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792,
+      -0.1031836792
+     ]
+    },
+    "phase_r2_mean": {
+     "seed0": 0.9634848716,
+     "min": 0.9634654159,
+     "max": 0.9634864233,
+     "all": [
+      0.9634848716,
+      0.963465429,
+      0.9634665586,
+      0.9634654159,
+      0.9634864233
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      0.4572611957,
+      0.4512725516
+     ],
+     "all": [
+      [
+       0.4572611957,
+       0.4512725516
+      ],
+      [
+       0.4572611957,
+       0.4512725516
+      ],
+      [
+       0.4572611957,
+       0.4512725516
+      ],
+      [
+       0.4572611957,
+       0.4512725516
+      ],
+      [
+       0.4572611957,
+       0.4512725516
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      0.4572611923,
+      0.451272547
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     394,
+     402,
+     393,
+     396,
+     406
+    ],
+    "J_tol": 1.031836792e-08
+   },
+   "theory": {
+    "input_eigs": [
+     0.4572611957,
+     0.4512725516,
+     0.0412811435,
+     0.03223015754
+    ],
+    "output_variance": [
+     0.4572611957,
+     0.4512725516
+    ],
+    "M_eigs": [
+     0.4572611957,
+     0.4512725516
+    ],
+    "rho": 1.0,
+    "rho_star": 8.689324377e-05,
+    "gap_ok": true
+   },
+   "live_budget_steps": 345,
+   "fixture": "fixtures/rotation.predictive.signed.decay.json",
+   "replay": null
+  },
+  {
+   "id": "rotation.shuffled.nonneg.decay",
+   "dataset": "rotation_shuf",
+   "dials": {
+    "matrix": "predictive_shuffled",
+    "constraint": "nonneg",
+    "penalty": "decay"
+   },
+   "k": 6,
+   "spec": {
+    "psi": "nonneg",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.3,
+    "eta_M": 0.3,
+    "eta_theta": 0.3
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.0281655289,
+     "min": -0.0281655289,
+     "max": -0.0281095866,
+     "all": [
+      -0.0281655289,
+      -0.0281095866,
+      -0.0281655289,
+      -0.0281655289,
+      -0.0281655289
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.7491982348,
+     "min": 0.7491982348,
+     "max": 0.7497795301,
+     "all": [
+      0.7491982348,
+      0.7497795301,
+      0.7491982348,
+      0.7491982348,
+      0.7491982348
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.983603723e-09,
+     "min": 9.904854898e-09,
+     "max": 9.983603723e-09,
+     "all": [
+      9.983603723e-09,
+      9.969373391e-09,
+      9.91139578e-09,
+      9.974141914e-09,
+      9.904854898e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 500,
+     "min": 450.0,
+     "max": 1190.0,
+     "all": [
+      500,
+      540,
+      1100,
+      1190,
+      450
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 890,
+     "min": 840.0,
+     "max": 1580.0,
+     "all": [
+      890,
+      1440,
+      1490,
+      1580,
+      840
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.02816551707,
+     "min": -0.02816551866,
+     "max": -0.02810955886,
+     "all": [
+      -0.02816551707,
+      -0.02810955886,
+      -0.02816551825,
+      -0.02816551866,
+      -0.02816551753
+     ]
+    },
+    "phase_lock_mean": {
+     "seed0": 0.5690493441,
+     "min": 0.5690492934,
+     "max": 0.5743894285,
+     "all": [
+      0.5690493441,
+      0.5743894285,
+      0.5690492934,
+      0.569049344,
+      0.5690493439
+     ]
+    },
+    "decode_err_deg": {
+     "seed0": 47.84066856,
+     "min": 47.84066856,
+     "max": 49.90615073,
+     "all": [
+      47.84066856,
+      49.90615073,
+      47.84067362,
+      47.84066856,
+      47.84066858
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     1280,
+     2820,
+     1878,
+     1964,
+     1229
+    ],
+    "J_tol": 5.59423017e-05
+   },
+   "live_budget_steps": 1785,
+   "fixture": "fixtures/rotation.shuffled.nonneg.decay.json",
+   "replay": null
+  },
+  {
+   "id": "rotation.increments.nonneg.decay",
+   "dataset": "rotation_geom",
+   "dials": {
+    "matrix": "increments_geometric",
+    "constraint": "nonneg",
+    "penalty": "decay"
+   },
+   "k": 6,
+   "spec": {
+    "psi": "nonneg",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.3,
+    "eta_M": 0.3,
+    "eta_theta": 0.3
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.1,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -0.01152044364,
+     "min": -0.01158466985,
+     "max": -0.01152044364,
+     "all": [
+      -0.01152044364,
+      -0.01158466985,
+      -0.01152044364,
+      -0.01158228822,
+      -0.01158466985
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.8479405178,
+     "min": 0.8470162751,
+     "max": 0.8479405178,
+     "all": [
+      0.8479405178,
+      0.8470162751,
+      0.8479405178,
+      0.8470505658,
+      0.8470162751
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.981397548e-09,
+     "min": 9.97123903e-09,
+     "max": 9.981397548e-09,
+     "all": [
+      9.981397548e-09,
+      9.976826464e-09,
+      9.97123903e-09,
+      9.978053949e-09,
+      9.971834131e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 790,
+     "min": 620.0,
+     "max": 870.0,
+     "all": [
+      790,
+      620,
+      870,
+      830,
+      740
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 1310,
+     "min": 1020.0,
+     "max": 1490.0,
+     "all": [
+      1310,
+      1020,
+      1390,
+      1490,
+      1140
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -0.01152043681,
+     "min": -0.0115846652,
+     "max": -0.01152043681,
+     "all": [
+      -0.01152043681,
+      -0.0115846652,
+      -0.01152043682,
+      -0.01158228037,
+      -0.01158466423
+     ]
+    },
+    "phase_lock_mean": {
+     "seed0": 0.04134335253,
+     "min": 0.04134335253,
+     "max": 0.05592010348,
+     "all": [
+      0.04134335253,
+      0.04908590362,
+      0.04134335257,
+      0.05592010348,
+      0.04908590842
+     ]
+    },
+    "decode_err_deg": {
+     "seed0": 85.69372725,
+     "min": 84.30664272,
+     "max": 85.69372725,
+     "all": [
+      85.69372725,
+      84.30664272,
+      85.69372724,
+      85.03967786,
+      84.30665509
+     ]
+    },
+    "dormant": {
+     "seed0": 0,
+     "min": 0.0,
+     "max": 0.0,
+     "all": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     1835,
+     1419,
+     1915,
+     2155,
+     1543
+    ],
+    "J_tol": 6.42262175e-05
+   },
+   "live_budget_steps": 1305,
+   "fixture": "fixtures/rotation.increments.nonneg.decay.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p1_0",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "whiten"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.002,
+    "epochs": 100
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -3.55,
+     "min": -3.55,
+     "max": -3.549999997,
+     "all": [
+      -3.55,
+      -3.549999998,
+      -3.549999997,
+      -3.55,
+      -3.55
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.5862891099,
+     "min": 0.5862891098,
+     "max": 0.5862891103,
+     "all": [
+      0.5862891099,
+      0.5862891102,
+      0.5862891103,
+      0.5862891098,
+      0.5862891099
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.915748099e-09,
+     "min": 9.877905011e-09,
+     "max": 9.975157499e-09,
+     "all": [
+      9.915748099e-09,
+      9.961379038e-09,
+      9.896870106e-09,
+      9.877905011e-09,
+      9.975157499e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 340,
+     "min": 250.0,
+     "max": 340.0,
+     "all": [
+      340,
+      270,
+      260,
+      300,
+      250
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 520,
+     "min": 410.0,
+     "max": 520.0,
+     "all": [
+      520,
+      430,
+      430,
+      480,
+      410
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -3.549989108,
+     "min": -3.550113714,
+     "max": -3.549897844,
+     "all": [
+      -3.549989108,
+      -3.550113714,
+      -3.550010473,
+      -3.55006667,
+      -3.549897844
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      1.000000002,
+      1.0,
+      1.0,
+      0.9999999981
+     ],
+     "all": [
+      [
+       1.000000002,
+       1.0,
+       1.0,
+       0.9999999981
+      ],
+      [
+       1.000000006,
+       1.0,
+       1.0,
+       0.9999999923
+      ],
+      [
+       1.000000004,
+       1.0,
+       1.0,
+       0.9999999945
+      ],
+      [
+       1.000000002,
+       1.0,
+       1.0,
+       0.9999999986
+      ],
+      [
+       1.000000001,
+       1.0,
+       1.0,
+       0.9999999987
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     701,
+     610,
+     608,
+     662,
+     579
+    ],
+    "J_tol": 3.549999999e-07,
+    "online": {
+     "J": {
+      "all": [
+       -3.558300291,
+       -3.51634453,
+       -3.489135369
+      ],
+      "min": -3.558300291,
+      "max": -3.489135369
+     },
+     "gram_err": {
+      "all": [
+       0.5818668956,
+       0.5871440259,
+       0.5952238573
+      ],
+      "min": 0.5818668956,
+      "max": 0.5952238573
+     },
+     "spectrum": {
+      "all": [
+       [
+        1.0408773,
+        1.010735406,
+        0.9834470568,
+        0.9384729233
+       ],
+       [
+        1.015480053,
+        0.9906703351,
+        0.9730977033,
+        0.9599081013
+       ],
+       [
+        1.023102233,
+        1.00086151,
+        0.977479917,
+        0.9574378606
+       ]
+      ]
+     }
+    }
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 1.273684211,
+    "gap_ok": true
+   },
+   "live_budget_steps": 510,
+   "fixture": "fixtures/gauss.signed.p1_0.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p1_25",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=1.25"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.25,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -3.388542608,
+     "min": -3.388542608,
+     "max": -3.388542608,
+     "all": [
+      -3.388542608,
+      -3.388542608,
+      -3.388542608,
+      -3.388542608,
+      -3.388542608
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.4931999518,
+     "min": 0.4931999518,
+     "max": 0.4931999518,
+     "all": [
+      0.4931999518,
+      0.4931999518,
+      0.4931999518,
+      0.4931999518,
+      0.4931999518
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.777352265e-09,
+     "min": 9.777352265e-09,
+     "max": 9.98966116e-09,
+     "all": [
+      9.777352265e-09,
+      9.905844568e-09,
+      9.98966116e-09,
+      9.935772417e-09,
+      9.927252541e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 330,
+     "min": 220.0,
+     "max": 330.0,
+     "all": [
+      330,
+      250,
+      240,
+      300,
+      220
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 520,
+     "min": 400.0,
+     "max": 520.0,
+     "all": [
+      520,
+      430,
+      430,
+      480,
+      400
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -3.388542567,
+     "min": -3.38854258,
+     "max": -3.388542567,
+     "all": [
+      -3.388542567,
+      -3.388542579,
+      -3.388542568,
+      -3.388542577,
+      -3.38854258
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      1.316074013,
+      1.189207115,
+      1.067789972,
+      0.945741609
+     ],
+     "all": [
+      [
+       1.316074013,
+       1.189207115,
+       1.067789972,
+       0.945741609
+      ],
+      [
+       1.316074013,
+       1.189207115,
+       1.067789972,
+       0.945741609
+      ],
+      [
+       1.316074013,
+       1.189207115,
+       1.067789972,
+       0.945741609
+      ],
+      [
+       1.316074013,
+       1.189207115,
+       1.067789972,
+       0.945741609
+      ],
+      [
+       1.316074013,
+       1.189207115,
+       1.067789972,
+       0.945741609
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     694,
+     606,
+     602,
+     658,
+     573
+    ],
+    "J_tol": 3.388542608e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     1.316074013,
+     1.189207115,
+     1.067789972,
+     0.945741609
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 1.028733258,
+    "gap_ok": true
+   },
+   "live_budget_steps": 495,
+   "fixture": "fixtures/gauss.signed.p1_25.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p1_5",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=1.5"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.5,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -3.407449784,
+     "min": -3.407449784,
+     "max": -3.407449784,
+     "all": [
+      -3.407449784,
+      -3.407449784,
+      -3.407449784,
+      -3.407449784,
+      -3.407449784
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.3760397665,
+     "min": 0.3760397665,
+     "max": 0.3760397665,
+     "all": [
+      0.3760397665,
+      0.3760397665,
+      0.3760397665,
+      0.3760397665,
+      0.3760397665
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.802533273e-09,
+     "min": 9.802533273e-09,
+     "max": 9.995178595e-09,
+     "all": [
+      9.802533273e-09,
+      9.977900031e-09,
+      9.972749643e-09,
+      9.938597717e-09,
+      9.995178595e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 330,
+     "min": 220.0,
+     "max": 330.0,
+     "all": [
+      330,
+      250,
+      240,
+      290,
+      220
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 510,
+     "min": 390.0,
+     "max": 510.0,
+     "all": [
+      510,
+      430,
+      420,
+      480,
+      390
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -3.407449749,
+     "min": -3.407449759,
+     "max": -3.407449733,
+     "all": [
+      -3.407449749,
+      -3.407449754,
+      -3.407449747,
+      -3.407449733,
+      -3.407449759
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      1.732050808,
+      1.414213562,
+      1.140175425,
+      0.894427191
+     ],
+     "all": [
+      [
+       1.732050808,
+       1.414213562,
+       1.140175425,
+       0.894427191
+      ],
+      [
+       1.732050808,
+       1.414213562,
+       1.140175425,
+       0.894427191
+      ],
+      [
+       1.732050808,
+       1.414213562,
+       1.140175425,
+       0.894427191
+      ],
+      [
+       1.732050808,
+       1.414213562,
+       1.140175425,
+       0.894427191
+      ],
+      [
+       1.732050808,
+       1.414213562,
+       1.140175425,
+       0.894427191
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     687,
+     603,
+     597,
+     654,
+     567
+    ],
+    "J_tol": 3.407449784e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     1.732050808,
+     1.414213562,
+     1.140175425,
+     0.894427191
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.8187162354,
+    "gap_ok": true
+   },
+   "live_budget_steps": 495,
+   "fixture": "fixtures/gauss.signed.p1_5.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p1_75",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=1.75"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.75,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -3.560437912,
+     "min": -3.560437912,
+     "max": -3.560437912,
+     "all": [
+      -3.560437912,
+      -3.560437912,
+      -3.560437912,
+      -3.560437912,
+      -3.560437912
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.2327233112,
+     "min": 0.2327233112,
+     "max": 0.2327233112,
+     "all": [
+      0.2327233112,
+      0.2327233112,
+      0.2327233112,
+      0.2327233112,
+      0.2327233112
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.931675503e-09,
+     "min": 9.799349526e-09,
+     "max": 9.972599278e-09,
+     "all": [
+      9.931675503e-09,
+      9.972599278e-09,
+      9.890198967e-09,
+      9.870486951e-09,
+      9.799349526e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 320,
+     "min": 220.0,
+     "max": 320.0,
+     "all": [
+      320,
+      240,
+      240,
+      290,
+      220
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 500,
+     "min": 380.0,
+     "max": 500.0,
+     "all": [
+      500,
+      420,
+      410,
+      470,
+      380
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -3.560437861,
+     "min": -3.560437888,
+     "max": -3.560437859,
+     "all": [
+      -3.560437861,
+      -3.560437859,
+      -3.560437877,
+      -3.560437862,
+      -3.560437888
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      2.279507057,
+      1.681792831,
+      1.217467886,
+      0.8458970108
+     ],
+     "all": [
+      [
+       2.279507057,
+       1.681792831,
+       1.217467886,
+       0.8458970108
+      ],
+      [
+       2.279507057,
+       1.681792831,
+       1.217467886,
+       0.8458970108
+      ],
+      [
+       2.279507057,
+       1.681792831,
+       1.217467886,
+       0.8458970108
+      ],
+      [
+       2.279507057,
+       1.681792831,
+       1.217467886,
+       0.8458970108
+      ],
+      [
+       2.279507057,
+       1.681792831,
+       1.217467886,
+       0.8458970107
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     680,
+     600,
+     592,
+     650,
+     562
+    ],
+    "J_tol": 3.560437912e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     2.279507057,
+     1.681792831,
+     1.217467886,
+     0.8458970108
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.6440247798,
+    "gap_ok": true
+   },
+   "live_budget_steps": 480,
+   "fixture": "fixtures/gauss.signed.p1_75.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p2_0",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "decay"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.002,
+    "epochs": 100
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -3.8325,
+     "min": -3.8325,
+     "max": -3.8325,
+     "all": [
+      -3.8325,
+      -3.8325,
+      -3.8325,
+      -3.8325,
+      -3.8325
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.1169281367,
+     "min": 0.1169281367,
+     "max": 0.1169281367,
+     "all": [
+      0.1169281367,
+      0.1169281367,
+      0.1169281367,
+      0.1169281367,
+      0.1169281367
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.8778706e-09,
+     "min": 9.756547242e-09,
+     "max": 9.995239339e-09,
+     "all": [
+      9.8778706e-09,
+      9.895522318e-09,
+      9.756547242e-09,
+      9.995239339e-09,
+      9.845161289e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 310,
+     "min": 230.0,
+     "max": 310.0,
+     "all": [
+      310,
+      250,
+      240,
+      290,
+      230
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 500,
+     "min": 380.0,
+     "max": 500.0,
+     "all": [
+      500,
+      420,
+      410,
+      470,
+      380
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -3.832499924,
+     "min": -3.832499976,
+     "max": -3.832499924,
+     "all": [
+      -3.832499924,
+      -3.832499964,
+      -3.83249996,
+      -3.832499951,
+      -3.832499976
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ],
+     "all": [
+      [
+       3.0,
+       2.0,
+       1.3,
+       0.8
+      ],
+      [
+       3.0,
+       2.0,
+       1.3,
+       0.8
+      ],
+      [
+       3.0,
+       2.0,
+       1.3,
+       0.8
+      ],
+      [
+       3.0,
+       2.0,
+       1.3,
+       0.8
+      ],
+      [
+       2.999999999,
+       2.0,
+       1.3,
+       0.7999999998
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.8
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     674,
+     597,
+     587,
+     645,
+     556
+    ],
+    "J_tol": 3.8325e-07,
+    "online": {
+     "J": {
+      "all": [
+       -3.817222481,
+       -3.828230308,
+       -3.81644644
+      ],
+      "min": -3.828230308,
+      "max": -3.81644644
+     },
+     "gram_err": {
+      "all": [
+       0.1326800439,
+       0.1215361355,
+       0.1334305628
+      ],
+      "min": 0.1215361355,
+      "max": 0.1334305628
+     },
+     "spectrum": {
+      "all": [
+       [
+        3.03806797,
+        1.933902974,
+        1.284043582,
+        0.7619842445
+       ],
+       [
+        3.038808701,
+        2.093700817,
+        1.281329854,
+        0.7797147725
+       ],
+       [
+        3.213116,
+        2.007546306,
+        1.282014733,
+        0.8138041879
+       ]
+      ]
+     }
+    }
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.5020746888,
+    "gap_ok": true
+   },
+   "live_budget_steps": 465,
+   "fixture": "fixtures/gauss.signed.p2_0.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p2_25",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=2.25"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.25,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -4.224740947,
+     "min": -4.224740947,
+     "max": -4.224740947,
+     "all": [
+      -4.224740947,
+      -4.224740947,
+      -4.224740947,
+      -4.224740947,
+      -4.224740947
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.2852294204,
+     "min": 0.285229416,
+     "max": 0.2852294204,
+     "all": [
+      0.2852294204,
+      0.2852294194,
+      0.2852294185,
+      0.2852294203,
+      0.285229416
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.86679375e-09,
+     "min": 9.766091755e-09,
+     "max": 9.86679375e-09,
+     "all": [
+      9.86679375e-09,
+      9.812434489e-09,
+      9.766091755e-09,
+      9.823169646e-09,
+      9.800061929e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 310,
+     "min": 260.0,
+     "max": 310.0,
+     "all": [
+      310,
+      270,
+      270,
+      290,
+      260
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 490,
+     "min": 400.0,
+     "max": 490.0,
+     "all": [
+      490,
+      420,
+      410,
+      460,
+      400
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -4.224740875,
+     "min": -4.224740918,
+     "max": -4.224740875,
+     "all": [
+      -4.224740875,
+      -4.224740917,
+      -4.224740918,
+      -4.224740893,
+      -4.224740914
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      3.948222038,
+      2.37841423,
+      1.388126964,
+      0.756593287
+     ],
+     "all": [
+      [
+       3.948222038,
+       2.37841423,
+       1.388126964,
+       0.756593287
+      ],
+      [
+       3.948222035,
+       2.378414228,
+       1.388126962,
+       0.7565932868
+      ],
+      [
+       3.948222031,
+       2.378414226,
+       1.388126963,
+       0.7565932869
+      ],
+      [
+       3.948222038,
+       2.37841423,
+       1.388126964,
+       0.756593287
+      ],
+      [
+       3.94822202,
+       2.378414224,
+       1.388126962,
+       0.7565932852
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.0,
+      2.0,
+      1.3,
+      0.7999999997
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     668,
+     594,
+     582,
+     641,
+     554
+    ],
+    "J_tol": 4.224740947e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     3.948222039,
+     2.37841423,
+     1.388126964,
+     0.7565932872
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.3887568703,
+    "gap_ok": true
+   },
+   "live_budget_steps": 465,
+   "fixture": "fixtures/gauss.signed.p2_25.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p2_5",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=2.5"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.5,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -4.748928278,
+     "min": -4.748928278,
+     "max": -4.748928278,
+     "all": [
+      -4.748928278,
+      -4.748928278,
+      -4.748928278,
+      -4.748928278,
+      -4.748928278
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.6088837355,
+     "min": 0.6088837185,
+     "max": 0.6088837355,
+     "all": [
+      0.6088837355,
+      0.6088837252,
+      0.6088837214,
+      0.6088837329,
+      0.6088837185
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.958204961e-09,
+     "min": 9.798031632e-09,
+     "max": 9.988645549e-09,
+     "all": [
+      9.958204961e-09,
+      9.988645549e-09,
+      9.798031632e-09,
+      9.916370993e-09,
+      9.960656096e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 310,
+     "min": 290.0,
+     "max": 310.0,
+     "all": [
+      310,
+      290,
+      300,
+      300,
+      290
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 490,
+     "min": 440.0,
+     "max": 490.0,
+     "all": [
+      490,
+      440,
+      450,
+      470,
+      440
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -4.748928186,
+     "min": -4.748928238,
+     "max": -4.748928186,
+     "all": [
+      -4.748928186,
+      -4.74892822,
+      -4.748928238,
+      -4.748928211,
+      -4.748928226
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      5.196152414,
+      2.828427121,
+      1.482228052,
+      0.7155417509
+     ],
+     "all": [
+      [
+       5.196152414,
+       2.828427121,
+       1.482228052,
+       0.7155417509
+      ],
+      [
+       5.196152376,
+       2.828427106,
+       1.482228038,
+       0.7155417505
+      ],
+      [
+       5.196152361,
+       2.828427099,
+       1.482228046,
+       0.7155417516
+      ],
+      [
+       5.196152403,
+       2.828427119,
+       1.482228051,
+       0.7155417514
+      ],
+      [
+       5.196152347,
+       2.828427104,
+       1.482228047,
+       0.715541749
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      2.999999996,
+      1.999999998,
+      1.299999999,
+      0.7999999982
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     662,
+     600,
+     598,
+     637,
+     588
+    ],
+    "J_tol": 4.748928278e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     5.196152423,
+     2.828427125,
+     1.482228053,
+     0.7155417528
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.299488444,
+    "gap_ok": true
+   },
+   "live_budget_steps": 465,
+   "fixture": "fixtures/gauss.signed.p2_5.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p2_75",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=2.75"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 2.75,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -5.425750845,
+     "min": -5.425750845,
+     "max": -5.425750845,
+     "all": [
+      -5.425750845,
+      -5.425750845,
+      -5.425750845,
+      -5.425750845,
+      -5.425750845
+     ]
+    },
+    "gram_err": {
+     "seed0": 1.042794543,
+     "min": 1.042794531,
+     "max": 1.042794543,
+     "all": [
+      1.042794543,
+      1.042794532,
+      1.042794531,
+      1.042794536,
+      1.042794531
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.999550792e-09,
+     "min": 9.876240901e-09,
+     "max": 9.999550792e-09,
+     "all": [
+      9.999550792e-09,
+      9.925637121e-09,
+      9.912886738e-09,
+      9.876240901e-09,
+      9.878943799e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 330,
+     "min": 320.0,
+     "max": 330.0,
+     "all": [
+      330,
+      320,
+      320,
+      320,
+      320
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 500,
+     "min": 480.0,
+     "max": 500.0,
+     "all": [
+      500,
+      480,
+      490,
+      490,
+      480
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -5.42575076,
+     "min": -5.425750775,
+     "max": -5.425750742,
+     "all": [
+      -5.42575076,
+      -5.425750774,
+      -5.425750752,
+      -5.425750742,
+      -5.425750775
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      6.838521098,
+      3.363585633,
+      1.582708245,
+      0.6767176001
+     ],
+     "all": [
+      [
+       6.838521098,
+       3.363585633,
+       1.582708245,
+       0.6767176001
+      ],
+      [
+       6.838521057,
+       3.363585621,
+       1.582708226,
+       0.6767176054
+      ],
+      [
+       6.838521051,
+       3.363585617,
+       1.582708241,
+       0.6767176071
+      ],
+      [
+       6.838521069,
+       3.363585631,
+       1.582708245,
+       0.6767176044
+      ],
+      [
+       6.838521045,
+       3.363585629,
+       1.582708244,
+       0.6767176051
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      2.99999998,
+      1.99999999,
+      1.299999997,
+      0.7999999928
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     665,
+     641,
+     646,
+     653,
+     641
+    ],
+    "J_tol": 5.425750845e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     6.838521171,
+     3.363585661,
+     1.582708251,
+     0.6767176086
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.2298529868,
+    "gap_ok": true
+   },
+   "live_budget_steps": 495,
+   "fixture": "fixtures/gauss.signed.p2_75.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.p3_0",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "p=3.0"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 3.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.1,
+    "eta_theta": 0.1
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 20000,
+    "stop_learn_res": 1e-08
+   },
+   "online": {
+    "eta": 0.002,
+    "epochs": 100
+   },
+   "status": "live",
+   "note": "",
+   "criterion": {
+    "learn_res": 0.0001
+   },
+   "expected": {
+    "J": {
+     "seed0": -6.284833333,
+     "min": -6.284833333,
+     "max": -6.284833333,
+     "all": [
+      -6.284833333,
+      -6.284833333,
+      -6.284833333,
+      -6.284833333,
+      -6.284833333
+     ]
+    },
+    "gram_err": {
+     "seed0": 1.612046449,
+     "min": 1.612046446,
+     "max": 1.612046449,
+     "all": [
+      1.612046449,
+      1.612046448,
+      1.612046446,
+      1.612046446,
+      1.612046446
+     ]
+    },
+    "learn_res": {
+     "seed0": 9.848574432e-09,
+     "min": 9.759965723e-09,
+     "max": 9.975291443e-09,
+     "all": [
+      9.848574432e-09,
+      9.759965723e-09,
+      9.975291443e-09,
+      9.924860595e-09,
+      9.793793247e-09
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": 350,
+     "min": 340.0,
+     "max": 350.0,
+     "all": [
+      350,
+      340,
+      350,
+      350,
+      340
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": 530,
+     "min": 520.0,
+     "max": 530.0,
+     "all": [
+      530,
+      520,
+      520,
+      520,
+      520
+     ]
+    },
+    "J_at_1e-04": {
+     "seed0": -6.284833198,
+     "min": -6.284833221,
+     "max": -6.284833188,
+     "all": [
+      -6.284833198,
+      -6.284833191,
+      -6.284833221,
+      -6.284833218,
+      -6.284833188
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      8.999999826,
+      3.99999994,
+      1.689999988,
+      0.6399999877
+     ],
+     "all": [
+      [
+       8.999999826,
+       3.99999994,
+       1.689999988,
+       0.6399999877
+      ],
+      [
+       8.999999822,
+       3.999999943,
+       1.689999969,
+       0.6399999968
+      ],
+      [
+       8.999999814,
+       3.999999937,
+       1.689999988,
+       0.6399999985
+      ],
+      [
+       8.999999812,
+       3.999999949,
+       1.68999999,
+       0.6399999952
+      ],
+      [
+       8.999999809,
+       3.999999955,
+       1.689999991,
+       0.6399999966
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      2.99999997,
+      1.999999984,
+      1.299999995,
+      0.7999999907
+     ]
+    },
+    "reasons": [
+     "converged",
+     "converged",
+     "converged",
+     "converged",
+     "converged"
+    ],
+    "steps": [
+     701,
+     692,
+     697,
+     698,
+     693
+    ],
+    "J_tol": 6.284833333e-07,
+    "online": {
+     "J": {
+      "all": [
+       -6.254507209,
+       -6.249615901,
+       -6.085386006
+      ],
+      "min": -6.254507209,
+      "max": -6.085386006
+     },
+     "gram_err": {
+      "all": [
+       1.630453684,
+       1.78887942,
+       2.144694686
+      ],
+      "min": 1.630453684,
+      "max": 2.144694686
+     },
+     "spectrum": {
+      "all": [
+       [
+        9.119292217,
+        3.838581174,
+        1.660455655,
+        0.6049486832
+       ],
+       [
+        9.694997412,
+        4.112105887,
+        1.68734709,
+        0.6185657889
+       ],
+       [
+        11.13385371,
+        4.218538813,
+        1.64652077,
+        0.6479791455
+       ]
+      ]
+     }
+    }
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     9.0,
+     4.0,
+     1.69,
+     0.64
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 2.0,
+    "rho_star": 0.1759232335,
+    "gap_ok": true
+   },
+   "live_budget_steps": 525,
+   "fixture": "fixtures/gauss.signed.p3_0.json",
+   "replay": null
+  },
+  {
+   "id": "gauss.signed.whiten_rho1",
+   "dataset": "gauss",
+   "dials": {
+    "matrix": "gauss",
+    "constraint": "signed",
+    "penalty": "whiten"
+   },
+   "k": 4,
+   "spec": {
+    "psi": "signed",
+    "lam": 0.0,
+    "alpha": 0.0,
+    "p": 1.0,
+    "beta": 1.0,
+    "gamma": 1.0
+   },
+   "rates": {
+    "eta_W": 0.05,
+    "eta_M": 0.05,
+    "eta_theta": 0.05
+   },
+   "init": {
+    "kind": "random",
+    "w_scale": 0.3,
+    "m0": 1.0
+   },
+   "batch": {
+    "max_steps": 3000,
+    "stop_learn_res": 1e-08
+   },
+   "online": null,
+   "status": "replay",
+   "note": "Deliberately unstable: rho = 1 < rho* = 1.27 for this spectrum. Shipped as a replay of the failure.",
+   "criterion": {
+    "expect_failure": true
+   },
+   "expected": {
+    "J": {
+     "seed0": -4.65,
+     "min": -4.65,
+     "max": -4.65,
+     "all": [
+      -4.65,
+      -4.65,
+      -4.65,
+      -4.65,
+      -4.65
+     ]
+    },
+    "gram_err": {
+     "seed0": 0.4351087307,
+     "min": 0.4351087307,
+     "max": 0.4351087307,
+     "all": [
+      0.4351087307,
+      0.4351087307,
+      0.4351087307,
+      0.4351087307,
+      0.4351087307
+     ]
+    },
+    "learn_res": {
+     "seed0": 0.7071067812,
+     "min": 0.7071067812,
+     "max": 0.7071067812,
+     "all": [
+      0.7071067812,
+      0.7071067812,
+      0.7071067812,
+      0.7071067812,
+      0.7071067812
+     ]
+    },
+    "steps_to_1e-04": {
+     "seed0": -1,
+     "min": -1.0,
+     "max": -1.0,
+     "all": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ]
+    },
+    "steps_to_1e-06": {
+     "seed0": -1,
+     "min": -1.0,
+     "max": -1.0,
+     "all": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ]
+    },
+    "spectrum": {
+     "seed0": [
+      2.0,
+      1.0,
+      1.0,
+      -5.968395135e-17
+     ],
+     "all": [
+      [
+       2.0,
+       1.0,
+       1.0,
+       -5.968395135e-17
+      ],
+      [
+       2.0,
+       1.0,
+       1.0,
+       -1.110223025e-16
+      ],
+      [
+       2.0,
+       1.0,
+       1.0,
+       0.0
+      ],
+      [
+       2.0,
+       1.0,
+       1.0,
+       1.665334537e-16
+      ],
+      [
+       2.0,
+       1.0,
+       1.0,
+       1.526556659e-16
+      ]
+     ]
+    },
+    "M_eigs": {
+     "seed0": [
+      3.661322733,
+      2.0,
+      1.413797933,
+      1.3
+     ]
+    },
+    "reasons": [
+     "cap",
+     "cap",
+     "cap",
+     "cap",
+     "cap"
+    ],
+    "steps": [
+     3000,
+     3000,
+     3000,
+     3000,
+     3000
+    ],
+    "J_tol": 4.65e-07
+   },
+   "theory": {
+    "input_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8,
+     0.4,
+     0.2
+    ],
+    "output_variance": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "M_eigs": [
+     3.0,
+     2.0,
+     1.3,
+     0.8
+    ],
+    "rho": 1.0,
+    "rho_star": 1.273684211,
+    "gap_ok": true
+   },
+   "live_budget_steps": null,
+   "fixture": "fixtures/gauss.signed.whiten_rho1.json",
+   "replay": "fixtures/gauss.signed.whiten_rho1.replay.json"
+  }
+ ],
+ "unavailable": [
+  {
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "signed",
+    "penalty": "p=3"
+   },
+   "dataset": "ring",
+   "reason": "p > 2 starves the low-variance modes: their output variance sigma^(p-1) and their convergence rate both shrink; 40 runs (k = 7) did not reach the learning tolerance in 30000 steps. The p-family is shown on the Gaussian dataset instead."
+  },
+  {
+   "dials": {
+    "matrix": "geometric",
+    "constraint": "nonneg",
+    "penalty": "whiten"
+   },
+   "dataset": "ring",
+   "reason": "Nonnegative outputs with a whitening target (which would force disjoint supports) diverged in 16 of 16 runs (k = 9, two gains, two rate ratios): units below the target power drive M_aa negative."
+  },
+  {
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "l1",
+    "penalty": "decay"
+   },
+   "dataset": "ring",
+   "reason": "Converges, but to seed-dependent solutions (at lam = 0.002-0.01, 5 seeds give 3-4 distinct objective values and spacing CV 0.14-0.30); no single answer to show."
+  },
+  {
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "l1",
+    "penalty": "decay"
+   },
+   "dataset": "rotation_pred",
+   "reason": "Not studied."
+  },
+  {
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "nonneg_l1",
+    "penalty": "decay"
+   },
+   "dataset": "rotation_pred",
+   "reason": "Not studied."
+  },
+  {
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "signed",
+    "penalty": "whiten"
+   },
+   "dataset": "ring",
+   "reason": "Not certified (not run)."
+  },
+  {
+   "dials": {
+    "matrix": "shifted",
+    "constraint": "signed",
+    "penalty": "p=1.5"
+   },
+   "dataset": "ring",
+   "reason": "Not certified (not run)."
+  },
+  {
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "signed",
+    "penalty": "whiten"
+   },
+   "dataset": "rotation_pred",
+   "reason": "Not certified (not run)."
+  },
+  {
+   "dials": {
+    "matrix": "predictive",
+    "constraint": "signed",
+    "penalty": "p=1.5"
+   },
+   "dataset": "rotation_pred",
+   "reason": "Not certified (not run)."
+  },
+  {
+   "dials": {
+    "matrix": "*",
+    "constraint": "nonneg|l1|nonneg_l1",
+    "penalty": "whiten|p=1.5"
+   },
+   "dataset": "*",
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  }
+ ],
+ "hero_grid": [
+  {
+   "matrix": "geometric",
+   "constraint": "signed",
+   "penalty": "decay",
+   "state": "ring.geometric.signed.decay"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "signed",
+   "penalty": "whiten",
+   "state": "ring.geometric.signed.whiten"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "signed",
+   "penalty": "p=1.5",
+   "state": "ring.geometric.signed.p1_5"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg",
+   "penalty": "decay",
+   "state": "ring.geometric.nonneg.decay"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "Nonnegative outputs with a whitening target (which would force disjoint supports) diverged in 16 of 16 runs (k = 9, two gains, two rate ratios): units below the target power drive M_aa negative."
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "l1",
+   "penalty": "decay",
+   "state": "ring.geometric.l1.decay"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg_l1",
+   "penalty": "decay",
+   "state": "ring.geometric.nonneg_l1.decay"
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg_l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "geometric",
+   "constraint": "nonneg_l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "signed",
+   "penalty": "decay",
+   "state": "ring.shifted.signed.decay"
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "signed",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "Not certified (not run)."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "signed",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "Not certified (not run)."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg",
+   "penalty": "decay",
+   "state": "ring.shifted.nonneg.decay"
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "l1",
+   "penalty": "decay",
+   "state": null,
+   "reason": "Converges, but to seed-dependent solutions (at lam = 0.002-0.01, 5 seeds give 3-4 distinct objective values and spacing CV 0.14-0.30); no single answer to show."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg_l1",
+   "penalty": "decay",
+   "state": "ring.shifted.nonneg_l1.decay"
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg_l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "shifted",
+   "constraint": "nonneg_l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "signed",
+   "penalty": "decay",
+   "state": "rotation.predictive.signed.decay"
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "signed",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "Not certified (not run)."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "signed",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "Not certified (not run)."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg",
+   "penalty": "decay",
+   "state": "rotation.predictive.nonneg.decay"
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "l1",
+   "penalty": "decay",
+   "state": null,
+   "reason": "Not studied."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg_l1",
+   "penalty": "decay",
+   "state": null,
+   "reason": "Not studied."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg_l1",
+   "penalty": "whiten",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  },
+  {
+   "matrix": "predictive",
+   "constraint": "nonneg_l1",
+   "penalty": "p=1.5",
+   "state": null,
+   "reason": "The p-family and the whitening target are certified for signed outputs only."
+  }
+ ],
+ "transitions": {
+  "default": "reset",
+  "warm": [
+   {
+    "from": "ring.geometric.nonneg.decay",
+    "to": "ring.geometric.nonneg_l1.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "cap",
+      "converged",
+      "cap"
+     ],
+     "J": [
+      -0.04497196741,
+      -0.04497196746,
+      -0.04497196745
+     ],
+     "steps_to_1e_04": [
+      30,
+      30,
+      30
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.shifted.nonneg.decay",
+    "to": "ring.shifted.nonneg_l1.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.01659224766,
+      -0.01659224766,
+      -0.01659224766
+     ],
+     "steps_to_1e_04": [
+      20,
+      20,
+      20
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.geometric.nonneg.decay",
+    "to": "ring.shifted.nonneg.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "cap",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.02786819029,
+      -0.02786819029,
+      -0.02786819029
+     ],
+     "steps_to_1e_04": [
+      30,
+      30,
+      30
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.shifted.nonneg.decay",
+    "to": "ring.geometric.nonneg.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.05208945584,
+      -0.05208945584,
+      -0.05208945584
+     ],
+     "steps_to_1e_04": [
+      30,
+      30,
+      30
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.geometric.nonneg_l1.decay",
+    "to": "ring.geometric.nonneg.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "cap",
+      "cap"
+     ],
+     "J": [
+      -0.05208945585,
+      -0.05208945584,
+      -0.05208945584
+     ],
+     "steps_to_1e_04": [
+      10,
+      10,
+      10
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.shifted.nonneg_l1.decay",
+    "to": "ring.shifted.nonneg.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.02786819029,
+      -0.02786819029,
+      -0.02786819029
+     ],
+     "steps_to_1e_04": [
+      20,
+      20,
+      20
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": null
+    }
+   },
+   {
+    "from": "ring.geometric.signed.decay",
+    "to": "ring.geometric.signed.whiten",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.4946528447,
+      -0.4946528447,
+      -0.4946528447
+     ],
+     "steps_to_1e_04": [
+      1620,
+      1620,
+      1620
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.0
+      ],
+      [
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.0
+      ],
+      [
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.000000001,
+       1.0
+      ]
+     ]
+    }
+   },
+   {
+    "from": "ring.geometric.signed.whiten",
+    "to": "ring.geometric.signed.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905
+     ],
+     "steps_to_1e_04": [
+      200,
+      200,
+      200
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    }
+   },
+   {
+    "from": "ring.geometric.signed.decay",
+    "to": "ring.geometric.signed.p1_5",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.1473004226,
+      -0.1473004226,
+      -0.1473004226
+     ],
+     "steps_to_1e_04": [
+      180,
+      180,
+      180
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864335,
+       0.3105864335,
+       0.1613955154,
+       0.1613955154
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864335,
+       0.3105864335,
+       0.1613955154,
+       0.1613955154
+      ],
+      [
+       0.5465774113,
+       0.4719819533,
+       0.4719819533,
+       0.3105864335,
+       0.3105864335,
+       0.1613955154,
+       0.1613955154
+      ]
+     ]
+    }
+   },
+   {
+    "from": "ring.geometric.signed.p1_5",
+    "to": "ring.geometric.signed.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905
+     ],
+     "steps_to_1e_04": [
+      180,
+      180,
+      180
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    }
+   },
+   {
+    "from": "ring.geometric.signed.decay",
+    "to": "ring.shifted.signed.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.03224220384,
+      -0.03224220384,
+      -0.03224220384
+     ],
+     "steps_to_1e_04": [
+      190,
+      190,
+      190
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2227669643,
+       0.2227669643,
+       0.09874686653,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    }
+   },
+   {
+    "from": "ring.shifted.signed.decay",
+    "to": "ring.geometric.signed.decay",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -0.0521168905,
+      -0.0521168905,
+      -0.0521168905
+     ],
+     "steps_to_1e_04": [
+      180,
+      180,
+      180
+     ],
+     "n_live": [
+      7,
+      7,
+      7
+     ],
+     "spectrum": [
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ],
+      [
+       0.2987468665,
+       0.2227669643,
+       0.2227669643,
+       0.09646393337,
+       0.09646393337,
+       0.02604851345,
+       0.02604851345
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p2_0",
+    "to": "gauss.signed.p1_0",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.54999997,
+      -3.54999997,
+      -3.54999997
+     ],
+     "steps_to_1e_04": [
+      270,
+      270,
+      270
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       1.0,
+       1.0,
+       1.0,
+       0.9999999801
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       0.9999999801
+      ],
+      [
+       1.0,
+       1.0,
+       1.0,
+       0.9999999801
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p1_0",
+    "to": "gauss.signed.p2_0",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.8325,
+      -3.8325,
+      -3.8325
+     ],
+     "steps_to_1e_04": [
+      210,
+      210,
+      210
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       2.999999979,
+       1.999999991,
+       1.299999998,
+       0.8000000014
+      ],
+      [
+       2.999999979,
+       1.999999991,
+       1.299999998,
+       0.8000000014
+      ],
+      [
+       2.999999979,
+       1.999999991,
+       1.299999998,
+       0.8000000014
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p2_0",
+    "to": "gauss.signed.p3_0",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -6.284833333,
+      -6.284833333,
+      -6.284833333
+     ],
+     "steps_to_1e_04": [
+      300,
+      300,
+      300
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       8.999999806,
+       3.999999953,
+       1.689999994,
+       0.640000001
+      ],
+      [
+       8.999999806,
+       3.999999953,
+       1.689999994,
+       0.640000001
+      ],
+      [
+       8.999999806,
+       3.999999953,
+       1.689999994,
+       0.640000001
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p3_0",
+    "to": "gauss.signed.p2_0",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.8325,
+      -3.8325,
+      -3.8325
+     ],
+     "steps_to_1e_04": [
+      220,
+      220,
+      220
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       3.000000022,
+       2.000000009,
+       1.300000002,
+       0.799999999
+      ],
+      [
+       3.000000022,
+       2.000000009,
+       1.300000002,
+       0.799999999
+      ],
+      [
+       3.000000022,
+       2.000000009,
+       1.300000002,
+       0.799999999
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p2_0",
+    "to": "gauss.signed.p1_5",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.407449784,
+      -3.407449784,
+      -3.407449784
+     ],
+     "steps_to_1e_04": [
+      130,
+      130,
+      130
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       1.732050807,
+       1.41421356,
+       1.140175424,
+       0.8944271891
+      ],
+      [
+       1.732050807,
+       1.41421356,
+       1.140175424,
+       0.8944271891
+      ],
+      [
+       1.732050807,
+       1.41421356,
+       1.140175424,
+       0.8944271891
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p1_5",
+    "to": "gauss.signed.p1_0",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.550000027,
+      -3.550000027,
+      -3.550000027
+     ],
+     "steps_to_1e_04": [
+      260,
+      260,
+      260
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       1.000000018,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.000000018,
+       1.0,
+       1.0,
+       1.0
+      ],
+      [
+       1.000000018,
+       1.0,
+       1.0,
+       1.0
+      ]
+     ]
+    }
+   },
+   {
+    "from": "gauss.signed.p1_0",
+    "to": "gauss.signed.p1_5",
+    "validated": {
+     "seeds": [
+      0,
+      1,
+      2
+     ],
+     "reasons": [
+      "converged",
+      "converged",
+      "converged"
+     ],
+     "J": [
+      -3.407449784,
+      -3.407449784,
+      -3.407449784
+     ],
+     "steps_to_1e_04": [
+      130,
+      130,
+      130
+     ],
+     "n_live": null,
+     "spectrum": [
+      [
+       1.732050808,
+       1.414213564,
+       1.140175426,
+       0.8944271929
+      ],
+      [
+       1.732050808,
+       1.414213564,
+       1.140175426,
+       0.8944271929
+      ],
+      [
+       1.732050808,
+       1.414213564,
+       1.140175426,
+       0.8944271929
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}
