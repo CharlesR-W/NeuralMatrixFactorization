@@ -173,7 +173,7 @@ derivation); the query holds every section's state, each key namespaced by its s
 
 Every top-level element of a fragment sits in the text column (680 px). Add `wide` (1080 px) or `bleed` (the full
 window) to a top-level element to widen it: figures, `div.fig-row`, `div.scrolly`, `div.zoo-grid`. Only top-level
-elements can be widened. On phones `wide` spans the screen less 8 px.
+elements can be widened. On phones `wide` takes the text column, so wide items keep the text's 16 px gutter.
 
 **Section head** (first thing in every fragment; the shell adds the number):
 ```html

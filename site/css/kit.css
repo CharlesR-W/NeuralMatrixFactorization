@@ -122,7 +122,8 @@ input[type=range] { accent-color: var(--fg); }
 /* legend: shapes follow the object grammar (square = input x, dot = neuron y, line = an edge or curve, tile = rank-one tile) */
 .u-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 12px/1.4 var(--sans); color: var(--ink-2); }
 .u-legend-title { font-weight: 620; color: var(--fg); margin-right: 2px; }
-.u-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.u-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; max-width: 100%; }
+.u-key > span:last-child { white-space: normal; min-width: 0; }   /* long labels wrap on phones instead of widening the page */
 .u-key.hov { cursor: default; }
 .u-mk { display: inline-block; flex: none; background: var(--sw); }
 .u-mk.dot { width: 9px; height: 9px; border-radius: 50%; }

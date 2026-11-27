@@ -193,7 +193,7 @@ details.deriv > :not(summary) { margin: .8em 18px; }
 details.deriv > :last-child { margin-bottom: 1.1em; }
 details.deriv .katex-display { margin: .7em 0; }
 details.deriv .claim { font: 600 10.5px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 0 6px; border-radius: 4px; margin-right: 6px;
-  background: var(--wash); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+  background: var(--wash); color: var(--ink-2); border: 1px solid var(--line); display: inline-block; max-width: 100%; white-space: normal; }
 details.deriv:target, details.deriv :target { animation: flash 1.6s ease-out; }
 @keyframes flash { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent); } to { box-shadow: 0 0 0 3px transparent; } }
 
@@ -282,7 +282,7 @@ body[data-view="kit"] .foot { display: none; }
   .sec .anchor { display: none; }
   .eq[data-num]::after { position: static; display: block; transform: none; text-align: right; margin-top: -6px; font-size: 13px; }
   .eq[data-num] .katex-display { padding-right: 0; }
-  .sec > .wide { grid-column: bleed; margin-left: 8px; margin-right: 8px; }
+  .sec > .wide { grid-column: text; }   /* same gutter as the text */
   .fig.card { padding: 14px 12px 12px; }
   .fig.bleed.card { padding-left: 12px; padding-right: 12px; }
   details.deriv { font-size: 15.5px; }
