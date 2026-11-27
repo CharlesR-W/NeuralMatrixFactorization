@@ -168,7 +168,7 @@ power would be local but is a different rule (not studied).
 | fixed threshold $\lambda$ | f-I curve offset | $\lambda\langle\|y\|_1\rangle$ or $\lambda\langle\mathbf 1^\top y\rangle$ | sparser, narrower fields; units can fall silent [measured, 4.4-4.5] |
 | rectification | $y=[\cdot]_+$ | indicator $\iota_{y\ge0}$ | Grams are completely positive with cp-rank $\le k$ [proved] |
 | gain $1/M_{aa}$ | f-I slope (active branch) | self-term of $\tfrac12y^\top My$ | $=\gamma/\langle y_a^2\rangle$ at a $p=2$ fixed point [proved] |
-| leak $\varepsilon$ (not shipped) | $y=h/(M_{aa}+\varepsilon)$ | $\tfrac\varepsilon2\langle\|y\|^2\rangle$; at $p=2$ equivalent to $K_\alpha\to K_\alpha-\beta\varepsilon T I$ | removes self-similarity [proved] |
+| leak $\varepsilon$ (not shipped) | signed: $y_a=q_a/(M_{aa}+\varepsilon)$ | $\tfrac\varepsilon2\langle\|y\|^2\rangle$; at $p=2$ equivalent to $K_\alpha\to K_\alpha-\beta\varepsilon T I$ | removes self-similarity [proved] |
 | activity budget $\|y_t\|^2\le b$ (not shipped) | per-sample multiplier (fast divisive inhibition) | NSM-1 constraint of Sengupta et al. (2018) | not implemented |
 | learning rates $\eta_W,\eta_M,\eta_\theta$ | step sizes | none: they set speed and stability, not the fixed point | [proved; 4.2.3-4.2.4] |
 
@@ -203,9 +203,11 @@ Proximal gradient on $J$ in factor space, $y_t\leftarrow\operatorname{prox}_{s\p
 infinitely fast synapses and one activity step per sweep"; the circuit is the opposite limit (fast
 activity, slow synapses). One iterate step uses all $T$ samples. For $p=1$ the iterate is a gradient step
 on $-\tfrac1{2\beta}(\|C_{yx}\|^2-\alpha\|\bar y\|^2)$ followed by the polar projection onto $C_{yy}=\gamma I$ (needs
-full row rank): it solves the signed **equality**-constrained whitening problem. The circuit with
-$M\succeq0$ solves the inequality version $C_{yy}\preceq\gamma I$; the two coincide on the unshifted positive
-modes (which saturate), but can differ with a shift (scalar $x=1$, $\alpha=2$: the inequality optimum is
+full row rank): it solves the signed **equality**-constrained whitening problem. Taking the
+supremum over $M\succeq0$ in the saddle yields the inequality version $C_{yy}\preceq\gamma I$ (the circuit's own
+multiplier update is unprojected and stops if $M$ loses positive definiteness, so it need not attain that
+optimum); the two problems coincide on the unshifted positive modes (which saturate), but can differ with a
+shift (scalar $x=1$, $\alpha=2$: the inequality optimum is
 $y=0$, equality forces $|y|=\sqrt\gamma$). The iterate reaches the p-family spectrum of 4.2.1 on the Gaussian set [verified:
 `objective::test_factor_space_iterate_reaches_p_family_spectrum`,
 `objective::test_whitening_iterate_with_shift_decreases_objective`]. It also has fixed points with no
