@@ -1,14 +1,13 @@
 <!-- Section alternate (WP2): Lloyd's algorithm one move at a time. Every id and data-slot starts with "alternate-". -->
 <header class="sec-head">
   <h2>How is a factorization computed?</h2>
-  <p class="lede">One common way alternates two steps, named by what they hold fixed. Inference: with the patterns fixed, find each sample's code. Learning: with the codes fixed, update the patterns; for squared error this needs only two averages over the data, samples times codes and codes times codes.</p>
+  <p class="lede">One common way alternates two steps, named by what they hold fixed. Inference: with the patterns fixed, find each sample's code (k-means: its nearest centre). Learning: with the codes fixed, update the patterns (k-means: each centre to the mean of its points); for squared error this needs only two averages, samples times codes and codes times codes. In a circuit the first step is fast, the second slow.</p>
 </header>
-<p>k-means clustering is the best-known case: inference assigns each point to its nearest centre, and learning moves each centre to the mean of its points. In a circuit these become a fast step and a slow one.</p>
 <figure class="fig card wide" id="alternate-fig-kmeans">
   <div class="fig-title fig-q">What do the two steps do, one at a time?</div>
   <div class="fig-sub">Play, or step one move at a time.</div>
   <div data-slot="alternate-kmeans" class="alt-slot"></div>
-  <figcaption>Points take the colour of their centre; crosses are the centres. Underneath, the same state as a factorization: the data ≈ the centres × codes with one 1 per point.</figcaption>
+  <figcaption>Points take their centre's colour; crosses are the centres; below, the same state as matrices.</figcaption>
   <details class="fig-details"><summary>Details</summary>90 points in the plane, three groups of 30 drawn around three means with standard deviation 0.55 (seed 9). The run starts from three fixed centres on the left, at $(-4.3, 1.6)$, $(-3.9, -1.6)$ and $(-3.0, 0.3)$. Inference sends each point to its nearest centre, ties to the lower-numbered one; learning moves each centre to the mean of its points, and a centre with no points stays where it is (centre 2 in round 1). The run stops at the first inference move in which no point changes group (round 7). The columns of $X$ and $Y$ are in the order the points were drawn, group by group; the colour scale of $X$ and of the centres $A$ is the same. When playing, one move every 0.8 s.</details>
 </figure>
 <details class="deriv" id="alternate-deriv-als">

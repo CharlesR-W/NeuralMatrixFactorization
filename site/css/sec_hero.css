@@ -1,21 +1,21 @@
 /* Section "hero": the stepped figure "Where are the neurons, and where are the factors?". Every rule is scoped
    under #hero. Breakpoints inside the figure are container queries: simrail (the layout) and fig (the figure). */
-#hero .hero-slot { min-height: 900px; }
+#hero .hero-slot { min-height: 420px; }
 #hero .hero-slot.hero-ready { min-height: 0; }
 #hero .hero-loading { padding: 40px 0; text-align: center; font: 13px/1.5 var(--sans); }
 
 /* the step chips and the step's sentence */
 #hero .hero-steps { margin: 2px 0 14px; }
 #hero .hero-steps .u-steps { display: grid; gap: 8px; }
-#hero .hero-steps .step-line { min-height: 3em; }
+#hero .hero-steps .step-line { position: relative; }   /* its min-height (the longest sentence) is set in JS */
 
 /* the layout: rail | circuit | ring from a 1,030 px interior; rail | (circuit, ring, row) from 760 px; stacked below
-   (circuit, rail, ring, row: a phone reader meets the network before its equations) */
+   (circuit, rail, ring, row: a phone reader meets the network before its equations). Step 1 fills only the circuit's
+   cell; later steps add the rail, the ring and the row beside and under it, so the drawing never moves */
 @container simrail (min-width: 1030px) {
-  #hero .sim.sim-rail { grid-template-columns: var(--side-w, 296px) minmax(0, 424px) minmax(0, 1fr); grid-template-areas: "side lead view" "side below below";
+  #hero .sim.sim-rail { grid-template-columns: var(--side-w, 260px) minmax(0, 424px) minmax(0, 1fr); grid-template-areas: "side lead view" "side below below";
     grid-template-rows: auto 1fr; column-gap: 16px; }
-  #hero .sim-rail > .sim-side { margin-right: 12px; }
-}
+  }
 @container simrail (min-width: 760px) and (max-width: 1029.98px) {
   #hero .sim.sim-rail { grid-template-areas: "side lead" "side view" "side below"; grid-template-rows: auto auto 1fr; }
 }
@@ -36,9 +36,20 @@
 #hero .hero-cfoot [hidden] { display: none; }
 #hero .hero-cfoot .hero-legend { margin-left: auto; }
 #hero .circuit text.c-lab { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+/* the drawing says in words where the inputs, the neurons and the two kinds of weight are (JS adds .hero-glab beside
+   each role symbol); the eqbox and the marks carry inference and learning, so the circuit's tier labels are hidden */
+#hero .circuit text.c-tier { display: none; }
+#hero .circuit text.hero-glab { font: 12px/1 var(--sans); fill: var(--ink-2); }
+#hero .sim-wrap[data-step="net"] .sim-below { display: none; }
 
 /* the row: the table Y, or K ≈ Yᵀ × Y with the tiles beside it, or the output covariance */
 #hero .hero-row { min-width: 0; }
+/* the stat tile ("All"): under the row, or in the free top-right corner beside K ≈ Yᵀ × Y or the covariance */
+#hero .hero-rowwrap { position: relative; }
+#hero .hero-stat { width: 160px; margin-top: 10px; }
+@container fig (min-width: 900px) {
+  #hero .hero-rowwrap:has(> .hero-row:is([data-mode="fit"], [data-mode="cov"])) > .hero-stat { position: absolute; top: 0; right: 0; margin-top: 0; }
+}
 #hero .hero-ytab { position: relative; padding-left: 24px; }
 #hero .hero-ymark { position: absolute; transform: translate(-100%, -50%); margin-left: -3px; font: 650 10.5px/1 var(--sans); color: var(--ink-2);
   display: inline-flex; align-items: center; gap: 2px; pointer-events: none; }
@@ -49,9 +60,9 @@
 #hero .hero-tiles .tiles { gap: 8px 3px; }
 #hero .hero-cov { max-width: 260px; }
 
-/* the rail: the transport slot (shown from step 3; hidden at step 4 when the run has not started) and the playground */
+/* the rail: the transport slot (shown from step 3; absent at step 4 when the run has not started) and the playground */
 #hero .hero-trslot > [hidden] { display: none; }
-#hero .hero-tr-off { visibility: hidden; }
+#hero .hero-tr-off { display: none; }
 #hero .hero-play { display: grid; gap: 14px; align-content: start; }
 #hero .hero-dials { display: grid; gap: 10px; }
 #hero .hero-dials .dial-note:empty { display: none; }
@@ -70,15 +81,6 @@
 #hero .u-tline { flex-wrap: wrap; }
 #hero .u-time { white-space: nowrap; }
 
-/* at figure widths >= 900 px every step keeps the height of "All": the row keeps the size of the factorization
-   picture, and the slots of later steps are ghosted by the step chips' rule (kit.css) */
-@container fig (min-width: 900px) {
-  #hero .hero-row { min-height: 280px; }
-  #hero .hero-fields { min-height: 300px; }
-}
-@container fig (max-width: 899.98px) {
-  #hero .hero-tr-off { display: none; }
-}
 
 /* at "All": W, M and the learning curves, in a closed disclosure under the row */
 #hero .hero-inside { margin-top: 10px; }
@@ -95,6 +97,7 @@
 #hero .hero-panel, #hero .hero-tr, #hero .u-stats { contain: layout paint; }
 #hero .circuit, #hero .hero-fields .chart { will-change: contents; }
 
-/* the transport in the 260 px rail: buttons and speeds on one row, the scrubber and its readout under them */
+/* the transport in the rail: buttons and speeds on one row, the scrubber and its readout under them */
 #hero .hero-tr .u-transport .u-speed { order: 1; margin-left: auto; }
 #hero .hero-tr .u-transport .u-scrub-wrap { order: 2; flex: 1 1 100%; }
+#hero figcaption[hidden] { display: none; }

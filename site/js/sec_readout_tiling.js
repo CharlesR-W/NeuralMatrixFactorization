@@ -16,9 +16,12 @@ import { panel, mat, range, DEG, angDiff, f32 } from "./sec_readout_util.js";
 const R = E.readouts, C = E.circuit;
 const STATE = "ring.geometric.nonneg.decay";
 const STEPS = [
-  { id: "weights", label: "The weights", text: "The weights only: each neuron's row of $W$ over the inputs' preferred angles, and $M$ with each neuron's own size, its root-mean-square response, divided out." },
-  { id: "read", label: "What is read", text: "Read from them: each factor's centre, the circular mean of its row of $W$, and its two strongest normalized links to other neurons." },
-  { id: "data", label: "The data", text: "The data, to compare: the circuit's actual responses and their centres." },
+  { id: "weights", label: "The weights", text: "The weights only: rows of $W$ over the inputs' preferred angles, and $M$ with each neuron's root-mean-square response divided out.",
+    sketch: { mark: ["W", "M"], markLabel: "the weights" }, cap: "Point at or tap a neuron to follow it through every panel." },
+  { id: "read", label: "What is read", text: "Read from them: each factor's centre, the circular mean of its row of $W$, and its two strongest normalized links to other neurons.",
+    sketch: { mark: ["W", "M"], markLabel: "read these" }, cap: "Ticks mark circular means, not peaks; a link is thicker the larger its entry of normalized $M$." },
+  { id: "data", label: "The data", text: "The data, to compare: the circuit's actual responses and their centres.",
+    sketch: { mark: "y", markLabel: "compare these" }, cap: "Ticks mark circular means, not peaks. On these tilings each neuron's two strongest links are its two nearest neighbours, which is not guaranteed in general." },
 ];
 const FIRST = STEPS[0].id;
 const SELECTED = 3;   // neuron 4 is selected on entry, as in the hero
@@ -52,7 +55,8 @@ export async function buildTiling(slot, ctx, m) {
   const L = ui.simLayout({ parent: slot, side: 260, sideFirst: true });
   const skHost = ui.h("div", { class: "sk-host" }), eqHost = ui.h("div");
   L.side.append(skHost, eqHost);
-  sketch(skHost, { kind: "net", nIn: 4, nOut: 3, glyph: "rectified", mark: ["W", "M"], markLabel: "read these" });
+  const sk = sketch(skHost, { kind: "net", nIn: 4, nOut: 3, glyph: "rectified", ...STEPS[0].sketch });
+  const cap = ctx.$("#readout-cap");
   eqbox(eqHost, { state: STATE, mode: "rest", mark: ["learning"] });
 
   const col = (n, head, ...kids) => ui.h("div", { class: "ro-col", "data-step": n }, ui.h("div", { class: "ro-col-h", text: head }), ...kids);
@@ -65,7 +69,7 @@ export async function buildTiling(slot, ctx, m) {
     { key: "nb", label: "neighbours correct", help: "neurons whose two strongest normalized links in M go to the two neurons with the nearest response centres", role: "M" },
   ] });
   stats.el.classList.add("ro-stats");
-  const c1 = col("weights", "1 · the weights", pW.el, pM.el), c2 = col("read", "2 · what is read", pG.el), c3 = col("data", "3 · the data", pT.el, stats.el);
+  const c1 = col("weights", "1 · the weights", pW.el, pM.el), c2 = col("read", "2 · read from them", pG.el), c3 = col("data", "3 · the data, to compare", pT.el, stats.el);
   const grid = ui.h("div", { class: "ro-grid" }, c1, c2, c3);
   L.view.append(ui.h("div", { class: "ro-view" }, grid));
   chips.ghost(c2, "read"); chips.ghost(c3, "data");
@@ -100,8 +104,10 @@ export async function buildTiling(slot, ctx, m) {
   function clickOn(a) { pick = a; hover = null; hsrc = null; rW.highlight(a); rT.highlight(a); graph.highlight(a); sync(); }
 
   function show(id) {
-    const i = STEPS.findIndex(s => s.id === id);
+    const i = Math.max(0, STEPS.findIndex(s => s.id === id)), s = STEPS[i];
     rW.update({ prefs: i >= 1 ? cen : null });
+    sk.update(s.sketch);
+    if (cap) { cap.innerHTML = s.cap; ctx.renderMath(cap); }
   }
   show(chips.get()); sync();
   ctx.onParams(q => { chips.set(q.get("step") ?? FIRST); show(chips.get()); });

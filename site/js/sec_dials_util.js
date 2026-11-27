@@ -1,5 +1,5 @@
 // Helpers for section "dials" (WP4): load the preset manifest, saved fixtures and datasets once, and build the
-// pieces every card shares (the context rail, the panel heading with the term that fills the blank).
+// pieces every card shares (the context rail, the panel heading).
 // Nothing here runs the circuit: every panel is drawn from a fixture's saved final state (batch.final).
 import * as ui from "./ui.js";
 import { loadManifest } from "./engine/manifest.js";
@@ -42,23 +42,25 @@ export function targetTable(X, alpha = 0) {
 
 export const rows = Y => Array.from({ length: Y.r }, (_, a) => Y.a.subarray(a * Y.c, (a + 1) * Y.c));
 
-// The context rail of one card: the sketch (dial n's element marked) and the equation box with dial n's term blank.
-export function rail(parent, { n, base, sketch: sk }) {
+// The context rail of one card: the sketch (dial n's element marked) and the equation box showing one setting's rule
+// with dial n's terms highlighted (no header: the card's question names the dial). `reveal` drops a tier whose
+// unmarked line would mislead (dial 1: the fit is a different expression under whitening).
+export function rail(parent, { n, base, sketch: sk, reveal = ["tiers", "inference", "learning", "fit"] }) {
   const L = ui.simLayout({ parent, side: 260, sideFirst: true });
   const skHost = ui.h("div", { class: "sk-host" }), boxHost = ui.h("div");
   L.side.append(skHost, boxHost);
   sketch(skHost, { kind: "net", nIn: 4, nOut: 3, tiers: false, size: "s", ...sk });   // the box below names the tiers
-  eqbox(boxHost, { state: { blank: n, base }, mark: [n] });
+  eqbox(boxHost, { state: base, mark: [n], reveal });
   return L;
 }
 
-// A panel heading: optional f-I glyph, the setting in bold, the term that fills the blank (a dashed box holding the
-// dial's badge, as in the equation box), then the rest of the line and an optional muted qualifier.
-export function panelHead({ n, glyph, setting, fill, pre = "", post = "", qualifier = null }) {
+// A panel heading, in reading order: the setting (with its f-I glyph on dial 2), the term it puts in the rule
+// (highlighted as the box highlights it), then the factorization it gives, and an optional muted qualifier.
+export function panelHead({ glyph, setting, term, name, qualifier = null }) {
   const head = ui.h("div", { class: "dials-ph" });
-  const fillHtml = `<span class="dials-fill">${ui.dialBadgeHtml(n)}<span class="dials-fill-t">${fill}</span></span>`;
   head.append(ui.h("p", { class: "dials-ph-t", html:
-    (glyph ? `<span class="dials-glyph">${glyph}</span>` : "") + `<b>${setting}</b>${pre}${fillHtml}${post}` }));
+    (glyph ? `<span class="dials-glyph">${glyph}</span>` : "") + `<b>${setting}</b> <span class="dials-term">${term}</span>` }));
+  head.append(ui.h("p", { class: "dials-ph-n", text: `→ ${name}` }));
   if (qualifier) head.append(ui.h("p", { class: "dials-ph-q", text: qualifier }));
   return head;
 }

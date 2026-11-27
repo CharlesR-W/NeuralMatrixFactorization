@@ -1,35 +1,39 @@
 /* Section dials (WP4). Every rule is scoped under #dials. */
-#dials .dials-slot { min-height: 330px; }
+#dials .dials-slot { min-height: 240px; }
 #dials .dials-loading { font: 13px/1.5 var(--sans); margin: 0; }
 
 /* panels to the right of the rail: two or three columns, stacked when the figure is narrow */
-#dials .dials-panels { display: grid; gap: 14px 22px; grid-template-columns: minmax(0, 1fr); }
+#dials .dials-panels { display: grid; gap: 18px 22px; grid-template-columns: minmax(0, 1fr); }
 @container fig (min-width: 600px) {
   #dials .dials-panels.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #dials .dials-panels.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 #dials .dials-panel { min-width: 0; display: flex; flex-direction: column; }
+#dials .sim-rail > .dials-view { display: flex; flex-direction: column; justify-content: center; align-self: stretch; }
 
-/* the panel heading: setting, the term that fills the blank, what the state computes */
-#dials .dials-ph { margin: 0 0 8px; min-height: 0; }
-#dials .dials-ph-t { margin: 0; font: 13px/1.45 var(--sans); color: var(--ink-2); }
-#dials .dials-ph-t b { color: var(--fg); font-weight: 650; }
-#dials .dials-ph-q { margin: 2px 0 0; font: 12px/1.4 var(--sans); color: var(--mute); }
-#dials .dials-glyph { display: inline-block; vertical-align: -7px; margin-right: 5px; color: var(--c-y-text); }
+/* the panel heading, in reading order: setting, the term it puts in the rule, the factorization it gives */
+#dials .dials-ph { margin: 0 0 6px; }
+#dials .dials-ph p { margin: 0; }
+#dials .dials-ph-t { font: 13px/1.5 var(--sans); color: var(--ink-2); }
+#dials .dials-ph-t b { color: var(--fg); font-weight: 650; margin-right: 4px; }
+#dials .dials-ph-n { font: 600 13.5px/1.4 var(--sans); color: var(--fg); }
+#dials .dials-ph-q { font: 12px/1.4 var(--sans); color: var(--mute); }
+#dials .dials-glyph { display: inline-block; vertical-align: -6px; margin-right: 5px; color: var(--c-y-text); }
 #dials .dials-glyph svg { width: 26px; height: 21px; }
-#dials .dials-fill { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; margin: 0 2px; border: 1px dashed var(--mute-2);
-  border-radius: 4px; white-space: nowrap; color: var(--fg); line-height: 1.5; }
-#dials .dials-fill .dial-badge { font-size: 0.8em; }
+/* the term, highlighted as the equation box highlights a marked term (kit.css .eq-hl), so the eye can match them */
+#dials .dials-term { background: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px; padding: 0 3px;
+  color: var(--fg); white-space: nowrap; }
 
 #dials .dials-ring { display: flex; justify-content: center; margin-top: auto; }
 #dials .dials-pair { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: auto; }
 #dials .dials-pair > .dials-hm { flex: 0 0 auto; width: 150px; }
 #dials .dials-pair > .dials-ring { flex: 1 1 160px; margin-top: 0; }
 #dials .dials-bars { margin-top: auto; }
-#dials .dials-legend { margin-top: 6px; }
+#dials .dials-legend { margin-top: 4px; }
 
-/* the link pill sits at the right of the Details line */
-#dials .dials-run { float: right; margin: 6px 0 0 12px; }
+/* the link pill floats at the right of the caption */
+#dials .dials-run { float: right; margin: 10px 0 4px 16px; }
 #dials .dials-fig > .fig-details { margin-top: 6px; }
 @container fig (max-width: 480px) {
   #dials .dials-run { float: none; margin: 8px 0 0; }

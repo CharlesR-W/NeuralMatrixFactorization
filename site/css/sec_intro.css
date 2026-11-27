@@ -1,68 +1,85 @@
-/* Section "intro": the three-dial schematic. Every rule scoped under #intro. */
-#intro .intro-trust { font: 15px/1.5 var(--sans); color: var(--ink-2); }   /* a meta note, not argument */
-#intro .intro-loading { font: 13px/1.5 var(--sans); margin: 0; min-height: 520px; }
-#intro .is-grid { --is-wide: 1; display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(170px, 210px) minmax(0, 1fr);
-  grid-template-areas: "hb hk hc hf" "b1 k1 c f1" "b2 k2 c f2" "b3 k3 c f3" "o o o o"; grid-template-rows: auto repeat(3, minmax(90px, auto)) auto; font: 14px/1.45 var(--sans); }
-#intro .is-head { font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); padding-bottom: 6px; }
-#intro .is-hb { grid-area: hb; text-align: right; padding-right: 22px; } #intro .is-hk { grid-area: hk; text-align: center; }
-#intro .is-hc { grid-area: hc; text-align: center; } #intro .is-hf { grid-area: hf; padding-left: 22px; }
-#intro .is-circuit { grid-area: c; position: relative; min-height: 300px; }
-#intro .is-svg { position: absolute; inset: 0; overflow: visible; }
-#intro .is-sym { font: italic 600 14px var(--serif); }
-#intro .is-b3 { grid-area: b3; } #intro .is-b2 { grid-area: b2; } #intro .is-b1 { grid-area: b1; }
-#intro .is-k3 { grid-area: k3; } #intro .is-k2 { grid-area: k2; } #intro .is-k1 { grid-area: k1; }
-#intro .is-f3 { grid-area: f3; } #intro .is-f2 { grid-area: f2; } #intro .is-f1 { grid-area: f1; }
+/* Section "intro" (WP1): the template toy and the gallery rows (js/entries.js). Every rule is scoped under #intro. */
 
-#intro .is-brain, #intro .is-fact { display: flex; align-items: center; transition: opacity .15s; }
-#intro .is-brain { justify-content: flex-end; text-align: right; }
-#intro .is-brain::after, #intro .is-fact::before { content: ""; flex: 0 0 22px; height: 1px; background: var(--line); }
-#intro .is-txt { display: flex; flex-direction: column; gap: 2px; max-width: 36ch; padding: 4px 0; }
-#intro .is-k { font-weight: 640; color: var(--fg); }
-#intro .is-cur { color: var(--ink-2); }
-#intro .is-fact .is-cur .katex { font-size: 1em; }
-
-#intro .is-knob { position: relative; display: flex; align-items: center; justify-content: center; transition: opacity .15s;
-  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
-#intro .is-knob-btn { position: relative; z-index: 1; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
-#intro .is-knob-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-#intro .is-knob-btn svg { display: block; transition: transform .2s; }
-#intro .is-knob-btn:hover svg { transform: rotate(8deg); }
-#intro .is-disc { fill: var(--surface); stroke: var(--rc); stroke-width: 2; }
-#intro .is-tick { stroke: var(--mute-2); } #intro .is-tick.on { stroke: var(--rc); }
-#intro .is-ptr { stroke: var(--fg); } #intro .is-hub { fill: var(--fg); }
-#intro .is-dname { position: absolute; top: calc(50% + 28px); left: 0; right: 0; text-align: center; font: 11.5px/1.25 var(--sans); color: var(--mute); }
-#intro .is-dname .dial-badge { font-size: 10px; width: 17px; height: 17px; border-width: 1.3px; vertical-align: -.15em; margin-right: 2px; }
-#intro .is-set { display: block; color: var(--fg); font-weight: 600; }
-
-#intro .is-part { transition: opacity .15s; }
-#intro .has-focus [data-row]:not(.is-on) { opacity: .3; }
-#intro .has-focus .is-part:not(.is-on) { opacity: .18; }
-#intro .is-conn { opacity: 0; } #intro .is-conn.is-on { opacity: 1 !important; }
-#intro .is-brain.is-on::after, #intro .is-fact.is-on::before { background: var(--rc); height: 1.5px; }
-
-#intro .is-out { grid-area: o; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-2); }
-#intro .is-obox { background: var(--wash); border-radius: 8px; padding: 10px 13px 12px; transition: opacity .15s; min-width: 0; }
-#intro .is-ohead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-bottom: 6px; }
-#intro .is-ohead > span:first-child { font-weight: 640; }
-#intro .is-ohead .mute { font-size: 12px; }
-#intro .is-orow { display: flex; gap: 10px; align-items: flex-start; }
-#intro .is-fisvg { flex: none; }
-#intro .is-oval { min-width: 0; overflow-wrap: anywhere; }
-#intro .is-oval .katex { font-size: 1.02em; }
-#intro .is-small { font-size: 12.5px; color: var(--mute); margin-top: 5px; }
-#intro .is-nc { font-weight: 640; color: var(--accent); }
-
-@media (max-width: 760px) {
-  #intro .is-grid { --is-wide: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px;
-    grid-template-areas: "hc hc" "c c" "k1 k1" "b1 f1" "k2 k2" "b2 f2" "k3 k3" "b3 f3" "o o"; grid-template-rows: none; }
-  #intro .is-hb, #intro .is-hk, #intro .is-hf { display: none; }
-  #intro .is-circuit { min-height: 210px; margin-bottom: 6px; }
-  #intro .is-knob { justify-content: flex-start; gap: 10px; background: none; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line-2); }
-  #intro .is-dname { position: static; text-align: left; font-size: 13px; }
-  #intro .is-set { display: inline; margin-left: 6px; }
-  #intro .is-brain, #intro .is-fact { justify-content: flex-start; text-align: left; align-items: flex-start; }
-  #intro .is-brain::after, #intro .is-fact::before { display: none; }
-  #intro .is-brain .is-txt::before, #intro .is-fact .is-txt::before { font: 650 10px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
-  #intro .is-brain .is-txt::before { content: "In the brain"; } #intro .is-fact .is-txt::before { content: "Factorization"; }
-  #intro .is-out { grid-template-columns: minmax(0, 1fr); }
+/* ---------- figure 1: the toy ---------- */
+#intro .intro-tpl { min-height: 230px; }
+#intro .intro-tpl-in { display: grid; gap: 18px; }
+#intro .intro-fp { min-height: 230px; }
+#intro .intro-side { display: grid; gap: 14px; align-content: start; }
+#intro .intro-cols { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-start; }
+@container fig (min-width: 980px) {
+  #intro .intro-tpl-in { grid-template-columns: 600px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #intro .intro-side { padding-top: 6px; }
+  #intro .intro-imgs { grid-template-columns: repeat(4, 34px); }
 }
+#intro .intro-col { display: grid; gap: 6px; }
+#intro .intro-ct { font: 600 11.5px/1.3 var(--sans); color: var(--ink-2); border-top: 2px solid var(--line); padding-top: 3px; }
+#intro .intro-ct[data-role="x"] { border-top-color: var(--c-x); color: var(--c-x-text); }
+#intro .intro-ct[data-role="W"] { border-top-color: var(--c-W); color: var(--c-W-text); }
+#intro .intro-imgs { display: grid; grid-template-columns: repeat(8, 34px); gap: 5px; }
+#intro .intro-pats { display: grid; grid-template-columns: repeat(6, 34px); gap: 5px; }
+#intro .intro-pick { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 3px; outline: 2px solid transparent; outline-offset: 2px; }
+#intro .intro-pick.on { outline-color: var(--fg); }
+#intro .intro-pick:focus-visible { outline-color: var(--focus); }
+#intro .intro-th { display: block; image-rendering: pixelated; }
+#intro .intro-say { margin: 0; min-height: 1.6em; font: 15px/1.6 var(--sans); color: var(--fg); }
+#intro .intro-inl { display: inline-block; vertical-align: -3px; image-rendering: pixelated; }
+@container fig (max-width: 520px) {
+  #intro .intro-imgs { grid-template-columns: repeat(8, 30px); gap: 4px; }
+  #intro .intro-imgs canvas, #intro .intro-pats canvas { width: 30px !important; height: 30px !important; }
+  #intro .intro-pats { grid-template-columns: repeat(6, 30px); gap: 4px; }
+}
+
+/* ---------- figure 2: the gallery rows ---------- */
+#intro .intro-gal { min-height: 790px; }
+#intro .en-rows { display: grid; gap: 0; font-family: var(--sans); }
+#intro .en-head-row, #intro .en-row {
+  display: grid; align-items: start; column-gap: 6px;
+  grid-template-columns: minmax(0, 210px) 16px minmax(0, 160px) 16px minmax(0, 150px) 16px minmax(0, 260px) 16px minmax(0, 150px);
+}
+#intro .en-head-row { font: 650 10.5px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+#intro .en-head-row .en-arrow { padding-top: 0; }
+#intro .en-row { min-height: 160px; padding: 12px 0; border-bottom: 1px solid var(--line-2); box-sizing: border-box; }
+#intro .en-arrow { color: var(--mute-2); font: 15px/1 var(--sans); text-align: center; padding-top: 44px; }
+#intro .en-name { display: grid; gap: 1px; align-content: start; }
+#intro .en-task { font: 650 15px/1.3 var(--sans); color: var(--fg); }
+#intro .en-alg { font: 13px/1.35 var(--sans); color: var(--ink-2); }
+#intro .en-sent { margin: 5px 0 0; font: 13px/1.45 var(--sans); color: var(--ink-2); text-wrap: pretty; }
+#intro .en-cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; align-content: start; min-width: 0; }
+#intro .en-rule { display: block; height: 2px; border-radius: 1px; background: var(--line); margin-bottom: 4px; }
+#intro .en-rule[data-role="x"] { background: var(--c-x); }
+#intro .en-rule[data-role="W"] { background: var(--c-W); }
+#intro .en-rule[data-role="y"] { background: var(--c-y); }
+#intro .en-viz { min-width: 0; }
+#intro .en-viz canvas { display: block; }
+#intro .en-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+#intro .en-lab { font: 600 12px/1.3 var(--sans); color: var(--ink-2); }
+#intro .en-sub { font: 11.5px/1.3 var(--sans); color: var(--mute); }
+#intro .en-data .en-lab, #intro .en-table .en-lab { color: var(--c-x-text); }
+
+/* the movie (dynamics) */
+#intro .en-movie { display: grid; gap: 4px; justify-items: stretch; min-width: 0; }
+#intro .en-movie-cv { width: min(72px, 100%); }
+#intro .en-movie-cv canvas { image-rendering: pixelated; }
+#intro .en-movie-ctl { display: flex; align-items: center; gap: 6px; width: 140px; max-width: 100%; }
+#intro .en-play { flex: none; width: 26px; height: 22px; border: 1px solid var(--line); border-radius: 5px; background: var(--wash); color: var(--fg); font: 11px/1 var(--sans); cursor: pointer; padding: 0; }
+#intro .en-play:hover { border-color: var(--mute-2); }
+#intro .en-slider { flex: 1 1 0; width: 0; min-width: 0; accent-color: var(--ink-2); }
+#intro .en-fr { font: 11px/1.2 var(--sans); color: var(--mute); font-variant-numeric: tabular-nums; }
+
+/* narrower than the five columns: each row becomes a card, the name on top and a 2 x 2 grid */
+@container fig (max-width: 859px) {
+  #intro .en-head-row { display: none; }
+  #intro .en-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; row-gap: 14px; padding: 16px 0 18px; }
+  #intro .en-row > .en-name { grid-column: 1 / -1; }
+  #intro .en-row > .en-arrow { display: none; }
+  #intro .en-row > .en-cell::before { font: 650 10px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
+  #intro .en-row > .en-data::before { content: "data"; }
+  #intro .en-row > .en-table::before { content: "→ the table"; }
+  #intro .en-row > .en-factors::before { content: "→ its two factors"; }
+  #intro .en-row > .en-meaning::before { content: "→ what they mean"; }
+}
+@container fig (max-width: 420px) {
+  #intro .en-row { column-gap: 12px; }
+  #intro .en-pair { grid-template-columns: minmax(0, 1fr); }
+}
+#intro .en-box { min-width: 0; }

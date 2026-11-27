@@ -1,9 +1,9 @@
 /* Section "more": the three-card strip, sources, the trust note and the references. Every rule scoped under #more. */
-#more .more-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; margin: 1.4em 0 2em; }
+#more .more-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; margin: 1.2em 0 1.6em; }
 #more .more-card { margin: 0; display: flex; flex-direction: column; }
-#more .more-card .fig-title { margin-top: 10px; }
+#more .more-card .fig-title { margin-top: 6px; }
 #more .more-card figcaption { margin-top: 6px; }
-#more .more-svg { display: block; width: 100%; max-width: 230px; height: auto; margin: 0 auto; overflow: visible; }
+#more .more-svg { display: block; width: 100%; max-width: 196px; height: auto; margin: 0 auto; overflow: visible; }
 #more .more-svg line, #more .more-svg path { fill: none; stroke-width: 1.4; }
 #more .more-W line, #more .more-W2 line { stroke: var(--c-W); stroke-opacity: .55; }
 #more .more-W2 line { stroke-dasharray: 3 2; }
@@ -21,20 +21,17 @@
 #more .more-tz { fill: var(--c-M-text); } #more .more-tW, #more .more-tV, #more .more-tD { fill: var(--c-W-text); }
 #more .more-te { fill: var(--ink-2); }
 #more .more-small { font: 11px var(--sans); fill: var(--mute); }
-#more .more-refs { font: 13px/1.5 var(--sans); color: var(--ink-2); padding-left: 1.6em; }
-#more .more-refs li { margin: .4em 0; }
-#more .more-refblock h3 { margin-top: 1.5em; }
+#more .more-refs { font: 12px/1.38 var(--sans); color: var(--ink-2); padding-left: 1.9em; margin: .5em 0 0; }
+#more .more-refs li { margin: 0 0 .25em; }
+#more .more-refblock h3 { margin-top: 1.3em; }
 #more .more-refs i { color: var(--fg); }
 #more .more-cols h3 { margin-top: 0; }
-#more .more-cols p { margin: 0; font-size: 16px; line-height: 1.6; }   /* reference shelf: a step below the essay text */
+#more .more-cols p { margin: 0; font-size: 15.5px; line-height: 1.55; }   /* reference shelf: a step below the essay text */
 #more .more-col + .more-col { margin-top: 1.6em; }
 @media (min-width: 900px) {   /* sources beside the trust note, and the reference list in two columns, across the wide measure */
   #more .more-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
   #more .more-col + .more-col { margin-top: 0; }
-  #more .more-refs { columns: 2; column-gap: 44px; }
+  #more .more-refs { columns: 2; column-gap: 40px; }
   #more .more-refs li { break-inside: avoid; }
   #more .more-refs li:first-child { margin-top: 0; }
-}
-@media (min-width: 1180px) {   /* the longer list in three columns where the wide measure allows */
-  #more .more-refs { columns: 3; column-gap: 32px; }
 }

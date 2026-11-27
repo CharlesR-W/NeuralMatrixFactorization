@@ -1,21 +1,21 @@
 <!-- Section hero: fragment owned by this section's author (WP3). Every id and data-slot starts with "hero-". -->
 <header class="sec-head">
   <h2>Can neurons take these two steps?</h2>
-  <p class="lede">Yes, with one change: the activity settles to an inference step of the same form, with the feedforward weights <span class="role" data-role="W">W</span> where the transposed patterns sit in the input drive, but with lateral decay the synapses track the two averages instead of solving for patterns, so the two steps together fit the responses' similarities, $\cy{Y}^\top\cy{Y}$, to the inputs' similarities, $\cK{K}$.</p>
+  <p class="lede">Yes: settling activity takes an inference step, and changing synapses a learning step. One difference: with lateral decay the synapses track two averages, not the patterns, so the circuit fits how alike its responses are, $\cy{Y}^\top\cy{Y}$, to how alike its inputs are, $\cK{K}$.</p>
 </header>
 
 <figure class="fig card wide" id="hero-fig-main">
   <div class="fig-title fig-q">Where are the neurons, and where are the factors?</div>
-  <div class="fig-sub">Choose a step; point at or tap a neuron to follow it.</div>
+  <div class="fig-sub">Point at a neuron to follow it.</div>
   <div data-slot="hero-main" class="hero-slot"><p class="mute hero-loading">Loading the circuit…</p></div>
-  <figcaption><span class="hero-cap-a">Squares are inputs and circles neurons; a node's fill is its value for the current stimulus, an edge's colour the sign of its weight.</span> <span data-slot="hero-cap">On the ring each closed curve is one neuron's row of $\cy{Y}$, its response to all 120 stimuli.</span></figcaption>
+  <figcaption><span class="hero-cap-a">A node's fill shows its value for this stimulus.</span> <span data-slot="hero-cap">Each ring curve is one neuron's row of $\cy{Y}$.</span></figcaption>
   <details class="fig-details" id="hero-details"><summary>Details</summary>
-    <p>The equation box uses unit gains $\beta=\gamma=1$. Steps 1-4 are pinned to one run: the ring data, the preset <code>ring.geometric.nonneg.decay</code> ($k=7$ rectified neurons, lateral decay, no shift), seed 0, batch learning. Steps 1 and 2 show the final weights of its saved reference run (1772 steps, to a learning residual of $10^{-8}$); step 3 learns live from that preset's random start, and step 4 shows that run where it stands, or the saved final state if it has not started. The settled response is solved for directly, not simulated (a Cholesky solve for linear neurons, coordinate descent to a residual of $10^{-10}$ otherwise; MATH.md 2.2). "All" is a separate run with its own settings, untouched by steps 1-4.</p>
+    <p>The equation box uses unit gains $\beta=\gamma=1$. Steps 1-4 are pinned to one run: the ring data, the preset <code>ring.geometric.nonneg.decay</code> ($k=7$ rectified neurons, lateral decay, no shift), seed 0, batch learning. Steps 1 and 2 show the final weights of its saved reference run (1772 steps, to a learning residual of $10^{-8}$); step 3 learns live from that preset's random start, and step 4 shows that run where it stands, or the saved final state if it has not started. The activity settles to an inference step of the same form as least squares', with $W$ where the transposed patterns sit and $M$ where their Gram matrix sits (MATH.md 0.3); with lateral decay $W$ and $M$ track the two averages while learning and equal them only at an exact batch fixed point. The settled response is solved for directly, not simulated (a Cholesky solve for linear neurons, coordinate descent to a residual of $10^{-10}$ otherwise; MATH.md 2.2). "All" is a separate run with its own settings, untouched by steps 1-4.</p>
     <div data-slot="hero-details"></div>
   </details>
 </figure>
 
-<p>Hebbian means that a weight grows with the product of the activities it connects; anti-Hebbian, that neurons which fire together come to inhibit each other more. Whether fitting similarities gives a textbook answer depends on the problem; <a href="#cookbook">the cookbook</a> checks five.</p>
+<p>Whether fitting similarities gives a textbook answer depends on the problem; <a href="#cookbook">the cookbook</a> checks five.</p>
 
 <details class="deriv" id="hero-deriv-saddle">
   <summary>From the saddle function to the two steps, and the comparison with least squares</summary>

@@ -1,9 +1,10 @@
 // Section "hero" (Can neurons take these two steps?). Contract: site/DESIGN.md (5.1 the rail, 5.3 the equation box,
 // 5.4 the step chips and the hero's two state models); design: blueprint 3, section 4 `hero`. Maths: docs/MATH.md 0.3,
 // 2, 4.
-// One wide stepped figure: 1 Network · 2 Inference · 3 Learning · 4 What it fits · All. The context rail holds the
-// equation box (one tier more per step), from step 3 the transport, and at "All" the three dials, two stat tiles and
-// "More controls". The main area holds the circuit drawing (it is the figure's network sketch: tier labels and mark)
+// One wide stepped figure: 1 Network · 2 Inference · 3 Learning · 4 What it fits · All. It grows as steps are reached:
+// step 1 is the circuit drawing alone (its parts named in words); the rail gains the equation box at step 2 (one tier
+// more per step), the transport at step 3, and at "All" the three dials and "More controls"; the one stat tile sits
+// beside the row it measures. The main area holds the circuit drawing (it is the figure's network sketch: tier labels and mark)
 // beside the ring plot, and under them one row: the table Y (steps 2 and 3) or the factorization picture K ≈ YᵀY
 // with the rank-one tiles (step 4 and "All").
 // Two state models (binding, DESIGN.md 5.4). The tutorial (steps 1-4) is pinned to ring.geometric.nonneg.decay, seed
@@ -29,13 +30,15 @@ const SEEDS = [0, 1, 2, 3, 4], ONLINE_SEEDS = 3;   // online runs were validated
 const DEFAULT = "ring.geometric.nonneg.decay";       // the tutorial's preset, and what "All" opens on
 const PLAY_KEYS = ["preset", "seed", "mode"];
 const NEURON0 = 3;                                   // neuron 4 is selected on entry
-const STEPS = [
-  { id: "net", label: "Network", text: "Sixteen inputs $\\cx{x}$ (squares) drive seven neurons $\\cy{y}$ (circles) through the feedforward weights $\\cW{W}$; the arcs are the lateral weights $\\cM{M}$, through which the neurons inhibit each other." },
-  { id: "infer", label: "Inference", text: "Each of 120 stimuli is an angle on a ring, coded by the 16 inputs. With the weights fixed, each stimulus gets one settled response, a column of $\\cy{Y}$; one neuron's responses to all the angles draw its curve on the ring." },
-  { id: "learn", label: "Learning", text: "Now the synapses change, from a random start: $\\cW{W}$ follows the average of activity times input, and $\\cM{M}$ the average of activity times activity. Neither ever forms the patterns." },
-  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$ is one factor and adds one rank-one tile; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which learning fits to the inputs' similarity $\\cK{K}$." },
-  { id: "all", label: "All", text: 'Three dials change one term each; the box names what the circuit now computes. <a href="#dials">The next section</a> takes the dials one at a time.' },
+const STEPS = [   // one sentence each, at most 25 words
+  { id: "net", label: "Network", text: "Sixteen inputs drive seven neurons through feedforward weights $\\cW{W}$; through the lateral weights $\\cM{M}$ the neurons inhibit each other." },
+  { id: "infer", label: "Inference", text: "Each stimulus is an angle on a ring. With the weights fixed, the activity settles to one response per stimulus: a column of $\\cy{Y}$." },
+  { id: "learn", label: "Learning", text: "From a random start, Hebbian $\\cW{W}$ tracks the average of activity times input, and anti-Hebbian $\\cM{M}$ that of activity times activity." },
+  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$ adds one rank-one tile; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which learning fits to the inputs' similarity $\\cK{K}$." },
+  { id: "all", label: "All", text: 'Each dial changes one term; the box names what the circuit then computes. <a href="#dials">The next section</a> takes the dials one at a time.' },
 ];
+// the drawing's words, once each, beside the circuit's role symbols (they replace its tier labels)
+const GROUP_WORDS = { x: ["inputs"], y: ["neurons"], W: ["feedforward", "weights"], M: ["lateral", "weights"] };
 const STEP_IDS = STEPS.map(s => s.id);
 const ALL_TIERS = ["tiers", "inference", "learning", "fit", "name"];
 const EQ = {   // the equation box per tutorial step: one tier more each time
@@ -44,7 +47,7 @@ const EQ = {   // the equation box per tutorial step: one tier more each time
   learn: { mode: "compare", reveal: ["tiers", "inference", "learning"], mark: ["learning"] },
   fit: { mode: "circuit", reveal: ALL_TIERS, mark: ["fit"] },
 };
-const MARK = { net: ["y", "neurons"], infer: ["y", "settles"], learn: [["M", "W"], "change"], fit: [null, ""], all: [null, ""] };
+const MARK = { net: ["y", ""], infer: ["y", "settles"], learn: [["M", "W"], "change"], fit: [null, ""], all: [null, ""] };
 // While learning, canvases (ring, the table Y, the factorization picture) redraw every frame; the circuit (SVG) and,
 // when shown, W and M at most every 100 ms; tiles, maps, line charts and stat tiles every 200 ms; everything on done,
 // seek and pause. ui.every aligns these with the transport readout, so DOM changes share frames.
@@ -52,9 +55,6 @@ const domDue = ui.every(100), heavyDue = ui.every(200);
 const MAX_PTS = 300;           // points per trace drawn (older points are thinned)
 const TILE_MAX_T = 200;        // the tile strip is drawn for datasets of at most this many samples (the ring's 120)
 const fmtStep = v => ui.fmtInt(v);
-const SUPS = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
-const sup = n => String(n).split("").map(c => SUPS[c] ?? c).join("");
-const fmtSci = v => { if (!Number.isFinite(v)) return "n/a"; if (v === 0) return "0"; const [mt, e] = v.toExponential(1).split("e"); return `${mt.replace("-", "−")}×10${sup(+e)}`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const flat = rows => { const r = rows.length, c = rows[0].length, out = new Float64Array(r * c); rows.forEach((row, i) => out.set(row, i * c)); return out; };
 const signedOf = S => S.spec.psi === "signed" || S.spec.psi === "l1";
@@ -62,7 +62,7 @@ const signedOf = S => S.spec.psi === "signed" || S.spec.psi === "l1";
 export async function init(root, ctx) {
   const slot = ctx.slot("main");
   const fig = ctx.$("#hero-fig-main");
-  const capB = ctx.slot("cap"), capB0 = capB.innerHTML;
+  const capB = ctx.slot("cap"), capB0 = capB.innerHTML, capEl = capB.closest("figcaption");
   const m = await E.loadManifest();
 
   // ------------------------------------------------------------------ static per dataset / per state
@@ -132,15 +132,15 @@ export async function init(root, ctx) {
   slot.classList.add("hero-ready");
   const stepsHost = ui.h("div", { class: "hero-steps" });
   slot.append(stepsHost);
-  const L = ui.simLayout({ parent: slot, side: 296, sideFirst: true });   // 296, not 260: the compare lines fit unwrapped
+  const L = ui.simLayout({ parent: slot, side: 260, sideFirst: true });
   L.el.classList.add("hero-sim");
   const panel = (cls, ...kids) => ui.h("div", { class: `hero-panel ${cls || ""}` }, ...kids);
   const title = (...kids) => ui.h("div", { class: "chart-title" }, ...kids);
 
   // the circuit (lead): it is the figure's network sketch
   const circBox = ui.h("div");
-  const savedTag = ui.h("span", { class: "hero-saved", text: "trained weights, from a saved run" });
-  const stimAng = ui.h("b"), stimTag = ui.h("span", { class: "hero-stim" }, stimAng, ui.h("span", { text: " · the settled response to each stimulus (solved, not simulated)" }));
+  const savedTag = ui.h("span", { class: "hero-saved", text: "saved trained weights" });
+  const stimAng = ui.h("b"), stimTag = ui.h("span", { class: "hero-stim" }, stimAng);
   const legendBox = ui.h("div", { class: "hero-legend" });
   const circPanel = panel("hero-circ", circBox, ui.h("div", { class: "hero-cfoot" }, savedTag, stimTag, legendBox));
   L.lead.append(circPanel);
@@ -158,16 +158,17 @@ export async function init(root, ctx) {
       panel("hero-m", title(ui.roleTag("M"), ui.h("span", { text: "lateral, anti-Hebbian" })), mBox),
       panel("hero-jc", jTitle, jBox),
       panel("hero-rc", title(ui.h("span", { text: "Learning residual, log scale" })), rBox)));
-  L.below.append(rowBox, insideEl);
   // the rail: the equation box, the two transports (one shown at a time), the playground's controls
   const eqHost = ui.h("div", { class: "hero-eq" });
   const tutTrBox = ui.h("div", { class: "hero-tr" }), playTrBox = ui.h("div", { class: "hero-tr" });
   const trSlot = ui.h("div", { class: "hero-trslot" }, tutTrBox, playTrBox);
   const dialBox = ui.h("div", { class: "hero-dials" });
   const switchBox = ui.h("div", { class: "hero-switch", "aria-live": "polite" });
-  const statBox = ui.h("div");
-  const playBox = ui.h("div", { class: "hero-play" }, dialBox, switchBox, statBox);
+  const playBox = ui.h("div", { class: "hero-play" }, dialBox, switchBox);
   L.side.append(eqHost, trSlot, playBox);
+  // the stat tile ("All") sits beside the row it measures (how well YᵀY fits K, or its stand-in), not in the rail
+  const statBox = ui.h("div", { class: "hero-stat" });
+  L.below.append(ui.h("div", { class: "hero-rowwrap" }, rowBox, statBox), insideEl);
   const eq = eqbox(eqHost, { state: DEFAULT, ...EQ.net });
 
   // ------------------------------------------------------------------ the two state models
@@ -245,6 +246,23 @@ export async function init(root, ctx) {
   const pickNeuron = hit => { if (hit?.kind === "y") sel.set(hit.i); };
   const circ = circuit(circBox, { nIn: 16, nOut: 7, W: new Float64Array(112), M: new Float64Array(49), height: 260, tiers: true, tooltip: circTip,
     onHover: pickNeuron, onClick: pickNeuron });
+  // words beside the role symbols: the drawing keeps its tier gutter (92 px) and the tier labels are hidden (CSS); the
+  // circuit rebuilds its SVG on a resize or a new shape, so the words are added again whenever they are missing
+  const labelGroups = () => {
+    const svg = circBox.querySelector("svg");
+    if (!svg || svg.querySelector(".hero-glab")) return;
+    for (const t of svg.querySelectorAll("text.c-grp")) {
+      const words = GROUP_WORDS[t.textContent];
+      if (!words) continue;
+      const x = +t.getAttribute("x") - 10, y = +t.getAttribute("y") - (words.length - 1) * 6.5;
+      const lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      lab.setAttribute("class", "hero-glab"); lab.setAttribute("text-anchor", "end");
+      words.forEach((w, i) => { const sp = document.createElementNS("http://www.w3.org/2000/svg", "tspan"); sp.setAttribute("x", x); sp.setAttribute("y", y + i * 13); sp.textContent = w; lab.append(sp); });
+      svg.append(lab);
+    }
+  };
+  new MutationObserver(labelGroups).observe(circBox, { childList: true, subtree: true });
+  labelGroups();
   legendBox.append(ui.legend({ items: [{ label: "weight > 0", color: "--c-div-7", shape: "line" }, { label: "weight < 0", color: "--c-div-1", shape: "line" }] }).el);
 
   let views = null;   // the per-state charts: {key, S, fields, binned, dataColors, cols}
@@ -264,8 +282,8 @@ export async function init(root, ctx) {
     const D = S.D, k = S.k, cols = Array.from({ length: k }, (_, a) => catColor(a));
     views?.fields?.destroy?.();
     dropInside();
-    circ.update({ nIn: D.d, nOut: k, W: new Float64Array(k * D.d), M: new Float64Array(k * k), nodeColors: cols, xmax: D.xmax, ymax: S.ymax,
-      inLabels: D.kind === "ring" ? null : Array.from({ length: D.d }, (_, i) => (D.kind === "rotation" ? "x̃" : "x") + ui.sub(i + 1)) });
+    circ.update({ height: 260, nIn: D.d, nOut: k, W: new Float64Array(k * D.d), M: new Float64Array(k * k), nodeColors: cols, xmax: D.xmax, ymax: S.ymax,
+      inLabels: D.kind === "ring" ? Array(D.d).fill("") : Array.from({ length: D.d }, (_, i) => (D.kind === "rotation" ? "x̃" : "x") + ui.sub(i + 1)) });
     const v = { key, S, k, cols, groups: { rows: cols.map((c, a) => ({ start: a, end: a + 1, color: c })) } };
     fieldBox.replaceChildren(); fieldBox.className = ""; fieldTitle.replaceChildren();   // a ring plot leaves its classes
     if (D.kind === "gauss") {
@@ -379,9 +397,9 @@ export async function init(root, ctx) {
     if (!row?.mark) return;
     const cv = row.fpEl.querySelector(".fp-cv"), a = sel.get();
     if (!cv || a == null || !cv.offsetHeight) { row.mark.hidden = true; return; }
-    const k = row.S.k, hgt = cv.offsetHeight, top = cv.offsetTop + (a + 0.5) * hgt / k;
+    const k = row.S.k, cr = cv.getBoundingClientRect(), hr = row.mark.parentElement.getBoundingClientRect();   // against the host, whatever the picture's own positioning
     row.mark.hidden = false;
-    row.mark.style.top = `${top}px`; row.mark.style.left = `${cv.offsetLeft}px`;
+    row.mark.style.top = `${cr.top - hr.top + (a + 0.5) * cr.height / k}px`; row.mark.style.left = `${cr.left - hr.left}px`;
     row.mark.style.setProperty("--sw", views?.cols?.[a] || "var(--fg)");
     row.mark.textContent = String(a + 1);
   }
@@ -489,12 +507,12 @@ export async function init(root, ctx) {
     const S = views.S, D = S.D, k = S.k;
     if (row?.tl && f.Y) { if (!row.fpK) fillY(f); row.tl.update({ factors: row.facs }); }
     if (row?.cov && f.Y) { const Cyy = E.linalg.matmulABt(matOf(f.Y, k, D.T), matOf(f.Y, k, D.T)); for (let i = 0; i < Cyy.a.length; i++) Cyy.a[i] /= D.T; row.cov.update({ values: Cyy.a }); }
-    if (step === "all") { stats?.update({ lr: f.lr, second: secondValue(S, f) }); drawMats(f); drawCurves(f); }
+    if (step === "all") { stats?.update({ second: secondValue(S, f) }); drawMats(f); drawCurves(f); }
   }
   const draw = f => { if (!f) return; drawLight(f); drawHeavy(f); };
 
-  // ------------------------------------------------------------------ two stat tiles ("All"): the learning residual, and
-  // the first that applies of whiteness (p = 1), the spectrum against its prediction (the Gaussian set and the ring's
+  // ------------------------------------------------------------------ one stat tile ("All"): the first that applies of
+  // whiteness (p = 1), the spectrum against its prediction (the Gaussian set and the ring's
   // p = 1.5 and p = 3), phase lock (rotation, rectified) and the relative Gram mismatch (everything else, all at p = 2)
   function secondStat(S) {
     if (S.spec.p === 1) return { key: "wv", label: "‖⟨yyᵀ⟩ − γI‖", fmt: v => ui.fmt(v, 2), help: "how far the outputs are from white: zero when ⟨yyᵀ⟩ = γI" };
@@ -514,9 +532,7 @@ export async function init(root, ctx) {
   let stats = null;
   function buildStats(S) {
     statBox.replaceChildren();
-    stats = ui.stats({ parent: statBox, cols: 2, items: [
-      { key: "lr", label: "learning residual", fmt: fmtSci, help: "max of ‖⟨yxᵀ⟩ − βW‖/‖βW‖, ‖⟨yyᵀ⟩ − γM^(p−1)‖/‖γM^(p−1)‖ and the θ term: zero at a batch fixed point" },
-      { ...S.second, key: "second" }] });
+    stats = ui.stats({ parent: statBox, cols: 1, items: [{ ...S.second, key: "second" }] });   // the transport says when a run converged
   }
 
   // ------------------------------------------------------------------ the playground's status text
@@ -544,7 +560,7 @@ export async function init(root, ctx) {
   }
   function captionFor(S) {
     if (!S || S.D.kind === "ring") return capB0;
-    if (S.D.kind === "gauss") return "No stimulus-by-stimulus view for this dataset: its 400 samples have no order. At the principal fixed point all the filters' weight sits on the first four eigendirections, in an arbitrary rotation.";
+    if (S.D.kind === "gauss") return "The filters have no stimulus-by-stimulus view: the 400 samples have no order. At the principal fixed point all the filters' weight sits on the first four eigendirections, in an arbitrary rotation.";
     return "Each curve averages a unit's responses over the time steps in each 10° bin of the rotation phase; the units never see the phase, only their inputs.";
   }
 
@@ -707,40 +723,26 @@ export async function init(root, ctx) {
     const all = step === "all";
     eq.set(all ? { state: play.id, mode: "circuit", reveal: ALL_TIERS, mark: "changed", online: play.mode === "online" }
       : { state: DEFAULT, online: false, ...EQ[step] });
-    keepEqHeight();
     fieldNote.innerHTML = all ? gistText(S) : ""; ui.renderMath(fieldNote);
     fieldNote.hidden = !all || !fieldNote.innerHTML;
     capB.innerHTML = captionFor(all ? S : null); ui.renderMath(capB);
     draw(frameNow());
     placeMark(); requestAnimationFrame(() => requestAnimationFrame(placeMark));   // after the picture's own layout
   }
-  // the box never moves or resizes between steps: it keeps the height of its tallest form (the comparison of steps
-  // 1-3, or a longer state at "All"), measured once per width
-  let eqH = 0, eqW = 0;
-  function keepEqHeight() {
-    const box = eq.el, w = eqHost.clientWidth;
-    if (!w) return;
-    if (fig.clientWidth < 900) { eqW = w; box.style.minHeight = ""; return; }   // below 900 px nothing is reserved
-    if (w !== eqW) {
-      eqW = w; box.style.minHeight = "";
-      const now = { state: eq.info.id, mode: box.dataset.mode };
-      if (now.mode !== "compare") { eq.set({ state: DEFAULT, mode: "compare" }); eqH = box.offsetHeight; eq.set({ state: now.state, mode: now.mode }); }
-      else eqH = box.offsetHeight;
-    }
-    box.style.minHeight = "";
-    eqH = Math.max(eqH, box.offsetHeight);
-    box.style.minHeight = `${eqH}px`;
-  }
-  new ResizeObserver(() => { if (eqHost.clientWidth !== eqW) keepEqHeight(); }).observe(eqHost);
-  // ghosted slots: a later step's slot keeps its size and shows "step n · label" at figure widths >= 900 px (CSS)
-  const GHOST = [[fieldPanel, "infer", "step 2 · inference"], [rowBox, "infer", "step 2 · inference"], [trSlot, "learn", "step 3 · learning"], [playBox, "all", "All · the three dials"]];
-  function syncGhosts() {
-    const i = STEP_IDS.indexOf(step);
-    for (const [el, at, label] of GHOST) {
-      const before = STEP_IDS.indexOf(at) > i;
-      el.classList.toggle("step-ghost", before);
-      if (before) el.dataset.ghost = label; else delete el.dataset.ghost;
-    }
+  // the step sentence keeps the height of the longest one at the current width, so nothing under it moves between
+  // steps; everything else a step adds appears below or beside what is already there (DESIGN.md 5.4)
+  let lineW = 0;
+  function fitLine() {
+    const line = st?.line, w = line?.clientWidth;
+    if (!w || w === lineW) return;
+    lineW = w;
+    const probe = line.cloneNode(true), txt = probe.querySelector(".step-text");
+    Object.assign(probe.style, { position: "absolute", visibility: "hidden", width: `${w}px`, minHeight: "0", left: "0", top: "0" });
+    line.parentNode.append(probe);
+    let hMax = 0;
+    for (const it of STEPS) { txt.innerHTML = it.text; ui.renderMath(txt); probe.querySelector(".step-next").hidden = it.id === "all"; hMax = Math.max(hMax, probe.offsetHeight); }
+    probe.remove();
+    line.style.minHeight = `${hMax}px`;
   }
   function show(id, { user = false } = {}) {
     const prev = step;
@@ -755,7 +757,8 @@ export async function init(root, ctx) {
     tutTrBox.hidden = id === "all"; playTrBox.hidden = id !== "all";
     trSlot.classList.toggle("hero-tr-off", !trShown && id === "fit");
     insideEl.hidden = id !== "all";
-    syncGhosts();
+    L.el.dataset.step = id;
+    capEl.hidden = id === "net";
     // the circuit drawing's mark (the sketch's mark: what the step asks the reader to look at)
     const [mk, ml] = MARK[id];
     circ.update({ mark: mk, markLabel: ml });
@@ -805,11 +808,17 @@ export async function init(root, ctx) {
   const unknownNote = p => p.unknown ? `<b>No preset “${esc(p.unknown)}”</b> is offered here, so the circuit shows the ${C.describe(DEFAULT).short} instead.` : "";
 
   await initTutorial();
-  const st = ui.steps({ parent: stepsHost, items: STEPS, value: stepOf(ctx.params),
+  let st = null;
+  st = ui.steps({ parent: stepsHost, items: STEPS, value: stepOf(ctx.params),
     onChange: id => { show(id, { user: true }); writeStep(id); },
     onInvalid: () => ctx.setParams({ step: hasPlay(ctx.params) ? "net" : null }, { keepAnchor: true }) });
   const p0 = readParams(ctx.params);
   play.seed = p0.seed; wantMode = p0.mode;
+  // slots that a later step adds take no space before it (the ring and the row from step 2, the transport from 3, the
+  // dials at "All"); the equation box joins at step 2, so step 1 is the drawing alone
+  for (const [el, at] of [[eqHost, "infer"], [fieldPanel, "infer"], [rowBox, "infer"], [trSlot, "learn"], [playBox, "all"], [statBox, "all"]]) st.ghost(el, at);
+  new ResizeObserver(fitLine).observe(st.line); fitLine();
+  document.fonts?.ready.then(() => { lineW = 0; fitLine(); });
   step = st.get();                                   // load() needs to know whether "All" is showing
   await load(p0.id, { via: "init", force: true, quiet: true, notice: unknownNote(p0) });
   step = null; show(st.get());

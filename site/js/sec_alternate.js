@@ -70,9 +70,8 @@ export async function init(root, ctx) {
 
   const plotHost = ui.h("div", { class: "alt-plot" }), cv = ui.h("canvas", { "aria-label": "scatter of the 90 points and the three centres" });
   plotHost.append(cv);
-  const fpHost = ui.h("div", { class: "alt-fp" });
-  L.view.append(plotHost);
-  L.below.append(fpHost);   // full width under the rail and the scatter, so the 90-column blocks are as large as they can be
+  const fpBox = ui.h("div"), fpHost = ui.h("div", { class: "alt-fp" }, fpBox);   // the picture is measured on fpBox, inside the padding
+  L.view.append(plotHost, fpHost);   // the picture under the scatter, beside the rail: the figure is as tall as the rail
 
   // state shown, the live run's latest frame, and the selection shared by the scatter and the picture
   let cur = startFrame(D), live = cur, sel = { sample: SELECT0 }, glide = null, lastMove = 0;
@@ -82,11 +81,11 @@ export async function init(root, ctx) {
   const m = Math.max(...Xv.flat().map(Math.abs)), RANGE = [-m, m];
   const Av = C => [C.map(c => c[0]), C.map(c => c[1])];
   const Yv = a => Array.from({ length: K }, (_, j) => Array.from(a, v => (v === j ? 1 : 0)));
-  const fp = factorPic(fpHost, {
-    M: { values: Xv, label: "data X", sub: `2 × ${D.T}`, role: "x", map: "div", range: RANGE },
-    L: { values: Av(cur.C), label: "centres A", sub: "2 × 3", role: "W", map: "div", range: RANGE },
-    R: { values: Yv(cur.a), label: "codes Y", sub: `3 × ${D.T}`, role: "y", map: "seq", range: [0, 1] },
-    op: "≈", layer: false, maxPx: 640,
+  const fp = factorPic(fpBox, {
+    M: { values: Xv, label: "X: the points", sub: `2 × ${D.T}`, role: "x", map: "div", range: RANGE },
+    L: { values: Av(cur.C), label: "A: the centres", sub: "2 × 3", role: "W", map: "div", range: RANGE },
+    R: { values: Yv(cur.a), label: "Y: which centre each point belongs to", sub: `3 × ${D.T}`, role: "y", map: "seq", range: [0, 1] },
+    op: "≈", layer: false, maxPx: 300,
     onSelect: s => { sel = s; drawPlot(); },
   });
   const blk = k => fpHost.querySelector(`.fp-blk[data-k="${k}"]`);
@@ -129,7 +128,7 @@ export async function init(root, ctx) {
     if (sel?.factor != null && sel.factor < K) ring(X(C[sel.factor][0]), Y(C[sel.factor][1]), arm + 5);
   }
   sized(plotHost, W => {
-    const hh = Math.round(Math.max(190, Math.min(320, W * 0.42)));
+    const hh = Math.round(Math.max(190, Math.min(236, W * 0.42)));
     const pad = 12, dx = DOM.x[1] - DOM.x[0], dy = DOM.y[1] - DOM.y[0], s = Math.min((W - 2 * pad) / dx, (hh - 2 * pad) / dy);
     const ox = (W - s * dx) / 2, oy = (hh - s * dy) / 2;
     geom = { ctx: hidpi(cv, W, hh), w: W, hh, X: v => ox + (v - DOM.x[0]) * s, Y: v => hh - oy - (v - DOM.y[0]) * s };

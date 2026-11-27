@@ -19,11 +19,11 @@ const CODES = {
 };
 const STEPS = [
   { id: "linear", label: "Linear", code: "signed", plain: false, glyph: "linear", markLabel: "the preconditioner",
-    text: "Linear neurons: the circuit's code and the algorithm's agree to rounding at every step." },
+    text: "Linear neurons: the two codes agree to rounding at every step." },
   { id: "rectified", label: "Rectified", code: "nonneg", plain: false, glyph: "rectified", markLabel: "the preconditioner",
-    text: "Rectified neurons: the algorithm needs one extra term, a memory of how far each silent neuron's net drive fell short of firing at the previous step; with it they agree to rounding." },
+    text: "Rectified neurons: with one extra term, a memory of how far each silent neuron's net drive fell short of firing at the previous step, the codes agree to rounding." },
   { id: "plain", label: "Without <i>M</i>", code: "signed", plain: true, glyph: "linear", markLabel: "left out",
-    text: "Plain gradient descent, without $M$, even with its step size fitted to the circuit: in this run the codes drift apart." },
+    text: "Plain gradient descent without $M$, even with its step size fitted to the circuit: in this run the codes drift apart." },
 ];
 const FIRST = STEPS[0].id;
 const EXACT = 1e-9;   // a relative code difference below this is rounding (inference is solved to 1e-12)
@@ -63,31 +63,31 @@ export async function init(root, ctx) {
   });
 
   const mkPanel = side => {
+    const who = side === "left" ? "Circuit" : "Algorithm";
     const eq = ui.h("div", { class: "versus-eq" });
     const code = ui.h("div", { class: "versus-code" });
     const matBox = ui.h("div", { class: "versus-mat" });
     const matTitle = ui.h("div", { class: "chart-title" });
-    const name = ui.h("span", { class: "versus-pname" });
     const p = ui.h("div", { class: `versus-panel versus-${side}` },
-      ui.h("div", { class: "versus-ptitle" }, ui.h("span", { class: "versus-pk", text: side === "left" ? "Circuit" : "Algorithm" }), name),
+      ui.h("div", { class: "versus-ptitle" }, ui.h("span", { class: "versus-pk", text: who })),
       eq,
       ui.h("div", { class: "versus-views" },
-        ui.h("div", { class: "versus-codebox" }, ui.h("div", { class: "chart-title", html: "code <i>Y</i>" }), code),
+        ui.h("div", { class: "versus-codebox" }, ui.h("div", { class: "chart-title", html: `<span class="versus-who">${who}'s </span>code <i>Y</i>` }), code),
         ui.h("div", { class: "versus-matbox" }, matTitle, matBox)));
-    return { el: p, eq, code, matBox, matTitle, name };
+    return { el: p, eq, code, matBox, matTitle };
   };
   const Lp = mkPanel("left"), Rp = mkPanel("right");
   const badgeSym = ui.h("span", { class: "versus-badge-sym" }), badgeVal = ui.h("span", { class: "versus-badge-val" }), badgeK = ui.h("span", { class: "versus-badge-k" });
   const badge = ui.h("div", { class: "versus-badge", title: "max |Y_c − Y_i| over all entries, relative to the largest circuit response at this step" }, badgeSym, badgeVal, badgeK);
   const pair = ui.h("div", { class: "versus-pair" }, Lp.el, badge, Rp.el);
-  const scope = ui.h("p", { class: "versus-scope", html: "On the training set, with exact batch inference, matched effective decay rates and the same start; $G$ is the gradient of the fit with respect to the codes $Y$, times the number of stimuli $T$." });
+  const scope = ui.h("p", { class: "versus-scope", html: "$G$ is the gradient of the fit with respect to the codes $Y$, times the number of stimuli $T$." });
 
   const cGap = ui.h("div");
-  const chartBox = ui.h("div", { class: "versus-chart" }, ui.h("div", { class: "chart-title" }, ui.h("span", { html: "Gap between the two codes' $Y^\\top Y$" }), ui.h("span", { class: "mute", text: "relative, log scale" })), cGap);
+  const chartBox = ui.h("div", { class: "versus-chart" }, ui.h("div", { class: "chart-title" }, ui.h("span", { html: "Gap between the codes' $Y^\\top Y$" }), ui.h("span", { class: "mute", text: "log scale" })), cGap);
   L.view.append(ui.h("div", { class: "versus-view" }, scope, pair, chartBox));
   ctx.renderMath(slot);
 
-  const gapChart = lineChart(cGap, { series: [], ylog: true, yrange: [1e-17, 10], tickValues: [1, 1e-5, 1e-10, 1e-15], xlabel: "step", ylabel: "gap", height: 124, legend: false, yfmt: pow10,
+  const gapChart = lineChart(cGap, { series: [], ylog: true, yrange: [1e-17, 10], tickValues: [1, 1e-5, 1e-10, 1e-15], xTickValues: [0, 200, 400, 600, 800], xlabel: "step", ylabel: "gap", height: 124, legend: false, yfmt: pow10,
     refs: [{ y: 1e-13, label: "rounding level", color: "--mute-2" }] });
 
   // ------------------------------------------------------------------ selection: hover follows, a tap or click stays
@@ -182,7 +182,7 @@ export async function init(root, ctx) {
   function buildViews(cfg) {
     const k = cfg.e.k, r = ref[cfg.e.id];
     const colors = Array.from({ length: k }, (_, a) => catColor(a));
-    const codeView = (box, src) => ringPlot(box, { angles: ring.theta, fields: [], size: 158, range: r.ymax * 1.05, colors, signed: cfg.signed,
+    const codeView = (box, src) => ringPlot(box, { angles: ring.theta, fields: [], size: 150, angleTicks: false, range: r.ymax * 1.05, colors, signed: cfg.signed,
       tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(ring.theta[i] * 180 / Math.PI)}°` }]),
       onHover: onHover(src), onClick });
     Lp.code.replaceChildren(); Rp.code.replaceChildren(); Lp.matBox.replaceChildren(); Rp.matBox.replaceChildren();
@@ -195,25 +195,21 @@ export async function init(root, ctx) {
         tooltip: matTip(cfg.plain ? "⟨yyᵀ⟩" : "preconditioner") }),
     };
     Lp.matTitle.replaceChildren(ui.roleTag("M"), ui.h("span", { class: "mute", text: "lateral weights" }));
-    Rp.matTitle.replaceChildren(...(cfg.plain ? [ui.h("span", { class: "versus-mt", text: "⟨yyᵀ⟩ of the code (inside the gradient only)" })]
+    Rp.matTitle.replaceChildren(...(cfg.plain ? [ui.h("span", { class: "versus-mt", text: "⟨yyᵀ⟩, in the gradient only" })]
       : [ui.roleTag("M"), ui.h("span", { class: "mute", text: "preconditioner" })]));
     syncSel();
   }
 
   function describe(cfg) {
     const eta = num(cfg.eta), Mn = "\\cM{M}_{n+1}", G = "G(\\cy{Y}_n)";
-    Lp.name.textContent = "batch learning";
     Lp.eq.innerHTML = `<div class="versus-pars">$\\eta_W=\\eta_M=a=${eta}$</div>`;
     const ema = `<div>$${Mn}=(1-a)\\cM{M}_n+a\\,\\langle \\cy{y}\\cy{y}^\\top\\rangle_n$</div>`;
     let req;
     if (cfg.plain) {
-      Rp.name.textContent = "plain gradient descent";
       req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-s\\,${G}$</div><div>$s=c\\,a=${num(cfg.code.c)}\\times${eta}=${num(cfg.s)}$ <span class="versus-fitbadge">fitted</span></div>`;
     } else if (cfg.signed) {
-      Rp.name.innerHTML = "preconditioned by <i>M</i>";
       req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-a\\,${Mn}^{-1}\\,${G}$</div>${ema}`;
     } else {
-      Rp.name.textContent = "preconditioned, with memory";
       req = `<div>$\\cy{y}_{n+1}=\\arg\\min_{\\cy{y}\\ge0}\\tfrac12\\cy{y}^\\top ${Mn}\\cy{y}-\\cy{y}^\\top b_n$</div>` +
         `<div>$b_n=${Mn}\\cy{y}_n-a\\,G_n+\\underbrace{(1-a)\\,h_n}_{\\text{memory}}$</div>${ema}`;
     }
@@ -231,7 +227,7 @@ export async function init(root, ctx) {
     badge.classList.toggle("is-equal", f.i === 0 || exact);
     setText(badgeSym, f.i === 0 ? "=" : exact ? "≈" : "≠");
     setText(badgeVal, f.i === 0 ? "same start" : fmtSci(f.code));
-    setText(badgeK, f.i === 0 ? "" : exact ? "codes agree to rounding" : "largest code difference");
+    setText(badgeK, f.i === 0 ? "" : exact ? "agree to rounding" : "largest difference");
     gapChart.setCursor(f.t);
   }
 

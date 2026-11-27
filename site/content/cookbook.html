@@ -1,16 +1,27 @@
-<!-- Section cookbook: STUB written by the shell (WP0); owned by WP1 from handoff. Every id and data-slot starts with "cookbook-". -->
+<!-- Section cookbook (WP1): recipes for five known factorizations and how far each works. Every id and data-slot starts with "cookbook-". -->
 <header class="sec-head">
   <h2>To get a known factorization, how would you wire the circuit?</h2>
-  <p class="lede">Pick one setting per dial, and add a stage where one circuit is not enough. <span class="ph-tag">Placeholder</span> (the second sentence is generated from the five files' statuses)</p>
+  <p class="lede">Pick one setting per dial, and add a stage where one circuit is not enough. <span data-slot="cookbook-outcome">Against stated criteria, the circuit matched the textbook result for PCA; with extra stages or a changed rule, for k-means, nonnegative ICA and CCA of a movie's past and future; and partly, for NMF.</span></p>
 </header>
-<p class="ph stub-note"><span class="ph-tag">Stub</span>Section <code>cookbook</code>, a scaffold from the shell (WP0); WP1 builds it. The heading, lede and figure questions are the blueprint's wording.</p>
+
 <figure class="fig wide" id="cookbook-grid">
   <div class="fig-title fig-q">Which wiring gives which algorithm, and did it work?</div>
-  <div data-slot="cookbook-grid" class="fig-placeholder" style="--ph-h: 520px"><div><b>Placeholder</b>Five cards (entries.card), single-stage cards first: <span id="cookbook-compression">compression</span>, <span id="cookbook-grouping">grouping</span>, <span id="cookbook-parts">parts</span>, <span id="cookbook-unmixing">unmixing</span>, <span id="cookbook-dynamics">dynamics</span>.</div></div>
+  <div data-slot="cookbook-grid" class="ck-grid">
+    <article id="cookbook-compression" class="en-card"></article>
+    <article id="cookbook-grouping" class="en-card"></article>
+    <article id="cookbook-parts" class="en-card"></article>
+    <article id="cookbook-unmixing" class="en-card en-wide"></article>
+    <article id="cookbook-dynamics" class="en-card en-wide"></article>
+  </div>
   <figcaption>Each card names the algorithm, then the wiring, one box per stage with its settings, then what the synapses learn and what the activity computes for a new input. Textbook and circuit answers share one scale; the match line gives the criterion, fixed before the runs.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Loaded from the lab's files in <code>data/cookbook/</code>; protocol in MATH.md 12.</details>
 </figure>
+
 <details class="deriv" id="cookbook-deriv">
   <summary>What each recipe actually minimises</summary>
-  <p class="ph"><span class="ph-tag">Placeholder</span>Symmetric NMF of K against NMF of X; the two-stage unmixing construction.</p>
-  <p class="ph" id="cookbook-deriv-dynamics"><span class="ph-tag">Placeholder</span>Predictive features: G, B and GGᵀ, the nonlocal offline step.</p>
+  <p><span class="claim">proved</span><b>PCA.</b> The linear circuit with lateral decay fits $\tfrac14T^{-2}\lVert K-Y^\top Y\rVert^2$, $K=X^\top X$. Its best fit is the uncentred PCA codes up to a rotation $Q$ (MATH.md 0.1); at its principal fixed point the filters $M^{-1}W$ span the top principal subspace (4.1). The points here have zero mean, so centred and uncentred PCA agree. Which $Q$ a run reaches depends on the initial weights (12.1).</p>
+  <p><span class="claim">cited</span><b>k-means.</b> k-means is $\min\lVert X-AY\rVert^2$ with one-hot columns of $Y$; equivalently a fit of $K$ by $HH^\top$ over normalised indicators, and relaxing the indicators to $H\ge0$ gives symmetric NMF of $K$ (Ding, He and Simon 2005). The rectified circuit fits symmetric NMF of $K$ without the orthogonality. <span class="claim">proved</span>With no threshold its response is positively homogeneous, $y(cx)=c\,y(x)$ for $c>0$, so on raw coordinates the most active neuron depends only on a point's direction from the origin. <span class="claim">heuristic</span>A local (place) code makes $K$ depend on distance instead (12.2).</p>
+  <p><span class="claim">proved</span><b>NMF.</b> NMF fits the images, $\min_{A,Y\ge0}\lVert X-AY\rVert^2$; the rectified circuit fits their similarities, $\min_{Y\ge0}\lVert X^\top X-Y^\top Y\rVert^2$, symmetric NMF of $K$, not NMF of the data. Since $A^\top A\ne cI$ for the bars, the presences are not an exact fit, and no factor holds the parts: a weight row is $\langle y_a x^\top\rangle$, the neuron's response-weighted mean image (12.3).</p>
+  <p><span class="claim">proved</span><b>Nonnegative ICA.</b> Stage 1 is the whitening circuit with both rules on mean-subtracted activity (the covariance rule), which equals training on centred inputs; its filter $F$ is applied to the uncentred mixtures, so $F\,\mathrm{Cov}(x)F^\top=I$ and, for sources of identity covariance, $H=FX=QS$ with $Q$ orthogonal and $H^\top H=S^\top S$. Stage 2, the rectified circuit, seeks $Y\ge0$ with $Y^\top Y\approx H^\top H$. <span class="claim">cited</span>For nonnegative, well-grounded sources the only orthogonal $Q$ keeping every sample nonnegative are permutations (Plumbley 2003), so $Y=S$ up to order fits exactly (Pehlevan, Mohan and Chklovskii 2017). Nothing guarantees that a run reaches it; the counts on the card are measured. Whitening the uncentred second moment instead subtracts a rank-one term from the source similarity, which degraded the result here (12.4).</p>
+  <p id="cookbook-deriv-dynamics"><span class="claim">proved</span><b>CCA of past and future.</b> Delay lines give past windows $p$ and future windows $f$ (two frames each). A whitening block on each centred window gives $z=Q\,C^{-1/2}x$ for some orthogonal $Q$; the associator, $\Delta V\propto\langle z_fz_p^\top\rangle-V$, learns $V=Q_fR^\top Q_p^\top$, with $R=C_{pp}^{-1/2}C_{pf}C_{ff}^{-1/2}$ the whitened cross-covariance; so $u=Vz_p=Q_f\,B\,p$, with $B=R^\top C_{pp}^{-1/2}$ the page's predictive map (4.7.1, 0.8.3), and $\mathrm{Cov}(u)=Q_fR^\top RQ_f^\top$. The PCA block on $u$ therefore spans the top two past canonical variates, weighted by their correlations. Not learned by the circuit's local rules: the delay lines, the exact centring, and the associator's pairing of the future with the delayed past at one synapse. <span class="claim">measured</span>The outputs' $R^2$ for the ball's angle is in-sample, and 6–8% of each variate's energy is pixel noise (12.5).</p>
 </details>

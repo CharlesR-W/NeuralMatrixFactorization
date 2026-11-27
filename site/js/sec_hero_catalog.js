@@ -132,7 +132,7 @@ export const INFO = {
   "ring.geometric.nonneg.decay": {
     title: "Rectified tiling", short: "rectified tiling",
     objective: SM("K", `,\\ ${hl("Y\\ge0")}`), rule: RULE({ act: `y_a=${hl("[q_a]_+")}/M_{aa}` }),
-    gist: "Seven evenly spaced single bumps, support about 255° (with nine neurons the spacing was uneven).",
+    gist: "Seven evenly spaced single bumps, each active over about 255°.",
   },
   "ring.shifted.nonneg.decay": {
     title: "Shifted tiling", short: "shifted tiling",

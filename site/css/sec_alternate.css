@@ -1,8 +1,10 @@
 /* Section alternate (WP2): Lloyd's algorithm one move at a time. Every rule is scoped under #alternate. */
-#alternate .alt-slot { min-height: 360px; }
+#alternate .alt-slot { min-height: 300px; }
 #alternate .alt-plot { position: relative; }
 #alternate .alt-plot canvas { display: block; touch-action: manipulation; cursor: crosshair; }
-#alternate .alt-fp { margin-top: 2px; }
+#alternate .alt-fp { margin-top: 8px; padding-right: 74px; }   /* room for A's label, wider than its 3-column block (the picture's fit counts blocks only) */
+#alternate .fp-blk[data-k="R"] .fp-lab { max-width: 100%; }   /* Y's label wraps under its block when the block is narrow */
+#alternate .fp-blk[data-k="R"] .fp-name { white-space: normal; }
 /* the block the last move changed (Y after inference, A after learning) */
 #alternate .fp-blk canvas { outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s; }
 #alternate .fp-blk.alt-upd canvas { outline-color: var(--fg); }

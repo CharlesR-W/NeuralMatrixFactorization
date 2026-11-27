@@ -1,16 +1,34 @@
-<!-- Section intro: fragment owned by this section's author. Every id and data-slot starts with "intro-". -->
+<!-- Section intro (WP1): what a matrix factorization is for, before any neuron. Every id and data-slot starts with "intro-". -->
 <header class="sec-head">
-  <h2>Neurons factorize a matrix built from their inputs</h2>
-  <p class="lede">A population with Hebbian feedforward and anti-Hebbian lateral weights learns factors from the similarities of its inputs, and three choices decide which factors.</p>
+  <h2>What is a matrix factorization for?</h2>
+  <p class="lede">A factorization approximates a table built from data by the product of two tables: a few patterns, and how much of each pattern every sample uses. Changing the table, or what the patterns and amounts may look like, turns this one viewpoint into compression, grouping, finding parts, unmixing, or linking a movie's past to its future.</p>
 </header>
 
-<p>Each neuron is driven by the input through feedforward weights <span class="role" data-role="W">W</span> and by the other neurons through lateral weights <span class="role" data-role="M">M</span>, which enter with a minus sign. $W$ grows with input-output correlation and $M$ with output-output correlation, so neurons that fire together push their connection towards inhibition. When the lateral weights also decay, learning fits the similarity of the responses to a chosen similarity of the inputs. Each choice is a dial below, with a meaning in the brain and one in the factorization.</p>
-
-<figure class="fig card wide" id="intro-fig-schematic">
-  <div class="fig-title">One circuit, three dials</div>
-  <div class="fig-sub">Hover a dial to light up its two meanings; click it to turn it.</div>
-  <div data-slot="intro-schematic" class="intro-slot"><p class="mute intro-loading">Loading the schematic…</p></div>
-  <figcaption>The three boxes underneath follow from the settings: the neuron's response curve, the learning rules, and what the circuit learns here.</figcaption>
+<figure class="fig card wide" id="intro-fig-template">
+  <div class="fig-title fig-q">What are the two factors?</div>
+  <div class="fig-sub">Point at or tap an image or a pattern.</div>
+  <div data-slot="intro-template" class="intro-tpl"></div>
+  <figcaption>Each image on the left is exactly the patterns in the middle added in the amounts in its column on the right; real data are only approximately so. The product of the two tables is the sum of six layers, one pattern times its amounts each.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Sixteen images of $6\times6$ pixels, each the sum of two or three of six bars two pixels thick (three horizontal, three vertical), in amounts from 0.5 to 1.0 in steps of 0.1; generated in the page from a fixed seed. Column $t$ of $X$ is image $t$ read row by row; column $a$ of $A$ is pattern $a$; column $t$ of $Y$ holds image $t$'s amounts. All images and patterns share one colour scale. Pointing at a pattern (or a column of $A$, or a row of $Y$) shows its layer, the pattern times its row of amounts.</details>
 </figure>
 
-<p class="intro-trust">All data here are small and synthetic; <a href="#more-trust">how far to trust the rest</a> is said once, at the end.</p>
+<p>Udell and colleagues develop this viewpoint as generalized low-rank models, which cover many methods; the gallery shows five related uses of it, each computed by its textbook algorithm. Asking each sample to use only a few patterns gives sparse coding; the circuit's <a href="#dials-fig-shape">sparse setting</a> below adds the same kind of cost.</p>
+
+<figure class="fig wide" id="intro-fig-gallery">
+  <div class="fig-title fig-q">What can the same viewpoint do?</div>
+  <div data-slot="intro-gallery" class="intro-gal"></div>
+  <figcaption>Read each row left to right: the data, the table that is factored, the two factors drawn in the data's own terms, and what they mean.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Loaded from the lab's files in <code>data/cookbook/</code>.</details>
+</figure>
+
+<p>The same viewpoint underlies recommender systems, topic models, spectral clustering and much of statistics and signal processing, and numerical linear algebra, randomized or not, is in large part the craft of computing such factorizations quickly.</p>
+
+<details class="deriv" id="intro-deriv-glrm">
+  <summary>The five problems as formulas</summary>
+  <p><span class="claim">cited</span>The template (Udell, Horn, Zadeh and Boyd 2016, "Generalized low rank models"): $X\approx AY$ with $X$ of size $d\times T$ (samples as columns), patterns $A$ ($d\times k$) and codes $Y$ ($k\times T$), so $x_t\approx\sum_j y_{jt}a_j$ and $AY=\sum_j a_jY_{j\cdot}$, a sum of $k$ layers of rank one. It is fitted as $\min_{A,Y}\langle\ell(x,Ay)\rangle+\langle\psi(y)\rangle+r(A)$; the constraint or cost on the codes, $\psi$, and the table $X$ choose the method. Fitting $X$ itself is uncentred; fitting $X-\bar x\mathbf 1^\top$ is centred. With a free offset, the two coincide for unrestricted codes, not in general for constrained ones (MATH.md 0.1).</p>
+  <p><span class="claim">proved</span><b>PCA.</b> Rank $k$, no constraint: $\min\lVert X-AY\rVert_F^2$. The principal axes are the top eigenvectors of the (centred or uncentred) second-moment matrix; the gallery's points have exactly zero mean, so the two agree. An axis with a simple eigenvalue is fixed up to sign, and within a repeated eigenvalue any orthonormal basis will do. An orthonormal basis of the top-$k$ subspace may be rotated freely, $(AQ,Q^\top Y)$, and an unrestricted product $AY$ is fixed only up to an invertible change of basis, $(AG,G^{-1}Y)$ (MATH.md 0.7).</p>
+  <p><span class="claim">cited</span><b>k-means.</b> The same squared error with each column of $Y$ one-hot: $\min_{\mu,z}\sum_t\lVert x_t-\mu_{z_t}\rVert^2$, so the patterns are the group centres (Udell et al. §3.2, "quadratic clustering").</p>
+  <p><span class="claim">proved</span><b>NMF.</b> $\min_{A,Y\ge0}\lVert X-AY\rVert_F^2$. It is not unique in general: any invertible $G$ with $AG\ge0$ and $G^{-1}Y\ge0$ gives another; uniqueness up to order and scale needs conditions on the data (Donoho and Stodden 2004), and "parts" is an outcome on suitable data, not a property of NMF (MATH.md 0.7).</p>
+  <p><span class="claim">cited</span><b>ICA</b> (Comon 1994). For $x=A_{\rm mix}s$ with $A_{\rm mix}$ of full column rank and independent, non-degenerate sources of which at most one is Gaussian, outputs are independent only when the demixer recovers the sources up to order and scale (sign included). After whitening, every rotation reconstructs the data equally well; ICA picks the rotation by an independence contrast, not by squared error, so it is a relative of the low-rank family rather than a squared loss with one more constraint. <b>Nonnegative ICA</b> (Plumbley 2002): for independent, nonnegative, well-grounded sources of unit variance, whiten the covariance and apply the whitener to the uncentred data; then the only rotations that keep every sample nonnegative are permutations. The gallery runs FastICA on such sources (MATH.md 0.7, 12.4).</p>
+  <p><span class="claim">cited</span><b>CCA</b> (Hotelling 1936). With past windows $p$ and future windows $f$, take the thin SVD of the whitened cross-covariance $R=C_{pp}^{-1/2}C_{pf}C_{ff}^{-1/2}=U\operatorname{diag}(\varrho)V^\top$. Its singular vectors are paired directions in whitened coordinates ($C_{pp}^{-1/2}U$ and $C_{ff}^{-1/2}V$ in the original ones), along which past and future are most correlated, and the canonical correlations $\varrho_i$ are its singular values. <span class="claim">proved</span>It is the reduced-rank optimum for the whitened-future prediction error, not in general the optimum of plain squared prediction error (Izenman 1975). Dynamic mode decomposition and data-driven Koopman methods are relatives (MATH.md 0.8).</p>
+</details>
