@@ -11,27 +11,27 @@ const IDENT = [
   { c: "learning rate $\\eta$, with matched decays $\\eta_W\\beta=\\eta_M\\gamma=\\eta$ and $\\eta_\\theta=\\eta_W$",
     a: "step size $s=\\eta$ of the preconditioned iterate", k: "step size", tag: "proved", ref: "3.2", live: "" },
   { c: "lateral weights $\\cM{M}_n$ and their decay rate $\\eta_M\\gamma$",
-    a: "the preconditioner $P_n$, a running average of $\\langle yy^\\top\\rangle$ with averaging rate $\\eta_M\\gamma$", k: "preconditioner memory", tag: "proved", ref: "3.2", live: "" },
+    a: "the preconditioner $P_n$, a running average of $\\langle yy^\\top\\rangle/\\gamma$ with averaging rate $\\eta_M\\gamma$", k: "preconditioner memory", tag: "proved", ref: "3.2", live: "" },
   { c: "feedforward weights $\\cW{W}$",
-    a: "no counterpart: on the training set the code evolves through $Y$ and $P$ alone", k: "(none)", tag: "proved", ref: "3.2.2" },
+    a: "no separate counterpart: on the fixed training set the iterate's state is $(Y,P)$ for signed codes and $(Y,P,H)$ for constrained ones", k: "(none)", tag: "proved", ref: "3.2.2" },
   { c: "activity memory $h_n$ (rectified or sparse codes)",
     a: "hysteresis term $(1-\\eta)\\big(\\psi(y)-h_n^\\top y\\big)$; absent from plain proximal gradient", k: "extra term", tag: "proved", ref: "3.2.3", live: "code=nonneg&versus.brk=hyst" },
   { c: "feedforward decay $\\beta$",
     a: "regularizer $R(W)=\\tfrac\\beta2\\lVert W\\rVert_F^2$, so the fit term $-\\tfrac1{2\\beta}\\lVert C_{yx}\\rVert_F^2$ has weight $1/\\beta$", k: "regularizer weight", tag: "proved", ref: "2.1.1, 2.4" },
   { c: "lateral gain $\\gamma$ (decay, $p=2$)",
     a: "penalty $S(M)=\\tfrac\\gamma4\\lVert M\\rVert_F^2$, conjugate $\\tfrac1{4\\gamma}\\lVert C_{yy}\\rVert_F^2$; with $\\beta$ it sets the target $(\\gamma/\\beta)K_\\alpha$", k: "regularizer weight", tag: "proved", ref: "2.1.2, 2.4" },
-  { c: "lateral target $\\gamma I$ (whitening, $p=1$)",
-    a: "multiplier of the constraint $C_{yy}\\preceq\\gamma I$; the iterate projects onto $C_{yy}=\\gamma I$", k: "constraint, multiplier", tag: "proved", ref: "2.1.3, 3.1" },
+  { c: "lateral target $\\gamma I$ (whitening, $p=1$); $M$ itself",
+    a: "the bound of the constraint $C_{yy}\\preceq\\gamma I$, with $M$ its multiplier (saddle term $\\tfrac12\\operatorname{tr}[M(C_{yy}-\\gamma I)]$); the signed iterate projects onto $C_{yy}=\\gamma I$", k: "constraint, multiplier", tag: "proved", ref: "2.1.3, 3.1" },
   { c: "lateral exponent $p$",
-    a: "penalty $S_p=\\tfrac{\\gamma}{2p}\\operatorname{tr}M^p$, conjugate $\\propto\\operatorname{tr}(C_{yy}/\\gamma)^{p/(p-1)}$; a matrix power, not local for $p\\ne1,2$", k: "regularizer shape", tag: "proved", ref: "2.1.1, 2.3" },
+    a: "penalty $S_p=\\tfrac{\\gamma}{2p}\\operatorname{tr}M^p$, conjugate $\\propto\\operatorname{tr}(C_{yy}/\\gamma)^{p/(p-1)}$ for $p&gt;1$ ($p=1$: the row above); a matrix power, not local for $p\\ne1,2$", k: "regularizer shape", tag: "proved", ref: "2.1.1, 2.3" },
   { c: "similarity shift $\\alpha$ and adaptive threshold $\\theta$",
     a: "term $\\tfrac{\\alpha}{2\\beta}\\lVert\\bar y\\rVert^2$ (target $K\\to K_\\alpha$); $\\theta$ is its dual variable and tracks $(\\alpha/\\beta)\\bar y$", k: "regularizer, multiplier", tag: "proved", ref: "2.1.4" },
   { c: "fixed threshold $\\lambda$",
-    a: "$\\ell_1$ weight: $\\lambda\\langle\\lVert y\\rVert_1\\rangle$ (signed) or $\\lambda\\langle\\mathbf 1^\\top y\\rangle$ with $Y\\ge0$; the soft threshold of the prox step", k: "regularizer weight", tag: "proved", ref: "2.2.1, 2.4" },
+    a: "$\\ell_1$ weight: $\\lambda\\langle\\lVert y\\rVert_1\\rangle$ (signed) or $\\lambda\\langle\\mathbf 1^\\top y\\rangle$ with $Y\\ge0$. The circuit thresholds its drive at $\\lambda$; a plain prox step of size $s$ thresholds at $s\\lambda$", k: "regularizer weight", tag: "proved", ref: "2.2.1, 2.4" },
   { c: "rectification $y=[\\,\\cdot\\,]_+$",
     a: "constraint $Y\\ge0$; the projection in the prox step", k: "constraint", tag: "proved", ref: "2.2.1, 2.4" },
   { c: "gain $1/M_{aa}$ (the f-I slope)",
-    a: "the diagonal of the preconditioner; equals $\\gamma/\\langle y_a^2\\rangle$ at a $p=2$ fixed point", k: "preconditioner", tag: "proved", ref: "2.2.1" },
+    a: "the reciprocal of the preconditioner's diagonal entry $P_{aa}$ (as $P=M$); equals $\\gamma/\\langle y_a^2\\rangle$ at a $p=2$ fixed point", k: "preconditioner", tag: "proved", ref: "2.2.1" },
 ];
 
 // MATH.md 3.4: configuration (circuit eta) | c | 1/mu range | designated mean, max | held-out seeds mean range | eta/2, 2eta mean
@@ -49,7 +49,7 @@ const BAD = 0.3;   // misfits above this are called out
 export function buildTable(slot, ctx) {
   slot.replaceChildren();
   const h = ui.h;
-  const live = q => h("a", { class: "explore-link versus-live", href: `#versus-fig-pair?versus.${q}`, text: "see it run" });
+  const live = (q, text = "see it run") => h("a", { class: "explore-link versus-live", href: `#versus-fig-pair?versus.${q}`, text });
   const tag = t => h("span", { class: `versus-tag versus-tag-${t.split(/[ ;]/)[0]}`, text: t });
 
   // ---------------------------------------------------------------- group A
@@ -67,12 +67,12 @@ export function buildTable(slot, ctx) {
 
   // ---------------------------------------------------------------- group B
   const gB = h("div", { class: "versus-group versus-gB" },
-    h("div", { class: "versus-ghead" }, h("span", { class: "versus-gk", text: "Fitted" }), h("span", { class: "versus-gt", text: "measured on these runs: a parameter fitted to match trajectories, scored on held-out seeds and rates" })));
+    h("div", { class: "versus-ghead" }, h("span", { class: "versus-gk", text: "Trajectory comparisons" }), h("span", { class: "versus-gt", text: "measured on these runs: fitted where marked, scored on held-out seeds and rates" })));
 
   // B1: plain step s = c eta, forest plot
   const b1 = h("div", { class: "versus-fit" },
     h("div", { class: "versus-row versus-row-fit" },
-      h("div", { class: "versus-c", html: "learning rate $\\eta$, with the preconditioner dropped" }),
+      h("div", { class: "versus-c", html: "learning rate $\\eta$, with the preconditioner dropped; fitted" }),
       h("div", { class: "versus-link versus-link-fit", "aria-hidden": "true" }, h("span", { text: "≈" })),
       h("div", { class: "versus-a" }, h("span", { html: "plain proximal-gradient step $s=c\\,\\eta$, with $c$ fitted per configuration" })),
       h("div", { class: "versus-meta" }, h("span", { class: "versus-kind", text: "step size" }), tag("measured"), h("span", { class: "versus-ref", text: "MATH 3.4" }))));
@@ -84,18 +84,18 @@ export function buildTable(slot, ctx) {
 
   // B2: online
   const b2 = h("div", { class: "versus-row versus-row-fit" },
-    h("div", { class: "versus-c", html: "online rate $\\eta_o$ (one sample per update)" }),
+    h("div", { class: "versus-c", html: "online rate $\\eta_o$ (one sample per update); fitted" }),
     h("div", { class: "versus-link versus-link-fit", "aria-hidden": "true" }, h("span", { text: "≈" })),
-    h("div", { class: "versus-a" }, h("span", { html: "batch step $\\eta_b=c\\,\\big(1-(1-\\eta_o)^T\\big)$ per epoch. At $\\eta_o=0.002$: $c=1.02$, held-out mean misfit 0.7-0.9% (max 3-4%). At $\\eta_o=0.005$-$0.01$: $c=0.86$-$1.07$, held-out mean 1.1-7.9%, max up to 87% on one seed." }), live("code=signed&versus.brk=online")),
+    h("div", { class: "versus-a" }, h("span", { html: "batch step $\\eta_b=c\\,\\big(1-(1-\\eta_o)^T\\big)$ per epoch. At $\\eta_o=0.002$: $c=1.02$, held-out mean misfit 0.7-0.9% (max 3-4%). At $\\eta_o=0.005$-$0.01$: $c=0.86$-$1.07$, held-out mean 1.1-7.9%, max up to 87% on one seed." }), live("code=signed&versus.brk=online", "see an unfitted run")),
     h("div", { class: "versus-meta" }, h("span", { class: "versus-kind", text: "step size" }), tag("heuristic; measured"), h("span", { class: "versus-ref", text: "MATH 3.3" })));
   // B3: hysteresis dropped (no parameter to fit)
   const b3 = h("div", { class: "versus-row versus-row-fit" },
     h("div", { class: "versus-c", html: "activity memory $h_n$, dropped" }),
     h("div", { class: "versus-link versus-link-fit", "aria-hidden": "true" }, h("span", { text: "≈" })),
-    h("div", { class: "versus-a" }, h("span", { html: "memoryless preconditioned iterate, nothing fitted: mean Gram misfit below 2.23% over the correspondence runs; on the ring (seed 3, 300 steps, $\\eta=0.2$) codes differ by up to 15-34%, final objectives agree to $1.1\\times10^{-3}$ relative" }), live("code=nonneg&versus.brk=hyst")),
+    h("div", { class: "versus-a" }, h("span", { html: "memoryless preconditioned iterate, nothing fitted: mean Gram misfit below 2.23% over the correspondence runs; on three constrained ring configurations (seed 3, 300 steps, $\\eta=0.2$) the largest entrywise code difference is about 15-34% of the largest response, and final objectives agree to $1.1\\times10^{-3}$ relative" }), live("code=nonneg&versus.brk=hyst")),
     h("div", { class: "versus-meta" }, h("span", { class: "versus-kind", text: "(no fit)" }), tag("measured"), h("span", { class: "versus-ref", text: "MATH 3.2.3" })));
   gB.append(b1, b2, b3,
-    h("p", { class: "versus-gnote", html: "No fit exists for the sparse nonnegative states, the $p$-family or whitening." }));
+    h("p", { class: "versus-gnote", html: "No plain-step fit was measured for the sparse nonnegative states, the $p$-family or whitening." }));
 
   slot.append(gA, gB);
   ctx.renderMath(slot);

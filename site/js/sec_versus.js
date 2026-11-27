@@ -22,8 +22,8 @@ const GAUSS = { id: "gauss", state: "gauss.signed.p2_0", label: "Gaussian, ρ = 
 const BREAKS = [
   { value: "none", label: "nothing", note: "The exact identity: same step $\\eta$, the circuit's own $M$ as preconditioner." },
   { value: "decay", label: "unmatch the decays", note: "Switches to the Gaussian preset, the only certified $p=2$ state with $\\eta_M\\gamma=2\\,\\eta_W\\beta$. Its code is not on a ring." },
-  { value: "hyst", label: "drop the hysteresis", note: "The preconditioned iterate without the subgradient memory $(1-\\eta)H_n$." },
-  { value: "plain", label: "drop the preconditioner", note: "Plain proximal gradient with the step $s=c\\eta$ fitted on seed 0 (MATH.md 3.4)." },
+  { value: "hyst", label: "drop the hysteresis", note: "The preconditioned iterate without the hysteresis term $(1-s)(\\psi(y)-h_n^\\top y)$, so the penalty is also scaled by $s$." },
+  { value: "plain", label: "drop the preconditioner", note: "Plain proximal gradient with the step $s=c\\eta$ fitted on seed 0 (MATH.md 3.4); for constrained codes the memory term goes too." },
   { value: "online", label: "go online", note: "The circuit learns from one sample at a time; the iterate takes batch steps of $\\eta_b=1-(1-\\eta_o)^T$ (heuristic, unfitted)." },
 ];
 const DEFAULTS = { code: "signed", brk: "none" };
@@ -97,9 +97,10 @@ export async function init(root, ctx) {
   const gapBadge = ui.h("div", { class: "versus-badge" }, ui.h("span", { class: "versus-badge-sym" }), ui.h("span", { class: "versus-badge-val" }), ui.h("span", { class: "versus-badge-k", text: "Gram gap" }));
   const pair = ui.h("div", { class: "versus-pair" }, L.el, gapBadge, R.el);
 
-  const stats = ui.stats({ cols: 4, items: [
+  const stats = ui.stats({ cols: 5, items: [
     { key: "gap", label: "Gram gap now", fmt: v => fmtSci(v), help: "‖Y_cᵀY_c − Y_iᵀY_i‖_F relative to the converged code's ‖YᵀY‖_F" },
     { key: "mean", label: "mean gap so far", fmt: v => fmtSci(v) },
+    { key: "code", label: "code difference now", fmt: v => fmtSci(v), help: "max |Y_c − Y_i| over all entries, relative to the largest circuit response at this step" },
     { key: "Jc", label: "J, circuit", fmt: v => ui.fmt(v, 6), role: "y" },
     { key: "Ji", label: "J, iterate", fmt: v => ui.fmt(v, 6) },
   ] });
@@ -160,7 +161,13 @@ export async function init(root, ctx) {
     sim.reset({ seed: 0 });
     run.it = E.iterateFromState(sim.state, sim.X, sim.spec, { s: cfg.s, precond: cfg.precond, etaP: cfg.etaP });
     run.xs = []; run.gap = []; run.Jc = []; run.Ji = []; run.Ec = []; run.Ei = []; run.sum = 0; run.ticks = 0;
-    record(sim.snapshot(), run.it.snapshot());
+    const s0 = sim.snapshot();
+    record(s0, run.it.snapshot());
+    if (views && views.lCode.update && run.cfg.ds.name === "ring") {   // a range that covers the start and the converged code, so nothing is clipped
+      let m0 = 0; for (const v of s0.Y.a) m0 = Math.max(m0, Math.abs(v));
+      const rg = 1.05 * Math.max(ref[run.cfg.e.id].ymax, m0);
+      views.lCode.update({ range: rg }); views.rCode.update({ range: rg });
+    }
     const f = frameOf(true);
     drawCharts();
     return f;
@@ -195,7 +202,7 @@ export async function init(root, ctx) {
   function frameOf() {
     const { sim, it } = run, a = sim.snapshot({ gram: false }), b = it.snapshot({ gram: false });
     const i = run.xs.length - 1;
-    const f = { t: a.n, i, Yc: a.Y.copy(), Yi: b.Y.copy(), W: a.W.copy(), M: a.M.copy(), P: b.P ? b.P.copy() : covOf(b.Y), gap: run.gap[i], Jc: run.Jc[i], Ji: run.Ji[i] };
+    const f = { t: a.n, i, Yc: a.Y.copy(), Yi: b.Y.copy(), W: a.W.copy(), M: a.M.copy(), P: b.P ? b.P.copy() : covOf(b.Y), gap: run.gap[i], Jc: run.Jc[i], Ji: run.Ji[i], mean: i > 0 ? run.sum / i : NaN, code: codeDiff(a.Y, b.Y) };
     drawFrame(f);
     return f;
   }
@@ -249,7 +256,7 @@ export async function init(root, ctx) {
     const notes = {
       none: "No feedforward weights: the iterate works on the factor $Y$ and the preconditioner $P$ alone" + (cfg.signed ? "." : ", plus the memory $h_n$.") + " $P$ is updated exactly as the circuit updates $M$.",
       decay: "The preconditioner averages at rate $r=\\eta_M\\gamma=" + num(cfg.etaP) + "$, the step is $s=\\eta_W\\beta=" + num(cfg.s) + "$. With unequal decays the circuit's step has an extra term in $M_nY_n$.",
-      hyst: "Without the memory term a silent unit switches on as soon as the instantaneous gradient says so; the circuit's units wait for the slowly moving drive.",
+      hyst: "This is the current metric-proximal step without the stored subgradient. In the circuit a silent unit switches on from a slowly moving drive; here it responds to the current gradient step.",
       plain: "No preconditioner. The ideal lateral weights $M_*=\\langle yy^\\top\\rangle/\\gamma$ enter only through the gradient, and the single step size $s$ has to stand in for $M^{-1}$.",
       online: "One iterate step per online epoch. The circuit's weights move after every sample, so within an epoch its activities do not stay fixed.",
     };
@@ -269,11 +276,12 @@ export async function init(root, ctx) {
     else { views.lCode.update({ values: f.Yc.a }); views.rCode.update({ values: f.Yi.a }); }
     views.circ.update({ W: f.W.a, M: f.M.a });
     views.lMat.update({ values: f.M.a }); views.rMat.update({ values: f.P.a });
-    stats.update({ gap: f.gap, mean: f.i > 0 ? run.sum / f.i : NaN, Jc: f.Jc, Ji: f.Ji });
+    stats.update({ gap: f.gap, mean: f.mean, code: f.code, Jc: f.Jc, Ji: f.Ji });
     const exact = f.gap < 1e-12;
     gapBadge.classList.toggle("is-equal", exact);
-    gapBadge.querySelector(".versus-badge-sym").textContent = f.i === 0 ? "=" : exact ? "=" : "≠";
-    gapBadge.querySelector(".versus-badge-val").textContent = f.i === 0 ? "same start" : fmtSci(f.gap);
+    gapBadge.querySelector(".versus-badge-sym").textContent = f.i === 0 ? "=" : exact ? "≈" : "≠";
+    gapBadge.querySelector(".versus-badge-val").textContent = f.i === 0 ? "same start" : exact ? "Grams agree" : fmtSci(f.gap);
+    gapBadge.querySelector(".versus-badge-k").textContent = f.i > 0 && exact ? "to rounding" : "Gram gap";
     [gapChart, jChart, eChart].forEach(c => c.setCursor(f.t));
   }
 
@@ -309,6 +317,7 @@ function gramGap(Yc, Yi) {
   }
   return Math.sqrt(Math.max(0, pp + 2 * pq + qq));
 }
+function codeDiff(A, B) { let d = 0, m = 0; for (let i = 0; i < A.a.length; i++) { d = Math.max(d, Math.abs(A.a[i] - B.a[i])); m = Math.max(m, Math.abs(A.a[i])); } return m ? d / m : 0; }
 function covOf(Y) { const C = E.linalg.matmulABt(Y, Y); for (let i = 0; i < C.a.length; i++) C.a[i] /= Y.c; return C; }
 function num(v) { return +v.toPrecision(3) + ""; }
 function fmtSci(v, d = 1) {
