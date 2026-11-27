@@ -45,7 +45,6 @@
   #similarity .seg { flex-wrap: wrap; }
   #similarity .similarity-head > .u-transport, #similarity .similarity-circctl > .u-transport { flex: 1 1 100%; max-width: none; min-width: 0; }
 }
-#similarity .u-tstatus { white-space: normal; text-align: right; }
 #similarity .u-scrub-wrap { min-width: 0; }
 /* the live figures update text and canvases every frame: keep the resulting layout work inside them */
 #similarity .similarity-slot, #similarity .similarity-head, #similarity .similarity-learned, #similarity .similarity-rowB, #similarity .similarity-circctl { contain: layout style; }

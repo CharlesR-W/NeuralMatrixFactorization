@@ -79,12 +79,12 @@ export async function buildTiling(slot, ctx, m) {
   pS.body.append(inputs);
   ctx.renderMath(slot);
 
-  const rW = ringPlot(pW.body, { angles: Array.from(ring.phi), fields: [], size: 260, onHover: a => hov.set(a, "w") });
+  const rW = ringPlot(pW.body, { angles: ring.phi, fields: [], size: 260, onHover: a => hov.set(a, "w") });
   const hM = heatmap(pM.body, { values: [[0]], map: "div", range: [-1, 1], size: 220, xlabel: "unit b", ylabel: "unit a", zlabel: "$M_{ab}/\\sqrt{M_{aa}M_{bb}}$", role: "M",
     onHover: i => hov.set(i ?? null, "m") });
   const graph = neighbourGraph(pG.body, { onHover: a => hov.set(a, "g") });
-  const rF = ringPlot(pF.body, { angles: Array.from(ring.theta), fields: [], size: 260, onHover: a => hov.set(a, "f") });
-  const rT = ringPlot(pT.body, { angles: Array.from(ring.theta), fields: [], size: 260, onHover: a => hov.set(a, "t") });
+  const rF = ringPlot(pF.body, { angles: ring.theta, fields: [], size: 260, onHover: a => hov.set(a, "f") });
+  const rT = ringPlot(pT.body, { angles: ring.theta, fields: [], size: 260, onHover: a => hov.set(a, "t") });
   hov.on((a, src) => {
     if (src !== "w") rW.highlight(a); if (src !== "f") rF.highlight(a); if (src !== "t") rT.highlight(a);
     if (src !== "g") graph.highlight(a); if (src !== "m") hM.mark(a, null);

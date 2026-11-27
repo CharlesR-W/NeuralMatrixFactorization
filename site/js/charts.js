@@ -290,7 +290,12 @@ export function lineChart(el, o) {
       }).filter(Boolean);
       const custom = st.tooltip ? st.tooltip(xv) : null;
       if (custom) showTip(ev.clientX, ev.clientY, custom);
-      else if (rows.length) showTip(ev.clientX, ev.clientY, tipRows(`${st.xname || st.xlabel || "x"} = ${xfmt(rows[0].x)}`, rows));
+      else if (rows.length) {
+        // series sampled at different x: head with the pointer's x, and each value tagged with its own x
+        const same = rows.every(r => r.x === rows[0].x), xn = st.xname || st.xlabel || "x";
+        showTip(ev.clientX, ev.clientY, same ? tipRows(`${xn} = ${xfmt(rows[0].x)}`, rows)
+          : tipRows(`${xn} ≈ ${xfmt(xv)}`, rows.map(r => ({ ...r, value: `${r.value} (at ${xfmt(r.x)})` }))));
+      }
     });
     hit.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); hideTip(); });
     const showLegend = st.legend ?? series.length > 1;
@@ -417,12 +422,12 @@ export function barChart(el, o) {
       const col = resolve(st.colors && ns === 1 ? st.colors[i] : s.color) || catColor(si);
       const r = svgEl("rect", { x: x.toFixed(2), y: Math.min(y, y0).toFixed(2), width: Math.max(.8, sw - (ns > 1 ? .5 : 0)).toFixed(2), height: Math.max(.5, hgt).toFixed(2), fill: col, rx: Math.min(1.5, sw / 4) }, svg);
       r.addEventListener("pointermove", ev => showTip(ev.clientX, ev.clientY, st.tooltip ? st.tooltip(i, si) :
-        tipRows(st.labels[i], [{ name: s.name || st.ylabel || "value", value: yfmt(v), color: col, shape: "square" }, ...(st.overlay ? [{ name: st.overlay.name || "overlay", value: yfmt(st.overlay.values[i]), color: st.overlay.color || P.fg }] : [])])));
+        tipRows(st.labels[i], [{ name: s.name || st.ylabel || "value", value: yfmt(v), color: col, shape: "square" }, ...(st.overlay ? [{ name: st.overlay.name || "overlay", value: yfmt(st.overlay.values[i]), color: resolve(st.overlay.color) || P.fg }] : [])])));
       r.addEventListener("pointerleave", hideTip);
     }));
     svgEl("line", { x1: m.l, x2: W - m.r, y1: y0, y2: y0, class: "zero" }, svg);
     if (st.overlay) {
-      const oc = st.overlay.color || P.fg; let d = "";
+      const oc = resolve(st.overlay.color) || P.fg; let d = "";
       st.overlay.values.forEach((v, i) => { if (Number.isFinite(v)) d += (d ? "L" : "M") + (m.l + (i + .5) * bw).toFixed(1) + "," + Y(v).toFixed(1); });
       svgEl("path", { d, fill: "none", stroke: oc, "stroke-width": 1, opacity: .7 }, svg);
       st.overlay.values.forEach((v, i) => { if (Number.isFinite(v)) svgEl("circle", { cx: m.l + (i + .5) * bw, cy: Y(v), r: Math.min(2.6, bw / 3 + .8), fill: oc, stroke: P.surface, "stroke-width": 1, "pointer-events": "none" }, svg); });
@@ -433,7 +438,7 @@ export function barChart(el, o) {
     if (st.ylabel) txt(svg, 0, 0, st.ylabel, { "text-anchor": "middle", class: "ttl", transform: `translate(11,${(m.t + Hh - m.b) / 2}) rotate(-90)` });
     if (st.legend ?? (ns > 1 || st.overlay)) {
       const items = st.series ? series.map((s, i) => ({ label: s.name, color: s.color || catColor(i), shape: "square" })) : [{ label: st.name || st.ylabel || "value", color: st.color || P.ink2, shape: "square" }];
-      if (st.overlay) items.push({ label: st.overlay.name || "overlay", color: st.overlay.color || P.fg, shape: "dot" });
+      if (st.overlay) items.push({ label: st.overlay.name || "overlay", color: resolve(st.overlay.color) || P.fg, shape: "dot" });
       const lg = legend({ items }); lg.el.classList.add("chart-legend"); lg.el.style.marginLeft = m.l + "px"; host.append(lg.el);
     }
   }
@@ -571,6 +576,7 @@ const PAUSE = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true
 //            colors?: css[] (neuron identity; default catColor), labels?: string[], map?: "div" | "seq",
 //            range?: [lo, hi] (default: one symmetric range over all tiles and the sum), sum?: true (append "= Σ"),
 //            target?: Float32Array (n*n, e.g. K; appended after the sum as "≈ K"), targetLabel?: "K",
+//            off?: boolean[] (tiles drawn faded with a dashed outline and left out of the sum),
 //            tile?: 64 (px), onHover?(a | null), onClick?(a), tooltip?(a)})
 // Each tile is the outer product f_a f_a^T drawn as an n x n heatmap with the neuron's colour as a bar underneath:
 // "a neuron's rank-one tile". highlight(a) frames one tile (linked views); update({...}) redraws.
@@ -587,14 +593,14 @@ export function tiles(el, o) {
   }
   function build() {
     const F = st.factors || [], n = F[0]?.length || 0; if (!n) { wrap.replaceChildren(); return; }
-    const outs = F.map(outer), total = new Float32Array(n * n);
-    outs.forEach(a => { for (let p = 0; p < a.length; p++) total[p] += a[p]; });
+    const outs = F.map(outer), total = new Float32Array(n * n), isOff = i => !!st.off?.[i];
+    outs.forEach((a, i) => { if (!isOff(i)) for (let p = 0; p < a.length; p++) total[p] += a[p]; });
     let range = st.range;
     if (!range) { let m = 0, lo = Infinity, hi = -Infinity; for (const a of [...outs, total, ...(st.target ? [st.target] : [])]) for (const v of a) { m = Math.max(m, Math.abs(v)); lo = Math.min(lo, v); hi = Math.max(hi, v); } range = st.map === "div" ? [-m || -1, m || 1] : [lo, hi]; }
     wrap.style.setProperty("--tile", st.tile + "px");
     wrap.replaceChildren(); cells = [];
     const cell = (arr, label, color, a) => {
-      const cv = h("canvas"), c = h("div", { class: "tile" + (a == null ? " agg" : "") }, cv, color ? h("i", { class: "tile-sw", style: { "--sw": color } }) : null, label ? h("span", { class: "tile-lab", html: label }) : null);
+      const cv = h("canvas"), c = h("div", { class: "tile" + (a == null ? " agg" : isOff(a) ? " off" : "") }, cv, color ? h("i", { class: "tile-sw", style: { "--sw": color } }) : null, label ? h("span", { class: "tile-lab", html: label }) : null);
       paint(cv, arr, n, range);
       if (a != null) {
         c.addEventListener("pointerenter", () => st.onHover?.(a));

@@ -90,7 +90,5 @@
 }
 #homeo .u-transport { min-width: 0; }
 #homeo .u-scrub-wrap { min-width: 0; }
-#homeo .u-tstatus { white-space: normal; text-align: right; }
 #homeo .homeo-cloud-side, #homeo .homeo-cloud-ctl { min-width: 0; }
-#homeo .homeo-cross { color: var(--accent); font: 700 15px/1 var(--sans); }
 #homeo .homeo-lk-foot { font: 12px/1.45 var(--sans); color: var(--mute); margin: 2px 0 6px; }

@@ -5,7 +5,7 @@
 //
 // ringPlot(el, {angles, fields, colors?, signed?, range?, prefs?, showData?: true, dataColors?, size?: 340,
 //               angleTicks?: true, labels?, tooltip?(a, k), onHover?(a | null), onClick?(a)})
-//   angles: number[] (n): the data points' angles in radians (the stimuli on the ring), any order.
+//   angles: number[] or typed array (n): the data points' angles in radians (the stimuli on the ring), any order.
 //   fields: number[][] (k arrays of length n): neuron a's response at each data point.
 //   colors: css[] per neuron | "angle" (cyclic colour of each neuron's preferred angle) | default categorical.
 //   signed: force the signed layout (default: true when any response is negative).
@@ -22,7 +22,7 @@ export function ringPlot(el, o) {
   const cv = h("canvas"); el.replaceChildren(cv);
   let st = { size: 340, showData: true, angleTicks: true, ...o }, hl = null, hov = null, geom = null;
 
-  const order = () => { const a = st.angles.map((t, i) => [((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i]); a.sort((p, q) => p[0] - q[0]); return a; };
+  const order = () => { const a = Array.from(st.angles, (t, i) => [((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i]); a.sort((p, q) => p[0] - q[0]); return a; };
   const prefOf = f => { let sx = 0, sy = 0; f.forEach((v, i) => { const w = Math.max(0, v); sx += w * Math.cos(st.angles[i]); sy += w * Math.sin(st.angles[i]); }); return Math.atan2(sy, sx); };
   const colorOfField = a => Array.isArray(st.colors) ? resolve(st.colors[a]) : st.colors === "angle" ? angleColor(prefOf(st.fields[a])) : catColor(a);
 
@@ -30,7 +30,7 @@ export function ringPlot(el, o) {
     const S = Math.min(st.size, W), pad = st.angleTicks ? 20 : 8;
     if (S < 2 * pad + 8) return;   // a container caught mid-layout at a few pixels wide: nothing sensible to draw
     const ctx = hidpi(cv, S, S), cx = S / 2, cy = S / 2, R = S / 2 - pad;
-    const F = st.fields || [], signed = st.signed ?? F.some(f => f.some(v => v < 0));
+    const F = st.fields || [], signed = st.signed ?? F.some(f => Array.prototype.some.call(f, v => v < 0));
     let m = st.range || 0; if (!m) for (const f of F) for (const v of f) m = Math.max(m, Math.abs(v)); m = m || 1;
     const base = signed ? R * 0.6 : R * 0.5, amp = signed ? R * 0.38 : R * 0.48;
     const rad = v => base + amp * Math.max(-1, Math.min(1, v / m));

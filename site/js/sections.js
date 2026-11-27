@@ -16,7 +16,7 @@ export const SECTIONS = [
   { id: "similarity", nav: "What is similar" },
   { id: "readout", nav: "Reading the weights" },
   { id: "zoo", nav: "Zoo" },
-  { id: "more", nav: "What else fits" },
+  { id: "more", nav: "What else fits", js: false },
 ].map((s, i) => ({ js: true, ...s, num: i }));
 
 export const TITLE = "Neurons as Matrix Factorization Machines";

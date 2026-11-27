@@ -212,7 +212,7 @@ export async function init(root, ctx) {
     const k = cfg.e.k, d = cfg.ds.d, onRing = cfg.ds.name === "ring", r = ref[cfg.e.id];
     const colors = Array.from({ length: k }, (_, a) => catColor(a));
     const codeView = (box, src) => onRing
-      ? ringPlot(box, { angles: Array.from(cfg.ds.theta), fields: [], size: 250, range: r.ymax * 1.05, colors, signed: cfg.signed || cfg.e.spec.psi === "l1",
+      ? ringPlot(box, { angles: cfg.ds.theta, fields: [], size: 250, range: r.ymax * 1.05, colors, signed: cfg.signed || cfg.e.spec.psi === "l1",
           tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(cfg.ds.theta[i] * 180 / Math.PI)}°` }]),
           onHover: a => sel.set(a, src) })
       : heatmap(box, { values: new Float64Array(k * cfg.ds.T), rows: k, cols: cfg.ds.T, map: "div", range: [-r.ymax, r.ymax], square: false, cellH: 16, size: 320,

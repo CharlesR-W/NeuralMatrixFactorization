@@ -164,7 +164,7 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- the circuit
-  const rp = ringPlot(ringBox, { angles: Array.from(phase), fields: [], size: 300, range: amp[cond], colors: range(6).map(catColor), showData: false,
+  const rp = ringPlot(ringBox, { angles: phase, fields: [], size: 300, range: amp[cond], colors: range(6).map(catColor), showData: false,
     tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "phase", value: `${Math.round(phase[i] * DEG)}°` }, { name: "response", value: ui.fmt(curY ? curY[a * T + i] : NaN), color: catColor(a), shape: "line" }]) });
   let curY = null, live = null;
   function frame(heavy) {

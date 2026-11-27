@@ -470,10 +470,8 @@ function planeView(el, o) {
       gg.addEventListener("pointerleave", ui.hideTip);
     }
     const lg = ui.legend({ items: [{ label: "live run (converges)", color: "--fg", shape: "dot" }, { label: "replay (fails)", color: "--accent", shape: "ring" },
-      { label: "below ρ*", color: "--wash", shape: "square" }] });
+      { label: "measured failure, not playable", color: "--accent", shape: "cross" }, { label: "below ρ*", color: "--wash", shape: "square" }] });
     lg.el.classList.add("homeo-legend");
-    // the cross of a measured failure, drawn as on the plane (the legend component has no cross shape)
-    lg.el.insertBefore(ui.h("span", { class: "u-key" }, ui.h("span", { class: "homeo-cross", "aria-hidden": "true", text: "×" }), ui.h("span", { text: "measured failure, not playable" })), lg.el.lastChild);
     host.append(lg.el);
   }
   const txt = (parent, x, y, s, attrs = {}) => { const t = svgEl("text", { x, y, ...attrs }, parent); t.textContent = s; return t; };

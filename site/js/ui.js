@@ -38,6 +38,12 @@ export function h(tag, attrs = {}, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) e.append(c.el instanceof Node ? c.el : c);
   return e;
 }
+// setKids(el, ...kids): el.replaceChildren, skipping null / false (which replaceChildren would print as text) and
+// unwrapping components ({el}).
+export function setKids(el, ...kids) {
+  el.replaceChildren(...kids.flat().filter(c => c != null && c !== false).map(c => (c.el instanceof Node ? c.el : c)));
+  return el;
+}
 const put = (comp, parent) => { if (parent) parent.append(comp.el); return comp; };
 let uid = 0;
 const nextId = p => `${p}-${++uid}`;
@@ -311,6 +317,8 @@ export function chips(o) {
 // ---------------------------------------------------------------- transport
 // transport({onTick(speed) -> frame|null, onSeek(frame, i), onReset() -> frame|null, onRestore?(frame),
 //            speeds: [1, 4, 16], speed, timeFmt(t), autoplay, maxHistory: 400, watch: Element, replay?: bool, parent})
+// Methods: play pause toggle step reset record seek setSpeed destroy; clearHistory({all?}) drops the recorded frames
+// (all but the latest, or all); setStatus(text) shows a note beside the time (it wraps when long).
 // A frame is {t, ...anything you need to redraw that moment}. While playing and on screen, each animation frame
 // calls onTick(speed); returned frames are recorded (thinned by halves past maxHistory). Return {..., done: true,
 // doneLabel?} to pause. Scrubbing calls onSeek only. replay: true marks the whole figure as a precomputed replay
@@ -384,7 +392,8 @@ export function transport(o) {
     // reset(): calls onReset() and starts a fresh history from the frame it returns. Keeps the play state.
     reset() { frames = []; pos = -1; status.textContent = ""; const f = o.onReset?.(); if (f) { record(f); o.onSeek?.(f, 0); } else syncScrub(); },
     record, seek(i) { scrub.value = i; scrub.dispatchEvent(new Event("input")); },
-    clearHistory() { frames = frames.length ? [frames[frames.length - 1]] : []; pos = -1; syncScrub(); },
+    // clearHistory(): keep only the latest frame (a new run continues from it); clearHistory({all: true}): empty it.
+    clearHistory({ all = false } = {}) { frames = frames.length && !all ? [frames[frames.length - 1]] : []; pos = -1; if (all) showTime(null); syncScrub(); },
     setStatus(s) { status.textContent = s || ""; },
     destroy() { pause(); io.disconnect(); document.removeEventListener("visibilitychange", kick); },
   };
@@ -439,9 +448,10 @@ export function stats(o) {
 }
 
 // ---------------------------------------------------------------- legend and colour bar
-// legend({items: [{label, color, shape: "dot"|"square"|"line"|"dash"|"band"|"ring"|"input"|"tile", onHover?(on)}], title?, parent})
+// legend({items: [{label, color, shape: "dot"|"square"|"line"|"dash"|"band"|"ring"|"input"|"tile"|"cross", onHover?(on)}], title?, parent})
 // Shapes follow the object grammar: "input" (outlined square) = an input x node, "ring" (outlined circle) = a neuron
-// y node, "line" = an edge or a curve, "tile" = a rank-one tile; "dot" / "square" = filled marks (points, bars).
+// y node, "line" = an edge or a curve, "tile" = a rank-one tile; "dot" / "square" = filled marks (points, bars);
+// "cross" = a measured failure or an excluded point.
 export function legend(o) {
   const el = h("div", { class: "u-legend" }, o.title ? h("span", { class: "u-legend-title", html: o.title }) : null);
   const set = items => {

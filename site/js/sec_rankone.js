@@ -119,17 +119,17 @@ export async function init(root, ctx) {
 
   // ---------------------------------------------------------------- the strip of tiles
   const strip = tiles(stripBox, {
-    factors: [], tile: 64, range: [-1, 1], sum: false,
+    factors: [], tile: 64, range: [-1, 1], sum: true, target: K32(K), targetLabel: "K",
     onHover: a => { st.hov = a; drawSelection(); },
     onClick: a => { st.on.has(a) ? st.on.delete(a) : st.on.add(a); nSl.set(st.on.size); writeParams(); drawSums(); },
     tooltip: a => ui.tipRows(`neuron ${a + 1}`, [{ name: "in the sum", value: st.on.has(a) ? "yes" : "no" },
       { name: "share of the full seven-tile trace", value: ui.fmtPct(dot(F()[a], F()[a]) / F().reduce((s, f) => s + dot(f, f), 0), 0) }], st.on.has(a) ? "click to take it out" : "click to put it back"),
   });
   let tileSize = 0;
-  const sizeStrip = () => { const w = stripBox.clientWidth, ts = w < 480 ? 40 : w < 900 ? 60 : 84; if (w && ts !== tileSize) { tileSize = ts; strip.update({ tile: ts }); markOff(); } };
+  const sizeStrip = () => { const w = stripBox.clientWidth, ts = w < 480 ? 40 : w < 900 ? 60 : 84; if (w && ts !== tileSize) { tileSize = ts; strip.update({ tile: ts }); } };
 
   // ---------------------------------------------------------------- the three matrices and the curve
-  const G = new Float32Array(T * T), R = new Float32Array(T * T), Kf = K32(K);
+  const G = new Float32Array(T * T), R = new Float32Array(T * T);
   const ang = i => `${Math.round(theta[i] * DEG)}°`;
   const tip = (i, j) => {
     const rows = [{ name: "stimuli s, t", value: `${ang(i)}, ${ang(j)}` }, { name: "K", value: ui.fmt(K[i * T + j]), color: "--c-x", shape: "square" },
@@ -156,8 +156,8 @@ export async function init(root, ctx) {
   function drawSelection() {
     const a = shown(), f = F()[a];
     ring.highlight(a); strip.highlight(st.hov);
-    opTitle.replaceChildren(...[ui.h("i", { class: "rankone-sw", style: { "--sw": colorOf(a) } }), ui.h("span", { text: `Neuron ${a + 1}'s tile` }), ui.h("span", { class: "mute", html: "$f_a f_a^\\top$" }),
-      st.on.has(a) ? null : ui.h("span", { class: "mute", text: "(out of the sum)" })].filter(Boolean));
+    ui.setKids(opTitle, ui.h("i", { class: "rankone-sw", style: { "--sw": colorOf(a) } }), ui.h("span", { text: `Neuron ${a + 1}'s tile` }), ui.h("span", { class: "mute", html: "$f_a f_a^\\top$" }),
+      st.on.has(a) ? null : ui.h("span", { class: "mute", text: "(out of the sum)" }));
     ctx.renderMath(opTitle);
     op.update({ f, color: colorOf(a), signed: signed() });
   }
@@ -167,8 +167,7 @@ export async function init(root, ctx) {
     for (let p = 0; p < T * T; p++) { G[p] = f64[p]; R[p] = K[p] - f64[p]; }
     const err = distF(K, f64) / Knorm;
     hg.update({ values: G }); hr.update({ values: R, range: st.mag ? [-0.1, 0.1] : [-1, 1] });
-    strip.update({ factors: F(), labels: range(k).map(a => (st.on.has(a) ? `f${ui.sub(a + 1)}f${ui.sub(a + 1)}ᵀ` : "off")) });
-    markOff();
+    strip.update({ factors: F(), off: range(k).map(a => !st.on.has(a)), labels: range(k).map(a => (st.on.has(a) ? `f${ui.sub(a + 1)}f${ui.sub(a + 1)}ᵀ` : "off")) });
     if (st.hov != null) strip.highlight(st.hov);
     stats.update({ n: st.on.size, err });
     ring.update({ colors: range(k).map(a => (st.on.has(a) ? colorOf(a) : "--c-other")) });
@@ -176,22 +175,13 @@ export async function init(root, ctx) {
     lc.update({ series: CODES.map(c => ({ name: c.label, y: curve[c.id], color: c.id === st.code ? "--fg" : "--mute-2", width: c.id === st.code ? 2.2 : 1.3, dash: c.id !== st.code, dots: c.id === st.code })) });
     lc.setCursor(prefixN ?? null);
   }
-  // The strip shows every neuron's real tile (those out of the sum faded), so its own sum would be wrong: it is built
-  // with sum: false and the "= YᵀY ≈ K" cells are appended here, painted on the strip's colour scale.
-  function markOff() {
-    const wrap = stripBox.querySelector(".tiles"); if (!wrap) return;
-    wrap.querySelectorAll(".tile:not(.agg)").forEach((el, a) => el.classList.toggle("rankone-off", !st.on.has(a)));
-    wrap.querySelectorAll(".rankone-agg").forEach(e => e.remove());
-    const cell = (vals, label) => { const cv = ui.h("canvas"); paintDiv(cv, vals, T); return ui.h("div", { class: "tile agg rankone-agg" }, cv, ui.h("span", { class: "tile-lab", text: label })); };
-    wrap.append(ui.h("span", { class: "tile-op rankone-agg", text: "=" }), cell(G, "YᵀY"), ui.h("span", { class: "tile-op rankone-agg", text: "≈" }), cell(Kf, "K"));
-  }
   function drawAll() {
     codeSeg.set(st.code); nSl.set(st.on.size);
     note.textContent = CODE_NOTE[st.code];
     ring.update({ fields: F() });
     drawSums(); drawSelection();
   }
-  window.addEventListener("palettechange", () => { if (slot.isConnected) { markOff(); drawSelection(); } });
+  window.addEventListener("palettechange", () => { if (slot.isConnected) drawSelection(); });
   new ResizeObserver(sizeStrip).observe(stripBox);
   ctx.onParams(q => { readParams(q); st.hov = null; drawAll(); });
   drawAll();
@@ -279,12 +269,6 @@ function norm2(A) { let s = 0; for (const v of A) s += v * v; return Math.sqrt(s
 function distF(A, B) { let s = 0; for (let p = 0; p < A.length; p++) { const e = A[p] - B[p]; s += e * e; } return Math.sqrt(s); }
 function addOuter(G, f, c) { const n = f.length; for (let i = 0; i < n; i++) { const fi = c * f[i]; if (fi) for (let j = 0; j < n; j++) G[i * n + j] += fi * f[j]; } }
 function K32(K) { return Float32Array.from(K); }
-function paintDiv(cv, a, n) {
-  cv.width = n; cv.height = n;
-  const c = cv.getContext("2d"), im = c.createImageData(n, n), d = im.data, tab = lut("div");
-  for (let p = 0; p < n * n; p++) { const q = Math.max(0, Math.min(255, Math.round((a[p] + 1) / 2 * 255))) * 4; d[4 * p] = tab[q]; d[4 * p + 1] = tab[q + 1]; d[4 * p + 2] = tab[q + 2]; d[4 * p + 3] = 255; }
-  c.putImageData(im, 0, 0);
-}
 
 // rows of a nonnegative code, ordered by the circular mean of each response around the ring
 function orderByAngle(Y, theta) {
