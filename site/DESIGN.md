@@ -421,8 +421,8 @@ once per shape and restyled on `update({W, M, x, y})`, so it can follow a live r
   canvases in place; `sized` charts never read `clientWidth` on update (no forced layout).
 - Fetch precomputed data inside `init` and show a short "loading…" line in the slot meanwhile. Data paths are
   relative (`data/<id>/run.json`). The lab's manifest is `data/presets.json` (read it, never edit it).
-- Live learning in the browser comes from the JS engine (plan step B2, not yet built); until then figures use
-  precomputed data or fake data clearly marked as such.
+- Live learning in the browser comes from the JS engine (`js/engine/`, documented in `js/engine/ENGINE.md`);
+  failed or slow states the lab ships as replays are played with `replay: true`.
 
 ## 10. Before handing in
 
