@@ -26,29 +26,40 @@ const NP = "not provided";
 
 // ---------------------------------------------------------------- loading and the adapter
 // Each file loads on its own: a failure affects only its row or card, and is not cached (a retry fetches again).
+// load(id, { retry: true }) drops the page's copy and bypasses the browser's HTTP cache, so a retry reaches the
+// server even after a cacheable error response.
 const cache = new Map();
-export function load(id) {
+const STRUCT = ["data", "reference", "scores", "circuit"];   // without these nothing can be drawn: a schema failure
+export function load(id, { retry = false } = {}) {
+  if (retry) cache.delete(id);
   if (!cache.has(id)) {
-    const p = fetch(`data/cookbook/${FILE[id]}.json`).then(r => {
+    const p = fetch(`data/cookbook/${FILE[id]}.json`, retry ? { cache: "reload" } : {}).then(r => {
       if (!r.ok) throw new Error(`data/cookbook/${FILE[id]}.json: HTTP ${r.status}`);
       return r.json();
-    }).then(j => toEntry(j, id));
+    }).then(j => {
+      const e = toEntry(j, id), bad = e.missing.filter(k => STRUCT.includes(k));
+      if (bad.length) throw new Error(`data/cookbook/${FILE[id]}.json lacks ${bad.join(", ")}`);
+      return e;
+    });
     cache.set(id, p);
     p.catch(() => { if (cache.get(id) === p) cache.delete(id); });
   }
   return cache.get(id);
 }
 // attempt(el, id, render, what): a loading line in `el`, then render(entry) once the file arrives (render fills
-// `el`); on failure a one-line message with a Retry button in `el`. Resolves to the entry, or null on failure.
+// `el`); on failure to load, to validate or to render, a one-line message with a Retry button in `el` (a file that
+// loaded but could not be drawn is evicted, so Retry fetches it again). Resolves to the entry, or null on failure.
 export function attempt(el, id, render, what = "this example") {
-  const go = () => {
+  const go = (retry = false) => {
     el.classList.remove("en-failed");
     el.replaceChildren(ui.h("p", { class: "mute en-wait", text: `Loading ${what}…` }));
-    return load(id).then(e => { el.replaceChildren(); render(e); return e; }, err => {
+    const p = load(id, { retry });
+    return p.then(e => { el.replaceChildren(); render(e); return e; }).catch(err => {
       console.warn(err);
+      if (cache.get(id) === p) cache.delete(id);
       el.classList.add("en-failed");
       const btn = ui.h("button", { type: "button", class: "en-retry", text: "Retry" });
-      btn.addEventListener("click", () => { go().then(e => { if (e) el.dispatchEvent(new CustomEvent("entryload", { detail: e })); }); });
+      btn.addEventListener("click", () => { go(true).then(e => { if (e) el.dispatchEvent(new CustomEvent("entryload", { detail: e })); }); });
       el.replaceChildren(ui.h("p", { class: "en-err", role: "alert" }, `Could not load ${what} (${FILE[id]}.json). `, btn));
       return null;
     });
@@ -244,11 +255,11 @@ const CELLS = {
       { label: `${K} parts; their amounts`, role: "W", pair: true,
         mount: h => [viz(h, { height: W => (W - 16) / 5 * 2 + 4, maxW: 120, draw: (c, W) => { const s = (W - 16) / 5; comp.forEach((v, a) => paintImage(c, (a % 5) * (s + 4), Math.floor(a / 5) * (s + 4), s, v, g)); }, tip: ["patterns: NMF's parts", [{ name: "scale", value: "each to its largest pixel" }]] }),
           viz(h, { height: 34, maxW: 120, draw: (c, W, H) => paintMatrix(c, 0, 0, W, H, K, T, (a, t) => Hr[a][t], "seq"), tip: ["codes: how much of each part", [{ name: "rows", value: `${K} parts` }, { name: "columns", value: `${T} images` }]] })] },
-      { label: "image = its parts", role: "y", mount: h => viz(h, { height: 40, maxW: 140, draw: (c, W, H) => {
+      { label: "bars used", role: "y", mount: h => viz(h, { height: 40, maxW: 140, draw: (c, W, H) => {
         const s = 30, ps = supp(t0), y = 5; paintImage(c, 0, y, s, I[t0], g);
         c.fillStyle = P.ink2; c.font = "15px Inter, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        let x = s + 4; c.fillText("=", x + 7, y + s / 2); x += 16;
-        ps.forEach((a, i) => { if (i) { c.fillText("+", x + 7, y + s / 2); x += 16; } paintImage(c, x, y, s, comp[a], g); x += s + 2; });
+        let x = s + 4; c.fillText("→", x + 7, y + s / 2); x += 16;   // the parts its codes use, not a weighted sum
+        ps.forEach((a, i) => { if (i) x += 4; paintImage(c, x, y, s, comp[a], g); x += s + 2; });
       }, tip: [`image ${t0 + 1}`, [{ name: "parts used (NMF)", value: supp(t0).map(a => a + 1).join(" and ") }]] }) },
     ];
   },

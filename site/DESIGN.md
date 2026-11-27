@@ -127,9 +127,9 @@ Dividers are not focusable and have no id. Blurbs (verbatim in `sections.js`):
 **Pages.** `PAGES = [{id, file, nav, title, subtitle, case, byline, sections, parts}]` has one entry, `learning`
 (`index.html`). `main.js` builds the page named by `<body data-page>` and fills the masthead's title, subtitle, case
 (`case: [{href, text}]`, the numbered list `ol.case`) and byline note from its entry; `index.html` carries the same
-text so nothing flashes. The case, verbatim: 1. "One template, approximating a table by a product of two, covers
-compression, grouping, finding parts, unmixing and prediction." (`#intro`) 2. "A circuit with only local rules takes
-that template's two steps: activity settling is inference, synaptic change is learning. No loss function is stored
+text so nothing flashes. The case, verbatim: 1. "One viewpoint, approximating a table by a product of two, links
+compression, grouping, finding parts, unmixing and prediction." (`#intro`) 2. "A circuit with only local rules divides
+the work the same way: settling activity infers the codes, synaptic change learns. No loss function is stored
 anywhere." (`#hero`) 3. "Its physiological settings are an algorithm's parameters, and circuits compose into
 pipelines for several known factorizations." (`#cookbook`) A section that carries one of the three says so in a
 clause; `close` may refer to them rather than restate them. The rail and the phone sheet carry a "Pages" list above the parts, hidden while there is

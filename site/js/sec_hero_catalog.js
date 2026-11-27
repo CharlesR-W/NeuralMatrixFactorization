@@ -216,7 +216,7 @@ const PLAIN = [
 // A few words for why a setting is struck through, said beside its dial (the full reason shows on pointing at it).
 // dial: the dial whose option is struck ("penalty", "constraint", "matrix"); now: the current dial settings.
 const SHORT = [
-  [/lost positive definiteness/, d => (d === "penalty" ? "fails with rectified neurons" : "fails with whitening")],
+  [/lost positive definiteness/, d => (d === "penalty" ? "rectified runs failed" : "whitened runs failed")],
   [/only for linear neurons/, (d, now) => (d === "penalty" ? "with linear neurons only" : `not with ${now?.penalty === "whiten" ? "whitening" : "this normalization"}`)],
   [/depended on the seed/, () => "the answer depends on the seed"],
   [/Gaussian cloud was run with linear/, () => "linear neurons only"],

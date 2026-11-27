@@ -35,7 +35,7 @@ const RECIPES = {
       compute: `a point's two PCA coordinates, ${refl ? "rotated and reflected" : "rotated"} by a fixed map the initial weights decide`,
       key: "Colour: each point's angle in PCA's plane.",
       result: `${s.n_pass} of ${s.n_runs} runs found PCA's plane.`,
-      details: `<p><b>Criterion:</b> the largest principal-angle sine between the rows of the filters $M^{-1}W$ and PCA's two components is under $10^{-4}$. <b>Result:</b> ${s.n_pass} of ${s.n_runs} runs, every sine under ${sciUp(s.max_sine_all_runs)}.</p>` +
+      details: `<p><b>Criterion:</b> the largest principal-angle sine between the rows of the filters $M^{-1}W$ and PCA's two components is under $10^{-4}$, and the learning residual under $10^{-8}$. <b>Result:</b> ${s.n_pass} of ${s.n_runs} runs, every sine under ${sciUp(s.max_sine_all_runs)}.</p>` +
         `<p>A neuron is not a principal component: the outputs are PCA's coordinates mixed by an orthogonal map${refl ? " (here a rotation with a reflection)" : ""}, which depends on the initial weights.</p>`,
     };
   },
@@ -60,7 +60,7 @@ const RECIPES = {
       stages: [{ kind: "data", label: "images" }, { kind: "circuit", name: "rectified circuit", dials: dials(RECT) }],
       eq: [null, { settings: RECT }],
       learn: "each neuron's weights: the images averaged by its response, its bar plus the bars that co-occur with it",
-      compute: "which bars an image holds, one neuron per bar",
+      compute: "one response per bar, tracking its presence",
       result: `${d.n_pass} of ${d.n_runs} runs gave one neuron per bar; the weights are not NMF's parts.`,
       details: `<p><b>Criterion:</b> each bar matched to one neuron whose response correlates with the bar's presence at $r\\ge0.9$. <b>Result:</b> ${d.n_pass} of ${d.n_runs} runs; the smallest matched $r$ per run, ${span(d.min_corr.min, d.min_corr.max, 3)}. NMF (scikit-learn): smallest $r$ at least ${dn(e.scores.nmf_min_corr, 3)}.</p>` +
         `<p>Why the weights differ: the circuit fits the images' similarities, $X^\\top X\\approx Y^\\top Y$, not the images. A weight row is $\\langle y_a x^\\top\\rangle$, proportional to the response-weighted mean image, so in these runs only 34–39% of a neuron's weight lies on its bar. With a small activity cost (rectified sparse, $\\lambda=${sp.lam}$): ${sp.n_pass} of ${sp.n_runs} runs; one ended with a bar unmatched.</p>`,
@@ -80,23 +80,27 @@ const RECIPES = {
       details: `<p><b>Wiring:</b> stage 1 is the whitening circuit with both rules on mean-subtracted activity (the covariance rule; the two lines in its box), so it whitens the mixtures' covariance; its filter is applied to the uncentred mixtures, and stage 2, the rectified circuit with decay, takes the result.</p>` +
         `<p><b>Criterion:</b> after matching outputs to sources, the smallest correlation is at least 0.95. <b>Result:</b> ${c.n_pass} of ${c.n_runs} runs (5 datasets × 5 initial weights), smallest matched $r$ ${span(Math.min(...ok), Math.max(...ok), 4)}; in the other ${c.n_runs - c.n_pass}, stage 1 lost positive definiteness, and at half the learning rate ${c.n_retry_pass} of ${c.n_runs - c.n_pass} passed. FastICA: ${s.fastica.all.filter(v => v >= 0.95).length} of ${s.fastica.all.length}, ${span(s.fastica.min, s.fastica.max, 4)}.</p>` +
         `<p><b>Controls:</b> stage 1 alone leaves the sources mixed (smallest matched $|r|$ ${span(s.stage1_alone.min, s.stage1_alone.max, 2)}, none pass); stage 2 alone on the raw mixtures, ${span(s.stage2_alone.min, s.stage2_alone.max, 2)} (0 of ${s.stage2_alone.all.length}); whitening the uncentred second moment, as the plain circuit does, ${span(u.min, u.max, 3)} (${u.all.filter(v => v >= 0.95).length} of ${u.all.length}).</p>` +
-        `<p><b>Conditions:</b> the sources must be nonnegative and well grounded (each often near zero); with signed sources the pipeline passed ${s.signed_sources.all.filter(v => v >= 0.95).length} of ${s.signed_sources.all.length} runs. For such sources in the population model, the sources up to order give a zero-misfit fit (Plumbley 2002; Pehlevan, Mohan and Chklovskii 2017); uniqueness is not established and nothing guarantees a run reaches it.</p>`,
+        `<p><b>Conditions:</b> the sources must be nonnegative and well grounded (each often near zero); with signed sources the pipeline passed ${s.signed_sources.all.filter(v => v >= 0.95).length} of ${s.signed_sources.all.length} runs. For independent, nonnegative, well-grounded sources of unit variance, covariance whitening makes the sources, up to order, a zero-misfit fit (Plumbley 2002; Pehlevan, Mohan and Chklovskii 2017); on samples its uniqueness is not established, and nothing guarantees a run reaches it.</p>`,
     };
   },
   dynamics: e => {
     const s = e.scores, nf = s.n_runs - s.n_pass;
+    // runs whose scores met both criteria (a) and (b), whether or not every block converged (MATH.md 12.5)
+    const met = (s.agreement?.all || []).filter((v, i) => v >= 0.99 && s.r2_circuit_min?.all?.[i] >= 0.9).length;
     return {
-      name: "CCA of past and future", badge: "◐ reproduced by blocks in series, given delay lines and an associator", wide: true,
+      name: "CCA of past and future", badge: "◐ reproduced with a learned associator, given centred delay windows", wide: true,
       stages: [{ kind: "data", label: "movie" }, { kind: "offline", label: "delay lines, centring", note: "wiring, not learned" }, { kind: "circuit", name: "whitening circuit ×2", dials: dials(WHITE) },
         { kind: "block", label: "associator", note: "Hebbian, local" }, { kind: "circuit", name: "PCA circuit", dials: dials(PLAIN) }],
       eq: [null, null, { settings: WHITE }, null, { settings: PLAIN }],
       learn: "a whitening filter per window, a past-to-future associator, a PCA plane",
       compute: "from two frames, two numbers that track the ball's angle",
       key: "Colour: the ball's angle on its circle; play the movie to follow it.",
-      result: `${s.n_pass} of ${s.n_runs} runs matched CCA's two past variates and tracked the ball's angle.`,
+      result: met === s.n_runs
+        ? `All ${s.n_runs} runs matched the span of CCA's two past variates and tracked the ball's angle; in ${s.n_pass}, every block also converged.`
+        : `${s.n_pass} of ${s.n_runs} runs matched the span of CCA's two past variates and tracked the ball's angle.`,
       details: `<p><b>Wiring:</b> delay lines give past windows (frames $t$, $t-1$) and future windows ($t+1$, $t+2$), centred with their exact means; a whitening circuit on each; an associator from the whitened past to the whitened future, $\\Delta V\\propto\\langle z_fz_p^\\top\\rangle-V$, a Hebbian rule that needs the future and the delayed past at one synapse (the delay line supplies them); a PCA circuit on its output. Learned by local rules: the two whitening blocks, the associator and the PCA block. Not learned: the delay lines and the centring.</p>` +
         `<p><b>Criteria:</b> (a) the smallest canonical correlation between the circuit's two outputs and CCA's two past variates is at least 0.99; (b) the in-sample $R^2$ for the cosine and for the sine of the ball's angle are each at least 0.9. <b>Result:</b> ${s.n_pass} of ${s.n_runs} movies; the smallest canonical correlation with CCA's variates at least ${dn(s.agreement.min, 5)} in every run; the smaller $R^2$ per run ${span(s.r2_circuit_min.min, s.r2_circuit_min.max, 2)}, matching CCA's own.${nf ? ` In the other run a whitening block lost positive definiteness (again at half the rate); its scores met both criteria, but it counts as a failure.` : ""}</p>` +
-        `<p>The outputs still carry some pixel noise (6–8% of each variate's energy). A ball on a spring, seen through a strip of pixels, failed: its velocity was not recovered.</p>`,
+        `<p>The outputs still carry noise: pixel noise accounted for 6–8% of each reference past variate's energy. A ball on a spring, seen through a strip of pixels, failed: its velocity was not recovered.</p>`,
     };
   },
 };

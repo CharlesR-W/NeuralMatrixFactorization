@@ -38,7 +38,7 @@ const STEPS = [   // one sentence each, at most 25 words; no constant or stage v
   { id: "net", label: "Network", text: "Sixteen inputs drive seven neurons through feedforward weights $\\cW{W}$; through the lateral weights $\\cM{M}$ the neurons inhibit each other." },
   { id: "infer", label: "Inference", text: "For each stimulus the activity settles to a column of $\\cy{Y}$, solving a problem of least squares' form: $\\cW{W}$ in place of $A^\\top$, $\\cM{M}$ of <span class='hero-nw'>$A^\\top A$.</span>" },
   { id: "learn", label: "Learning", text: "From a random start, $\\cW{W}$ tracks the average of activity times input, $\\cM{M}$ of activity times activity: least squares' averages, never solved for <span class='hero-nw'>$A$.</span>" },
-  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$, times itself, is one rank-one tile; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which the two steps fit to <span class='hero-nw'>$\\cK{K}$.</span>" },
+  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$ gives one tile, its outer product; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which the two steps fit to <span class='hero-nw'>$\\cK{K}$.</span>" },
   { id: "all", label: "Try the dials", text: 'Each dial sets one ingredient; the box names what the circuit then computes. <a href="#dials">The next section</a> takes each dial alone.' },
 ];
 // the drawing's words, once each, beside the circuit's role symbols (they replace its tier labels)
@@ -719,8 +719,9 @@ export async function init(root, ctx) {
     play.keptFrom = kind === "warm" ? prev : null;
     if (kind === "warm") {
       msg = `<b>Kept</b> $W$, $M$ and $\\theta$ from the converged ${prevName}; steps count on from the switch.`;
-      // the run keeps the shifted run's threshold and lets it decay (MATH.md 2.5); the box shows the new setting only
-      if (prevInfo?.spec.alpha > 0 && !S.spec.alpha) msg += " The kept threshold $\\theta$ still acts and decays to zero; the box, which shows the new setting, leaves it out.";
+      // the run keeps any nonzero threshold (from a shifted run, perhaps several switches back) and lets it decay
+      // (MATH.md 2.5); the box shows the new setting only
+      if (!S.spec.alpha && play.sim?.state?.theta?.some(v => v !== 0)) msg += " The kept threshold $\\theta$ still acts and decays to zero; the box, which shows the new setting, leaves it out.";
     }
     else if (play.kind === "replay") msg = "<b>Replay</b> of a recorded run, not computed in your browser.";
     else if (prev && via !== "init") {

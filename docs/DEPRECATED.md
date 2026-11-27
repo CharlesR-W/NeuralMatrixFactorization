@@ -30,11 +30,11 @@ question and its lede the answer; every argued figure's title is a question.
   NMF, nonnegative ICA, CCA). `alternate`, new: Lloyd's algorithm one move at a time (`alternate-fig-kmeans`),
   where the two steps are named *inference* and *learning*.
 - **Part II, the circuit.** `hero`, the interactive, now in five steps (Network, Inference, Learning, What it fits,
-  All); it absorbed `rankone` and the old intro schematic. `dials`, new: three static comparisons of converged
+  Try the dials); it absorbed `rankone` and the old intro schematic. `dials`, new: three static comparisons of converged
   states, one per dial (`dials-fig-norm`, `dials-fig-shape`, `dials-fig-matrix`), and one dropdown; it replaced
   `homeo`, `nonlin` and `similarity`.
 - **Part III, recipes and readings.** `cookbook`, new: five cards built from the lab's results (`cookbook-grid`); it
-  replaced `zoo`. `versus`, now in three steps (linear, rectified, plain). `readout`, one figure in three steps
+  replaced `zoo`. `versus`, now in two steps (linear, rectified; the fix round removed "plain"). `readout`, one figure in three steps
   (weights, read, data). `close`, new and static, with no figure.
 - **Reference.** `more`.
 
@@ -45,16 +45,18 @@ badges appear only where a dial is cross-referenced.
 
 | | `v2-short` | now |
 |---|---|---|
-| height at 1440 px wide | 16,638 px | 14,728 px |
-| height at 390 px wide | 30,621 px | 26,949 px |
+| height at 1440 px wide | 16,638 px | 15,271 px |
+| height at 390 px wide | 30,621 px | 27,775 px |
 | sections | 10 | 9 |
-| words in the section fragments (`wc -w`, markup and dropdowns included; text built by the modules not counted) | 7,975 | 8,656 |
+| words in the section fragments (`wc -w`, markup and dropdowns included; text built by the modules not counted) | 7,975 | 9,689 |
 | figures | 13: 10 argued figures and the three small static diagrams in `more` | 14: 11 argued figures (the cookbook's five cards are one) and the same three diagrams |
 | maths dropdowns | 7 | 7: one in each argued section but `close` |
-| figure Details | 8 | 10 |
+| figure Details | 8 | 10, plus a Details in each of the cookbook's five cards and one under `close` (`close-details`), all new in the fix round |
 | catalogue of presets | the zoo, 8 cards | none; the cookbook's 5 cards come from the lab's results, not from presets |
 | rows of the correspondence table (`versus-fig-table`) | 13 | 8 |
 
+"Now" is the page after the last pass (2026-11-27), measured in a fresh load with every section initialised and every
+dropdown closed; when this section was first written (`703750d`) it measured 14,728 and 26,949 px and had 8,656 words.
 Heights of removed figures below are measured on `v2-short` at 1440 px wide (in that session the page measured
 16,626 px).
 
@@ -234,7 +236,7 @@ hold it.
 | `nonlin` | `seed` (and round 1's `psi`, `neuron`, `state`) | every key dropped |
 | `similarity` | `input` (and round 1's `alpha`, `matrix`, `time`, `seed`) | every key dropped |
 | `zoo` | none existed | every key dropped |
-| `versus` | `code`, `brk` | rewritten as `versus.step`: any `brk=plain` gives `plain`; otherwise `nonneg` gives `rectified` and `signed` (or none) `linear`; an unknown code is dropped and the default applies; a `versus.step` in the link wins |
+| `versus` | `code`, `brk` | rewritten as `versus.step`: any `brk=plain` gives `plain`; otherwise `nonneg` gives `rectified` and `signed` (or none) `linear`; an unknown code is dropped and the default applies; a `versus.step` in the link wins. Since the fix round `plain` is not a step: it falls back to `linear` and the key is cleared |
 | `readout` | `sgr`, `sgi`, `sgrev`, `tc`, `trev` | dropped; `trev=1` (or `true`) gives `readout.step=data` unless the link sets a step |
 
 `hero` keeps `preset`, `seed` and `mode` and gains `step` (`net`, `infer`, `learn`, `fit`, `all`); a link with a
@@ -314,6 +316,93 @@ Still on the page: `versus-deriv-hysteresis`, `versus-deriv-limits`, `readout-de
   rail), the transport's `onTick` (`{manual}`), `lineChart` (`tickValues`, `xTickValues`), `circuit` (`tiers`,
   `mark`, `markLabel`). No exported function was removed from `ui.js`, `charts.js` or `circuit.js`; `main.js` lost
   `dialOf` and `navLabel`, and the kit lost its zoo demo.
+
+### The fix round (`68ca17e`) and the last pass
+
+After review, a fix round (commit `68ca17e`) stated the case in the masthead, gave each dial one name, added the
+bridge $K=X^\top X\approx Y^\top Y$ to `hero`, made the cookbook cards lighter, and corrected claims against MATH.md. A
+last pass on the same day corrected twenty more wordings. What they removed, by section:
+
+#### Introduction (`intro`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Layer panel of `intro-fig-template` | picking a pattern drew its rank-one layer, the pattern times its row of amounts ("layer *a*: column *a* × row *a*") | 0.1 | `layer: true` in `templateFigure` (the `.fp-layer` block of `factorPic`); the layer clause of the selection line; the `.intro-tpl-in` grid rule | picking a pattern counts the images that use it; "the product $AY$ is the sum of six layers" is in Details |
+| Gallery column heads "its two factors", "what they mean" | that every row draws both factors | 0.7 | the `en-head-row` strings; `.en-factors::before`, `.en-meaning::before` | "what comes out", "what it means"; the caption says that for unmixing and dynamics only the codes are drawn |
+| Gallery "image = its parts" (last pass) | an image as an equality with an unweighted sum of NMF's parts, each scaled on its own | 0.1, 0.7, 12.3 | the `=` and `+` of the parts row's last cell | "bars used": the image, an arrow and the parts its codes use |
+| "this one template" (last pass) | that compression, grouping, parts, unmixing and prediction are five instances of one template | 0.1, 0.7, 0.8 | lede, figure title "What can the same template do?", "five uses of it" | "related methods unmix signals or link a movie's past to its future"; "What can factorizations do?"; "five related uses" |
+
+#### Two steps (`alternate`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| The transport's scrubber; $A$ drawn to scale | the moves recorded so far; $A$ as a block a few pixels wide | 0.2 | `.u-scrub` hidden; $A$'s `fp-cv` hidden (`.alt-a-off`) | a progress bar over the whole run (`.alt-prog`); a wider $A$ (`.alt-a`, "not to scale") |
+
+#### The circuit (`hero`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| "least squares, for comparison" rows of the equation box at Network, Inference and Learning | $A^\top A$ and $A^\top x$ above the circuit's lines | 0.3 | `EQ.{net,infer,learn}.mode: "compare"` (now `"circuit"`); `eqbox` draws them only with `compare: true`, which only the kit sets | the step sentences ("least squares' form", "never solved for $A$") and `hero-deriv-ls` |
+| Factorization picture $K\approx Y^\top\times Y$ at "What it fits" (and at "Try the dials" when $p=2$) | target, $Y^\top$ and $Y$ linked; clicking $K$ picked a stimulus | 2.1.2 | `row.fpK`; `.hero-fp` | the table $Y$ with the tile strip under it, ending "≈ K" (`target`, `targetLabel` back on `tiles`); for many stimuli a pair $Y^\top Y\approx K$ (`fpG`, `fpT`, `.hero-pairpic`) |
+| Physiological names beside the dial labels | "· homeostasis", "· nonlinearity", "· input statistics" | 2 | the `D.brain` span in the dial label | the name alone; the physiological description is in each `dials` figure's title (`DIALS.brain` is read only by the kit) |
+| Formula labels of the target | "$K-\alpha\mathbf 1\mathbf 1^\top$", "$cGG^\top$" | 2.1.4, 4.7 | `targetLabel` strings | "K, shifted", "K, shuffled", "K, predictive" |
+| Constants in the stat tiles and gists | "$\lVert\langle yy^\top\rangle-\gamma I\rVert$", the prediction $\gamma(\sigma/\beta)^{p-1}$, the Gram tile's formula; $\sigma_i^{1/2}$, $\sigma_i^2$, $\rho=8$, $\rho=2>\rho^*=1.27$, "canonical (CCA) subspace" | 2.1.2, 4.2, 4.7, 5 | `secondStat` strings; `INFO[*].gist` in `sec_hero_catalog.js` | words without constants; 1.27 only in the replay's gist; "top two past-score directions" |
+| Lede clause; figure title | "with lateral decay the synapses track two averages, not the patterns"; "…where are the factors?" | 0.3 | fragment | the bridge `hero-eq-bridge`; "…what do they factor?" |
+| Bridge gloss (last pass) | "the circuit factors it with its responses $Y$ as both factors" | 0.1, 2.1.2 | fragment | "here the circuit fits $K$ with $Y^\top Y$, not $X$ with $AY$"; the lede's fit is scoped to the default setting, and Details give the condition (lateral decay, no shift, unit gains) |
+
+#### What chooses the factorization (`dials`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Panel head "$y\ge0$, $+\lambda\mathbf 1^\top y$" | the rectified sparse cost term | 2.2 | `heads[2].term` | "$y\ge0$ + cost" |
+| "mostly in faint tails" in the caption of `dials-fig-matrix` | where the narrowing happens | 4.3 | caption | Details, with the widths at half height |
+| Bridge sentence "the same circuit fits a predictive similarity" | the cookbook's dynamics as one circuit | 4.7, 12.5 | prose | "builds such a table from blocks" |
+
+#### Cookbook (`cookbook`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Lede outcome computed from the files | the five statuses joined into one sentence | 12.7 | `data-slot="cookbook-outcome"`, `outcome()` | a fixed lede and a `.sec-uses` line |
+| Per-card match line, caveat and note | criterion and counts; the caveat; unmixing's "each stage alone fails" | 12.1-12.5 | `rc.match`, `rc.caveat`, `rc.note`; `.en-match`, `.en-caveat`, `.en-note` and their grid areas | one result line (`.en-result`) and a Details in each card (`details.en-det`) with the criterion, counts, controls and conditions; "where FastICA succeeds" is gone |
+| Labels on the wiring's arrows | $x$; $x$, $h$; frames, windows, $z$, $u$ | 12 | `edges` in `RECIPES` | unlabelled arrows (`sketch.js` hides bare stage variables unless `edgeSymbols`) |
+| Dial-1 badge on stage 1's rule; dashed true sources | a badge before $\Delta M$; dashed traces | 12.4 | `dialBadgeHtml(1)` in `eq.tex`; `dash` in `paintTraces` | the $\Delta W$ and $\Delta M$ lines without badge; the true sources as a pale wide band |
+| Lines of the grid's Details | "true sources dashed", "group colours matched…", "8 frames a second", "MATH.md 12.x" per card | 12 | `init` HTML | in each card; 8 frames a second only in the gallery |
+
+#### Rule = algorithm (`versus`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Third step "Without *M*" (`plain`) | plain gradient descent with fitted step $s=c\,a$ ($c=4.18$); right matrix "$\langle yy^\top\rangle$, in the gradient only" | 3.4 | `STEPS[2]`, `CODES[*].c`, `cfg.plain`; `.versus-fitbadge`, `.versus-mt` | one sentence after the figure (9-11% on held-out linear runs; one rectified run collapsed at twice the rate); the numbers in `versus-deriv-plain` |
+| Gap chart "Gap between the codes' $Y^\top Y$" | the Gram gap over the steps, log scale, rounding level $10^{-13}$; its caption clause and Details paragraph | 3.2, 3.5 | `gapChart`, `drawChart`, `gramGap`, `covOf`, `pow10`, `ref.gramNorm`, the `lineChart` import; `.versus-chart` | nothing; the badge holds the largest code difference so far |
+| Dial badge in each table row | one badge per dial row | 2.4 | the badges in the row heads; the caption's "(MATH.md 2.4, 3.2)" and "under the conditions above" | a dial column (`.versus-gk`) with one cell per dial; a caption that defines $\beta$, $\gamma$, $\bar y$, $\mathbf 1$ and, since the last pass, names the conditions |
+
+#### Reading the weights, close and sources (`readout`, `close`, `more`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| `readout` lede, second sentence (fix round) | field centres and nearest neighbours read given the preferred angles | 7.2 | prose | a general sentence, "what was learned can be read from them"; the last pass narrowed it back to centres and neighbours given the input angles |
+| `close` lede | "Nothing stores a loss…; three settings chose which algorithm" | — | fragment | the masthead's three points and the hero lede |
+| Clause of `more-sources` | "whose rules come out Hebbian and anti-Hebbian" | 2.3 | prose | nothing in `more`; the claim is in `hero-deriv-saddle` |
+| Pointer in `more-trust` | "in its section 8, what failed"; "failed to converge" | 8 | prose | "lists what failed"; "lost positive definiteness and stopped" |
+
+#### Shell changes
+
+- **Masthead.** The subtitle lost ": the template, a circuit that computes it with local rules, and recipes for known
+  factorizations". Three linked points follow it (`ol.case`, from `PAGES[].case`). The last pass reworded the first two:
+  "One template … covers compression, grouping, finding parts, unmixing and prediction" became "One viewpoint …
+  links …", and "takes that template's two steps: activity settling is inference, synaptic change is learning" became
+  "divides the work the same way: settling activity infers the codes, synaptic change learns".
+- **Dial names.** Dial 3 "the matrix" became "the similarity table" (in `DIALS.name`, the dials figure's title, the
+  table's labels and the equation box's blanks). Setting names did not change. The extra dials "normalization, not
+  local" and "controls, a Gaussian set" became "normalization: settings that are not local" and "the similarity table:
+  controls and a Gaussian cloud". The hero's last step "All" became "Try the dials" (its id is still `all`). The
+  legend "weight > 0 / < 0" became "W, M > 0 / < 0".
+- **Equation box.** The default fit line lost $\tfrac14T^{-2}$, $\lambda\langle\mathbf 1^\top y\rangle$, $K-\alpha\mathbf 1\mathbf 1^\top$ and
+  $cGG^\top$ for words ("subject to", "with the shifted table", "with an activity cost"); the exact forms are behind
+  `exact: true`, which only the kit uses.
+- **Components removed.** `ui.callout` and `ui.zooCard`; `.callout*` in `base.css`, `.zoo-*` in `kit.css`.
+- **Anchors.** No static id was lost and `OLD_ANCHORS` did not change. New ids: `hero-eq-bridge`, `versus-deriv-plain`,
+  `close-details`.
 
 ## Round 1: the shortening (from `v1-long`)
 

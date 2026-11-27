@@ -65,8 +65,8 @@ export const PAGES = [
   { id: "learning", file: "index.html", nav: "What the synapses learn", title: TITLE,
     subtitle: "Matrix factorization as the basic abstraction for what neurons learn.",
     case: [
-      { href: "#intro", text: "One template, approximating a table by a product of two, covers compression, grouping, finding parts, unmixing and prediction." },
-      { href: "#hero", text: "A circuit with only local rules takes that template's two steps: activity settling is inference, synaptic change is learning. No loss function is stored anywhere." },
+      { href: "#intro", text: "One viewpoint, approximating a table by a product of two, links compression, grouping, finding parts, unmixing and prediction." },
+      { href: "#hero", text: "A circuit with only local rules divides the work the same way: settling activity infers the codes, synaptic change learns. No loss function is stored anywhere." },
       { href: "#cookbook", text: "Its physiological settings are an algorithm's parameters, and circuits compose into pipelines for several known factorizations." },
     ],
     byline: "Every example is small and synthetic; how far to trust them is said at the end.",

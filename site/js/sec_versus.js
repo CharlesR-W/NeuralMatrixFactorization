@@ -26,7 +26,7 @@ const STEPS = [
     legend: `${LEG_A}${LEG_N}; ${LEG_YY}` },
   { id: "rectified", label: "Rectified", code: "nonneg", glyph: "rectified", markLabel: "the preconditioner",
     text: "Rectified neurons: with one extra term, the memory $(1-a)h_n$, the codes agree to rounding.",
-    legend: `${LEG_A}'s smooth part${LEG_N}; $h_n$, how far each silent neuron's drive fell short of firing at step $n$; ${LEG_YY}` },
+    legend: `${LEG_A}'s smooth part${LEG_N}; $h_n$, the drive left over at step $n$ (zero if firing, $\\le0$ if silent); ${LEG_YY}` },
 ];
 const FIRST = STEPS[0].id;
 const EXACT = 1e-9;   // a relative code difference below this is rounding (circuit solved to 1e-10, iterate to 1e-12)

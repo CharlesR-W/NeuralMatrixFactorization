@@ -1,22 +1,22 @@
 <!-- Section versus: fragment owned by this section's author (WP5). Every id and data-slot starts with "versus-". -->
 <header class="sec-head">
   <h2>Is the learning rule an algorithm, or only like one?</h2>
-  <p class="lede">An algorithm, exactly: with batch learning and settled activity, each learning step moves the codes one gradient-descent step on the fit, preconditioned by the lateral weights <span class="role" data-role="M">M</span>. This holds for linear neurons with lateral decay and matched rates; rectified neurons need one memory term more.</p>
+  <p class="lede">An algorithm, exactly: with batch learning and settled activity, each learning step moves the codes one gradient-descent step on the fit, preconditioned by the lateral weights <span class="role" data-role="M">M</span>. This holds for linear neurons with matched effective decays; rectified neurons need one memory term more.</p>
 </header>
-<p class="sec-uses">Uses: <a href="#hero">the circuit</a>, which fits $K$, how alike each pair of inputs is, by $Y^\top Y$; <a href="#dials">the three dials</a>; <a href="#hero-fig-main">the ring of stimuli</a>.</p>
+<p class="sec-uses">Uses: <a href="#hero">the circuit</a>, whose unshifted decay setting fits $K\approx Y^\top Y$, with $K$ how alike each pair of inputs is; <a href="#dials">the three dials</a>; <a href="#hero-fig-main">the ring of stimuli</a>.</p>
 
 <figure class="fig card wide" id="versus-fig-pair">
   <div class="fig-title fig-q">Do the circuit and the algorithm take the same steps?</div>
   <div data-slot="versus-pair" class="versus-slot"><p class="mute versus-loading">Loading…</p></div>
   <figcaption>Left the circuit, right the algorithm, from the same start; the badge is their codes' largest difference so far.</figcaption>
   <details class="fig-details"><summary>Details</summary>
-    <p>Conditions (<a href="https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md">MATH.md</a> 3.2): batch learning with exact inference, the lateral rule with decay ($p=2$), matched effective decays $a:=\eta_W\beta=\eta_M\gamma$ with $0\le a&lt;1$, a positive definite start $M_0\succ0$, and $\eta_\theta=\eta_W$ when the similarity is shifted. The equation box uses unit gains $\beta=\gamma=1$, so $a=\eta$.</p>
+    <p>Conditions (<a href="https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md">MATH.md</a> 3.2): batch learning with exact inference, the lateral rule with decay ($p=2$), matched effective decays $a:=\eta_W\beta=\eta_M\gamma$ with $0\le a&lt;1$, a positive definite start $M_0\succ0$, and $\eta_\theta=\eta_W$ whenever the bias $\theta$ is nonzero (a shifted similarity, or a bias kept from a shifted run). The equation box uses unit gains $\beta=\gamma=1$, so $a=\eta$.</p>
     <p>Circuit: the presets <code>ring.geometric.signed.decay</code> ($\eta=0.05$, 400 steps shown) and <code>ring.geometric.nonneg.decay</code> ($\eta=0.3$, 800 steps): ring data, $k=7$ neurons, $d=16$ inputs, $T=120$ stimuli, seed 0, run past the convergence criterion. Algorithm (<a href="https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md">MATH.md</a> 3.5): it starts from the circuit's initial code $Y_0=\mathrm{infer}(W_0,M_0,\theta_0;X)$, takes $M_0$ as its first preconditioner and uses all $T$ stimuli at each step. For rectified neurons the memory term is $(1-a)\,h_n$, where $h_n$, the previous step's subgradient, is the one selected at the previous code (at the start the circuit's $H_0=W_0X-\theta_0\mathbf 1^\top-M_0Y_0$, then the algorithm's own); the dropdown below derives it.</p>
     <p>The badge is the largest over the steps so far of $\max|Y_c-Y_i|$ over all entries, relative to the largest circuit response at that step; "agree to rounding" means below $10^{-9}$ (the circuit's activity is solved to a tolerance of $10^{-10}$, the algorithm's to $10^{-12}$).</p>
   </details>
 </figure>
 
-<p>Without <span class="role" data-role="M">M</span>, plain gradient descent with its step size fitted to one run stayed on average 9-11% from the circuit's $Y^\top Y$ on other linear runs, and collapsed to all-zero codes on rectified neurons at twice the rate. So the circuit's physiological settings are this algorithm's parameters, the page's third point:</p>
+<p>Without <span class="role" data-role="M">M</span>, plain gradient descent, its step size fitted separately for each configuration, stayed on average 9-11% from the circuit's $Y^\top Y$ on held-out linear runs, and one rectified run at twice the rate collapsed to all-zero codes. So the circuit's physiological settings are this algorithm's parameters, the page's third point:</p>
 
 <figure class="fig card wide" id="versus-fig-table">
   <div class="fig-title fig-q" id="versus-params">What does each circuit parameter stand for?</div>
@@ -24,7 +24,7 @@
     <table class="data versus-table">
       <thead><tr><th scope="col" class="versus-gk" aria-label="Dial"></th><th scope="col">In the circuit</th><th scope="col">In the objective</th><th scope="col">In the algorithm</th></tr></thead>
       <tbody>
-        <tr><td rowspan="3" class="versus-gk versus-gk-none"></td><th scope="row" data-label="In the circuit">feedforward weights $W$</th><td data-label="Objective">$\langle yx^\top\rangle/\beta$ at a batch fixed point</td><td data-label="Algorithm">the starting code only: then $W$ drops out</td></tr>
+        <tr><td rowspan="3" class="versus-gk versus-gk-none"></td><th scope="row" data-label="In the circuit">feedforward weights $W$</th><td data-label="Objective">$\langle yx^\top\rangle/\beta$ at a batch fixed point</td><td data-label="Algorithm">the initial code and, for constrained neurons, the initial memory $H_0$ only: then $W$ drops out</td></tr>
         <tr><th scope="row" data-label="In the circuit">lateral weights $M$</th><td data-label="Objective">$\langle yy^\top\rangle/\gamma$ at a batch fixed point, with decay</td><td data-label="Algorithm">the preconditioner, a running average of $\langle yy^\top\rangle/\gamma$</td></tr>
         <tr><th scope="row" data-label="In the circuit">learning rates $\eta$</th><td data-label="Objective">none: speed and stability only</td><td data-label="Algorithm">the step size $a=\eta_W\beta=\eta_M\gamma$, if matched</td></tr>
       </tbody>
@@ -37,11 +37,11 @@
       </tbody>
       <tbody class="versus-g">
         <tr><th scope="rowgroup" rowspan="2" class="versus-gk"><span class="dial-badge" data-dial="3" role="img" aria-label="dial 3">3</span>the similarity table</th><th scope="row" data-label="In the circuit">input $x$</th><td data-label="Objective">the similarity table $K=X^\top X$</td><td data-label="Algorithm">the data term of the gradient</td></tr>
-        <tr><th scope="row" data-label="In the circuit">threshold $\theta$, shift $\alpha$</th><td data-label="Objective">the shift $K_\alpha=K-\alpha\mathbf 1\mathbf 1^\top$</td><td data-label="Algorithm">the term $(\alpha/\beta)\,\bar y\mathbf 1^\top$; $\theta$: the starting code only</td></tr>
+        <tr><th scope="row" data-label="In the circuit">threshold $\theta$, shift $\alpha$</th><td data-label="Objective">the shift $K_\alpha=K-\alpha\mathbf 1\mathbf 1^\top$</td><td data-label="Algorithm">the term $(\alpha/\beta)\,\bar y\mathbf 1^\top$; $\theta$: the initial code and memory only</td></tr>
       </tbody>
     </table>
   </div>
-  <figcaption>The algorithm column holds for batch learning with matched decay rates. $\beta$ and $\gamma$ are the decay gains of the $W$ and $M$ rules (1 in the equation box), $\bar y$ the mean response and $\mathbf 1$ a vector of ones.</figcaption>
+  <figcaption>The algorithm column assumes the exact conditions of the figure above: batch learning, exact inference, lateral decay, matched effective decays. $\beta$ and $\gamma$ are the decay gains of the $W$ and $M$ rules (1 in the equation box), $\bar y$ the mean response and $\mathbf 1$ a vector of ones.</figcaption>
 </figure>
 
 <details class="deriv" id="versus-deriv-identity">
