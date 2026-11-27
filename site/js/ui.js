@@ -99,9 +99,17 @@ export const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
 
 // ---------------------------------------------------------------- visibility-aware animation loop
 // Runs fn(dtSeconds) on every animation frame while `el` is on screen and the browser tab is visible. {stop()}.
+// While a live transport of another figure is the one advancing (see `transport`), fn is held (not called; the
+// loop keeps its time base), so a decorative loop never competes with the figure the reader is using.
 export function animate(el, fn) {
   let on = false, raf = 0, last = 0, stopped = false, vis = false;
-  const frame = ts => { if (!on || stopped) return; const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60; last = ts; fn(dt); raf = requestAnimationFrame(frame); };
+  const frame = ts => {
+    if (!on || stopped) return;
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60; last = ts;
+    const act = TR.active;
+    if (!act || act.watch.contains(el) || el.contains(act.watch)) fn(dt);
+    raf = requestAnimationFrame(frame);
+  };
   const sync = () => {
     const want = vis && document.visibilityState === "visible" && !stopped;
     if (want && !on) { on = true; last = 0; raf = requestAnimationFrame(frame); }
@@ -111,6 +119,32 @@ export function animate(el, fn) {
   io.observe(el);
   document.addEventListener("visibilitychange", sync);
   return { stop() { stopped = true; sync(); io.disconnect(); document.removeEventListener("visibilitychange", sync); }, get running() { return on; } };
+}
+
+// ---------------------------------------------------------------- frame-aligned rate limit for redraws
+// const due = every(100); ... if (due() || final) redrawStats();  due() is true at most once per `ms`, on the first
+// animation frame of each period of the page's frame clock (document.timeline), so the throttled DOM and SVG updates
+// of every figure and of the transport readout land in the same frames ("DOM frames"). Why: any DOM change makes the
+// browser lay out and repaint the page (25 ms or more a frame on a throttled phone here), while a canvas redraw does
+// not, so a frame with no DOM change is cheap. A new DOM frame also waits until 1.5 times the measured length of
+// the last one has passed after it, so on a slow device DOM frames take at most about 40% of the time and the
+// canvases keep moving in between. Call due() once per frame (every tick), and test a slower one only when a
+// faster one is due (`const dom = domDue(), heavy = dom && heavyDue()`), with periods that are multiples of each
+// other (100, 200, 300 ms). DESIGN.md section 9.
+const frameNow = () => document.timeline?.currentTime ?? performance.now();
+const FR = { t: NaN, dom: NaN, cost: 0 };   // the current frame's time, the last DOM frame's time, its measured length
+export function every(ms) {
+  let slot = -1;
+  return (force = false) => {
+    const now = frameNow();
+    if (now !== FR.t) {   // a new frame: if the last one was a DOM frame, measure how long it took
+      if (FR.t === FR.dom && now - FR.t < 400) FR.cost = 0.6 * FR.cost + 0.4 * (now - FR.t);
+      FR.t = now;
+    }
+    const s = Math.floor(now / ms);
+    if (force || (s !== slot && (now === FR.dom || !(now - FR.dom < 2.5 * FR.cost)))) { slot = s; FR.dom = now; return true; }
+    return false;
+  };
 }
 
 // ---------------------------------------------------------------- linked selection
@@ -323,6 +357,29 @@ export function chips(o) {
 // calls onTick(speed); returned frames are recorded (thinned by halves past maxHistory). Return {..., done: true,
 // doneLabel?} to pause. Scrubbing calls onSeek only. replay: true marks the whole figure as a precomputed replay
 // (a "replay" tag next to the time), for traces that are not computed live in the browser.
+// One at a time: all transports share one animation-frame loop, and per frame at most one of them advances. Of
+// those that are playing, on screen (`watch`) and in a visible tab, it is the one the reader last interacted with
+// (pointerdown, keydown, focus or a click inside its `watch` element or its controls) if that one is among them,
+// otherwise the one with the most visible pixels. The others are held, not paused: they keep their play state
+// (`playing` stays true, the element gets the class "held") and resume when they become the one that advances.
+// `ui.animate` loops of other figures are held while a transport advances.
+const TR = { all: new Set(), active: null, last: null, raf: 0 };
+function trSchedule() { if (!TR.raf) TR.raf = requestAnimationFrame(trFrame); }
+function trFrame() {
+  TR.raf = 0;
+  let pick = null, best = -1;
+  for (const t of TR.all) if (t.live()) {
+    if (t === TR.last) { pick = t; break; }
+    if (t.px > best) { best = t.px; pick = t; }
+  }
+  if (TR.active !== pick) { TR.active?.setHeld(false); TR.active = pick; }
+  for (const t of TR.all) t.setHeld(t !== pick && t.live());
+  if (!pick) return;
+  pick.tick();
+  for (const t of TR.all) if (t.live()) { trSchedule(); return; }
+  if (TR.active) { TR.active = null; }
+}
+const TR_THRESHOLDS = Array.from({ length: 96 }, (_, i) => +(0.05 + i * 0.01).toFixed(2));
 export function transport(o) {
   const speeds = normOpts((o.speeds || [1, 4, 16]).map(s => (typeof s === "object" ? s : { value: s, label: `×${s}` })));
   const maxH = o.maxHistory || 400;
@@ -337,24 +394,37 @@ export function transport(o) {
   spd.el.classList.add("u-speed"); spd.el.title = "Steps per animation frame";
   const tag = o.replay ? h("span", { class: "u-replay-tag", title: "A precomputed trace, not computed live in your browser" }, "replay") : null;
   const el = h("div", { class: "u-transport" }, play, step, reset, h("div", { class: "u-scrub-wrap" }, scrub, h("div", { class: "u-tline" }, h("span", {}, time, tag), status)), speeds.length > 1 ? spd : null);
-  let speed = spd.get(), playing = false, frames = [], pos = -1, onScreen = false, raf = 0, wantAuto = !!o.autoplay && !reducedMotion();
+  let speed = spd.get(), playing = false, frames = [], pos = -1, onScreen = false, wantAuto = !!o.autoplay && !reducedMotion();
 
   const setPlayIcon = () => { play.innerHTML = playing ? ICON.pause : ICON.play; play.setAttribute("aria-label", playing ? "Pause" : "Play"); el.classList.toggle("playing", playing); };
   const showTime = f => { time.textContent = f ? fmtT(f.t) : ""; };
   const syncScrub = () => { scrub.max = Math.max(0, frames.length - 1); scrub.value = pos < 0 ? frames.length - 1 : pos; el.classList.toggle("scrubbed", pos >= 0); };
-  const record = f => {
+  const readoutDue = every(100);
+  // lazy: while playing, the time and the scrubber follow at most every 100 ms (in the frames where the sections'
+  // throttled views redraw too); always at once when the run stops or is recorded from outside the loop
+  const record = (f, lazy = false) => {
     if (!f) return;
     frames.push(f);
-    if (frames.length > maxH) frames = frames.filter((_, i) => i % 2 === 0 || i === frames.length - 1);
-    showTime(f); syncScrub();
+    let thinned = false;
+    if (frames.length > maxH) { frames = frames.filter((_, i) => i % 2 === 0 || i === frames.length - 1); thinned = true; }
+    if (!lazy || thinned || readoutDue()) { stale = false; showTime(f); syncScrub(); } else stale = true;
   };
-  const tick = () => {
+  let stale = false, dirty = false;
+  const flush = () => { if (stale) { stale = false; showTime(frames[frames.length - 1]); syncScrub(); } };
+  // a run that stops between frames (pause, step, held) redraws in full from its latest frame through onSeek, so
+  // sections may throttle their views while playing; a run that ends with done draws its own final frame
+  const settle = () => { flush(); if (dirty && pos < 0 && frames.length) { dirty = false; o.onSeek?.(frames[frames.length - 1], frames.length - 1); } };
+  const tick = (lazy = false) => {
     const f = o.onTick(speed);
-    if (f) { record(f); if (f.done) { pause(); status.textContent = f.doneLabel || "converged"; } }
+    if (f) { dirty = !f.done; record(f, lazy && !f.done); if (f.done) { pause(); status.textContent = f.doneLabel || "converged"; } }
   };
   const live = () => playing && onScreen && document.visibilityState === "visible";
-  const loop = () => { if (!live()) { raf = 0; return; } tick(); raf = playing ? requestAnimationFrame(loop) : 0; };
-  const kick = () => { if (live() && !raf) raf = requestAnimationFrame(loop); };
+  let held = false;
+  const me = {
+    live, tick: () => tick(true), px: 0, watch: null,
+    setHeld(b) { if (b !== held) { held = b; el.classList.toggle("held", b); if (b) settle(); } },
+  };
+  const kick = () => { if (live()) trSchedule(); };
   const resumeFromScrub = () => {
     if (pos < 0) return;
     if (o.onRestore) { frames = frames.slice(0, pos + 1); o.onRestore(frames[pos]); }
@@ -362,27 +432,38 @@ export function transport(o) {
     pos = -1; syncScrub();
   };
   function startPlay() { resumeFromScrub(); status.textContent = ""; playing = true; setPlayIcon(); kick(); }
-  function pause() { playing = false; setPlayIcon(); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function pause() { playing = false; setPlayIcon(); me.setHeld(false); settle(); }
   play.addEventListener("click", () => (playing ? pause() : startPlay()));
-  step.addEventListener("click", () => { pause(); resumeFromScrub(); status.textContent = ""; tick(); });
+  step.addEventListener("click", () => { pause(); resumeFromScrub(); status.textContent = ""; tick(); settle(); });
   reset.addEventListener("click", () => api.reset());
   scrub.addEventListener("input", () => {
-    pause(); const i = +scrub.value;
+    // the slider may lag the history by up to 100 ms while playing: its end means the latest frame
+    const i0 = +scrub.value, atEnd = i0 >= +scrub.max; dirty = false; pause();
+    const i = atEnd ? frames.length - 1 : Math.min(i0, frames.length - 1); scrub.value = i;
     pos = i >= frames.length - 1 ? -1 : i;
     const f = frames[i]; if (f) { showTime(f); o.onSeek?.(f, i); }
     el.classList.toggle("scrubbed", pos >= 0);
   });
   const watch = o.watch || el;
+  me.watch = watch;
   watch.addEventListener("keydown", e => {
     if (e.key === " " && !e.target.closest("input[type=text], input[type=number], select, textarea, button")) { e.preventDefault(); playing ? pause() : startPlay(); }
   });
+  // the reader's last interaction picks which playing transport advances (see the comment above `transport`)
+  const touched = () => { if (TR.last !== me) { TR.last = me; kick(); } };
+  for (const t of new Set([watch, el])) for (const ev of ["pointerdown", "keydown", "focusin", "click"]) t.addEventListener(ev, touched, { capture: true, passive: true });
   const io = new IntersectionObserver(es => {
-    onScreen = es[es.length - 1].isIntersecting;
+    const e = es[es.length - 1];
+    onScreen = e.isIntersecting;
+    me.px = onScreen ? e.intersectionRect.width * e.intersectionRect.height : 0;
+    if (!onScreen) { me.setHeld(false); settle(); }   // leaves the screen mid-run: redraw in full from its latest frame
     if (onScreen && wantAuto) { wantAuto = false; startPlay(); }
     if (onScreen) kick();
-  }, { threshold: 0.05 });
+  }, { threshold: TR_THRESHOLDS });
   io.observe(watch);
-  document.addEventListener("visibilitychange", kick);
+  TR.all.add(me);
+  const onVis = () => { if (document.visibilityState !== "visible") settle(); kick(); };
+  document.addEventListener("visibilitychange", onVis);
 
   const api = {
     el,
@@ -390,12 +471,15 @@ export function transport(o) {
     get playing() { return playing; }, get frames() { return frames; }, get speed() { return speed; },
     setSpeed(v) { speed = v; spd.set(v); },
     // reset(): calls onReset() and starts a fresh history from the frame it returns. Keeps the play state.
-    reset() { frames = []; pos = -1; status.textContent = ""; const f = o.onReset?.(); if (f) { record(f); o.onSeek?.(f, 0); } else syncScrub(); },
-    record, seek(i) { scrub.value = i; scrub.dispatchEvent(new Event("input")); },
+    reset() { frames = []; pos = -1; dirty = false; stale = false; status.textContent = ""; const f = o.onReset?.(); if (f) { record(f); o.onSeek?.(f, 0); } else syncScrub(); },
+    record, seek(i) { flush(); scrub.value = Math.max(0, Math.min(frames.length - 1, i)); scrub.dispatchEvent(new Event("input")); },
     // clearHistory(): keep only the latest frame (a new run continues from it); clearHistory({all: true}): empty it.
     clearHistory({ all = false } = {}) { frames = frames.length && !all ? [frames[frames.length - 1]] : []; pos = -1; if (all) showTime(null); syncScrub(); },
     setStatus(s) { status.textContent = s || ""; },
-    destroy() { pause(); io.disconnect(); document.removeEventListener("visibilitychange", kick); },
+    destroy() {
+      dirty = false; pause(); io.disconnect(); document.removeEventListener("visibilitychange", onVis);
+      TR.all.delete(me); if (TR.last === me) TR.last = null; if (TR.active === me) TR.active = null;
+    },
   };
   setPlayIcon();
   return put(api, o.parent);

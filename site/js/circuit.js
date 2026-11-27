@@ -77,28 +77,31 @@ export function circuit(el, o) {
     return tipRows(`neuron y${sub(hit.i + 1)}`, rows);
   }
   const maxAbs = (A, R, C, skipDiag) => { let m = 0; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (!(skipDiag && i === j)) m = Math.max(m, Math.abs(at(A, C, i, j))); return m || 1; };
+  // set an attribute only when its value changes (a live run restyles hundreds of edges per frame, most unchanged)
+  const sa = (e, k, v) => { const c = e._a || (e._a = {}); if (c[k] !== v) { c[k] = v; e.setAttribute(k, v); } };
   function paint() {
     if (!parts) return;
     const { nIn, nOut } = st, div = cmap("div");
     const wmax = st.wmax || maxAbs(st.W, nOut, nIn), mmax = st.mmax || maxAbs(st.M, nOut, nOut, true);
     const f = focus || ext;
     const touches = (a, j, kind) => !f || (f.kind === "y" ? (kind === "W" ? a === f.i : a === f.i || j === f.i) : (kind === "W" && j === f.i));
-    const edgeCol = (v, role) => st.edgeColor === "role" ? P.role[role] : rgbToCss(div(v >= 0 ? 0.92 : 0.08));
+    const pos = rgbToCss(div(0.92)), neg = rgbToCss(div(0.08));
+    const edgeCol = (v, role) => st.edgeColor === "role" ? P.role[role] : v >= 0 ? pos : neg;
     for (const e of parts.wEdges) {
       const v = at(st.W, nIn, e.a, e.j), q = Math.abs(v) / wmax, on = touches(e.a, e.j, "W");
       const hide = q < st.minEdge;
-      e.el.setAttribute("stroke", edgeCol(v, "W"));
-      e.el.setAttribute("stroke-width", (0.4 + 3.2 * Math.min(1, q)).toFixed(2));
-      e.el.setAttribute("stroke-opacity", hide ? 0 : ((on ? 0.18 + 0.8 * Math.min(1, q) : 0.05)).toFixed(3));
-      e.el.setAttribute("stroke-dasharray", st.edgeColor === "role" && v < 0 ? "4 3" : "");
+      sa(e.el, "stroke", edgeCol(v, "W"));
+      sa(e.el, "stroke-width", (0.4 + 3.2 * Math.min(1, q)).toFixed(2));
+      sa(e.el, "stroke-opacity", hide ? "0" : ((on ? 0.18 + 0.8 * Math.min(1, q) : 0.05)).toFixed(3));
+      sa(e.el, "stroke-dasharray", st.edgeColor === "role" && v < 0 ? "4 3" : "");
     }
     for (const e of parts.mEdges) {
       const v = at(st.M, nOut, e.a, e.b), q = Math.abs(v) / mmax, on = touches(e.a, e.b, "M");
       const hide = q < st.minEdge;
-      e.el.setAttribute("stroke", edgeCol(v, "M"));
-      e.el.setAttribute("stroke-width", (0.4 + 3 * Math.min(1, q)).toFixed(2));
-      e.el.setAttribute("stroke-opacity", hide ? 0 : ((on ? 0.18 + 0.8 * Math.min(1, q) : 0.05)).toFixed(3));
-      e.el.setAttribute("stroke-dasharray", st.edgeColor === "role" && v < 0 ? "4 3" : "");
+      sa(e.el, "stroke", edgeCol(v, "M"));
+      sa(e.el, "stroke-width", (0.4 + 3 * Math.min(1, q)).toFixed(2));
+      sa(e.el, "stroke-opacity", hide ? "0" : ((on ? 0.18 + 0.8 * Math.min(1, q) : 0.05)).toFixed(3));
+      sa(e.el, "stroke-dasharray", st.edgeColor === "role" && v < 0 ? "4 3" : "");
     }
     const fill = (vals, n, max) => {
       if (!vals) return () => P.surface;
@@ -108,10 +111,10 @@ export function circuit(el, o) {
       return i => rgbToCss(f2(nonneg ? vals[i] / m : 0.5 + 0.5 * vals[i] / m));
     };
     const fx = fill(st.x, nIn, st.xmax), fy = fill(st.y, nOut, st.ymax);
-    parts.inNodes.forEach((n, j) => { n.setAttribute("fill", fx(j)); n.setAttribute("stroke", P.role.x); n.setAttribute("opacity", f && f.kind === "x" && f.i !== j ? 0.55 : 1); });
-    parts.outNodes.forEach((n, a) => { n.setAttribute("fill", fy(a)); n.setAttribute("stroke", P.role.y); n.setAttribute("opacity", f && f.kind === "y" && f.i !== a ? 0.55 : 1); });
-    parts.outRing.forEach((n, a) => { const c = resolve(st.nodeColors?.[a]); n.setAttribute("stroke", c || P.fg); n.setAttribute("opacity", c ? 1 : (f && f.kind === "y" && f.i === a ? 0.9 : 0)); });
-    parts.groups.forEach(([role, t]) => t.setAttribute("fill", P.roleText[role]));
+    parts.inNodes.forEach((n, j) => { sa(n, "fill", fx(j)); sa(n, "stroke", P.role.x); sa(n, "opacity", f && f.kind === "x" && f.i !== j ? "0.55" : "1"); });
+    parts.outNodes.forEach((n, a) => { sa(n, "fill", fy(a)); sa(n, "stroke", P.role.y); sa(n, "opacity", f && f.kind === "y" && f.i !== a ? "0.55" : "1"); });
+    parts.outRing.forEach((n, a) => { const c = resolve(st.nodeColors?.[a]); sa(n, "stroke", c || P.fg); sa(n, "opacity", c ? "1" : (f && f.kind === "y" && f.i === a ? "0.9" : "0")); });
+    parts.groups.forEach(([role, t]) => sa(t, "fill", P.roleText[role]));
   }
   function draw(Wd) {
     const k = `${Wd}|${st.nIn}|${st.nOut}|${st.height}|${st.groupLabels}|${(st.inLabels || []).join()}|${(st.outLabels || []).join()}`;

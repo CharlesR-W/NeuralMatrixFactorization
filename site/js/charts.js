@@ -56,15 +56,21 @@ export function hidpi(canvas, w, hgt) {
 }
 // calls draw(width) now (if visible), whenever the container's width changes, and after a theme change (first
 // running onTheme(), e.g. to repaint an offscreen buffer). Returns {redraw, disconnect}. Exported for ring.js etc.
+// redraw() reuses the width last measured (the ResizeObserver keeps it current) instead of reading clientWidth, so
+// a chart updated many times per frame does not force a synchronous layout of the page each time.
 export function sized(el, draw, onTheme) {
   let w = 0, queued = false;
   const run = () => { queued = false; const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } };
-  const ro = new ResizeObserver(() => { const cw = Math.floor(el.clientWidth); if (cw > 0 && cw !== w && !queued) { queued = true; requestAnimationFrame(run); } });
+  const ro = new ResizeObserver(es => {
+    const cr = es[es.length - 1].contentRect, cw = Math.floor(el.clientWidth);
+    if (cr.width === 0 && cr.height === 0) { w = 0; return; }   // hidden: measure again when shown
+    if (cw > 0 && cw !== w && !queued) { queued = true; requestAnimationFrame(run); }
+  });
   ro.observe(el);
   const theme = () => { onTheme?.(); const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } };
   window.addEventListener("palettechange", theme);
   run();
-  return { redraw: () => { const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } }, disconnect: () => { ro.disconnect(); window.removeEventListener("palettechange", theme); } };
+  return { redraw: () => { if (w > 0) { draw(w); return; } const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } }, disconnect: () => { ro.disconnect(); window.removeEventListener("palettechange", theme); } };
 }
 let measureCtx = null;
 const textWidth = (s, font = "10.5px Inter, system-ui, sans-serif") => {
@@ -85,7 +91,7 @@ const mapOf = m => (typeof m === "function" ? m : cmap(m || "seq"));
 export function heatmap(el, o) {
   el.classList.add("chart");
   const wrap = h("div", { class: "hm-wrap" }); const cv = h("canvas"); wrap.append(cv); el.replaceChildren(wrap);
-  let st = { colorbar: true, square: true, ...o }, cb = null, geom = null, hover = null, ext = null;
+  let st = { colorbar: true, square: true, ...o }, cb = null, geom = null, hover = null, ext = null, drawnRange = null;
   const off = document.createElement("canvas");
   const lab = h("div", { class: "hm-labels" }); wrap.append(lab);
   if (st.colorbar) { cb = colorbar({ map: typeof st.map === "string" ? st.map : "seq", label: st.zlabel, range: [0, 1] }); el.append(cb.el); }
@@ -101,10 +107,11 @@ export function heatmap(el, o) {
       st._range = st.map === "div" ? [-Math.max(Math.abs(lo), Math.abs(hi)) || 1, Math.max(Math.abs(lo), Math.abs(hi)) || 1] : [lo, hi === lo ? lo + 1 : hi];
     } else st._range = st.range;
   }
+  let offImg = null;   // reused between frames of the same shape
   function paintOff() {
     const R = st.rows, C = st.cols; if (!R || !C) return;
-    off.width = C; off.height = R;
-    const ctx = off.getContext("2d"), img = ctx.createImageData(C, R), d = img.data;
+    if (off.width !== C || off.height !== R) { off.width = C; off.height = R; offImg = null; }
+    const ctx = off.getContext("2d"), img = offImg || (offImg = ctx.createImageData(C, R)), d = img.data;
     const table = typeof st.map === "function" ? null : lut(st.map || "seq");
     const f = table ? null : st.map;
     const [lo, hi] = st._range, k = 255 / ((hi - lo) || 1);
@@ -134,8 +141,27 @@ export function heatmap(el, o) {
     if (st.square && R > C) { chh = cw = maxS / R; }
     const mw = cw * C, mh = chh * R;
     const Wt = Math.ceil(ml + mw + 2), Ht = Math.ceil(mh + mb + 2);
-    geom = { ml, mt: 1, cw, chh, mw, mh };
-    const ctx = hidpi(cv, Wt, Ht);
+    geom = { ml, mt: 1, cw, chh, mw, mh, Wt, Ht, gr, gc, band, ctx: hidpi(cv, Wt, Ht) };
+    paintCanvas();
+    // labels (HTML so they stay crisp and selectable): only those that fit
+    lab.replaceChildren();
+    const fitR = fitR0, fitC = fitC0;
+    if (showRL && fitR) st.rowLabels.forEach((s, i) => lab.append(h("span", { style: { right: `${Wt - ml + band + 4}px`, top: `${1 + (i + .5) * chh - 5}px` } }, s)));
+    if (showCL && fitC) st.colLabels.forEach((s, j) => lab.append(h("span", { style: { left: `${ml + (j + .5) * cw}px`, top: `${mh + band + 5}px`, transform: "translateX(-50%)" } }, s)));
+    if (gr && !fitR) gr.forEach(g => g.label && lab.append(h("span", { style: { right: `${Wt - ml + band + 4}px`, top: `${1 + (g.start + g.end) / 2 * chh - 5}px` } }, g.label)));
+    if (gc && !fitC) gc.forEach(g => g.label && lab.append(h("span", { style: { left: `${ml + (g.start + g.end) / 2 * cw}px`, top: `${mh + band + 5}px`, transform: "translateX(-50%)" } }, g.label)));
+    if (st.xlabel) lab.append(h("span", { class: "hm-axis", style: { left: `${ml + mw / 2}px`, top: `${Ht - 13}px`, transform: "translateX(-50%)" } }, st.xlabel));
+    if (st.ylabel) lab.append(h("span", { class: "hm-axis", style: { left: "7px", top: `${1 + mh / 2}px`, transform: "translate(-50%, -50%) rotate(-90deg)" } }, st.ylabel));
+    wrap.style.width = Wt + "px"; wrap.style.height = Ht + "px";
+    if (cb) { cb.set({ range: st._range, label: st.zlabel, map: typeof st.map === "string" ? st.map : "seq", ticks: st.ticks, fmt: st.cbfmt }); cb.el.style.marginLeft = ml + "px"; cb.el.style.width = Math.min(220, Math.max(90, mw)) + "px"; }
+    drawnRange = st._range;
+  }
+  // the canvas only (matrix, group bands, marks), on the geometry of the last draw(): a new frame of values, a mark
+  // or a hover moves no label and resizes nothing
+  function paintCanvas() {
+    if (!geom) return;
+    const { ctx, ml, cw, chh, mw, mh, Wt, Ht, gr, gc, band } = geom;
+    ctx.clearRect(0, 0, Wt, Ht);
     ctx.imageSmoothingEnabled = cw < 1 || chh < 1;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(off, ml, 1, mw, mh);
@@ -154,17 +180,6 @@ export function heatmap(el, o) {
     }
     if (hover) { ctx.strokeStyle = P.fg; ctx.lineWidth = 1.25; ctx.strokeRect(ml + hover[1] * cw, 1 + hover[0] * chh, Math.max(cw, 2), Math.max(chh, 2)); }
     if (st.role) { ctx.fillStyle = P.role[st.role] || P.fg; ctx.fillRect(ml, 0, mw, 1); }
-    // labels (HTML so they stay crisp and selectable): only those that fit
-    lab.replaceChildren();
-    const fitR = fitR0, fitC = fitC0;
-    if (showRL && fitR) st.rowLabels.forEach((s, i) => lab.append(h("span", { style: { right: `${Wt - ml + band + 4}px`, top: `${1 + (i + .5) * chh - 5}px` } }, s)));
-    if (showCL && fitC) st.colLabels.forEach((s, j) => lab.append(h("span", { style: { left: `${ml + (j + .5) * cw}px`, top: `${mh + band + 5}px`, transform: "translateX(-50%)" } }, s)));
-    if (gr && !fitR) gr.forEach(g => g.label && lab.append(h("span", { style: { right: `${Wt - ml + band + 4}px`, top: `${1 + (g.start + g.end) / 2 * chh - 5}px` } }, g.label)));
-    if (gc && !fitC) gc.forEach(g => g.label && lab.append(h("span", { style: { left: `${ml + (g.start + g.end) / 2 * cw}px`, top: `${mh + band + 5}px`, transform: "translateX(-50%)" } }, g.label)));
-    if (st.xlabel) lab.append(h("span", { class: "hm-axis", style: { left: `${ml + mw / 2}px`, top: `${Ht - 13}px`, transform: "translateX(-50%)" } }, st.xlabel));
-    if (st.ylabel) lab.append(h("span", { class: "hm-axis", style: { left: "7px", top: `${1 + mh / 2}px`, transform: "translate(-50%, -50%) rotate(-90deg)" } }, st.ylabel));
-    wrap.style.width = Wt + "px"; wrap.style.height = Ht + "px";
-    if (cb) { cb.set({ range: st._range, label: st.zlabel, map: typeof st.map === "string" ? st.map : "seq", ticks: st.ticks, fmt: st.cbfmt }); cb.el.style.marginLeft = ml + "px"; cb.el.style.width = Math.min(220, Math.max(90, mw)) + "px"; }
   }
   const pick = ev => {
     if (!geom) return null;
@@ -174,26 +189,33 @@ export function heatmap(el, o) {
   };
   cv.addEventListener("pointermove", ev => {
     const p = pick(ev);
-    if (!p) { if (hover) { hover = null; sz.redraw(); st.onHover?.(null); api._linkHover?.(null); } hideTip(); return; }
+    if (!p) { if (hover) { hover = null; repaint(); st.onHover?.(null); api._linkHover?.(null); } hideTip(); return; }
     const [i, j] = p, v = get(i, j);
-    if (!hover || hover[0] !== i || hover[1] !== j) { hover = p; sz.redraw(); st.onHover?.(i, j, v); api._linkHover?.(i, j); }
+    if (!hover || hover[0] !== i || hover[1] !== j) { hover = p; repaint(); st.onHover?.(i, j, v); api._linkHover?.(i, j); }
     const content = st.tooltip ? st.tooltip(i, j, v) : tipRows(null, [
       { name: st.ylabel || "row", value: st.rowLabels ? st.rowLabels[i] : i },
       { name: st.xlabel || "col", value: st.colLabels ? st.colLabels[j] : j },
       { name: (st.zlabel || "value").replace(/\$/g, ""), value: fmt(v) }]);
     showTip(ev.clientX, ev.clientY, content);
   });
-  cv.addEventListener("pointerleave", () => { hover = null; hideTip(); sz.redraw(); st.onHover?.(null); api._linkHover?.(null); });
+  cv.addEventListener("pointerleave", () => { hover = null; hideTip(); repaint(); st.onHover?.(null); api._linkHover?.(null); });
   cv.addEventListener("click", ev => { const p = pick(ev); if (p && st.onClick) st.onClick(p[0], p[1], get(p[0], p[1])); });
   normalise(); paintOff();
   const sz = sized(el, draw, paintOff);
+  const repaint = () => (geom ? paintCanvas() : sz.redraw());
+  const sameRange = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
   const api = {
     el,
     update(d) {
       if (ArrayBuffer.isView(d) || Array.isArray(d)) d = { values: d };
-      st = { ...st, ...d }; normalise(); paintOff(); sz.redraw();
+      // new values of the same shape at the same colour range: repaint the canvas only
+      const valuesOnly = Object.keys(d).every(k => k === "values" || (k === "range" && sameRange(d.range, st._range)));
+      const shape0 = st.rows + "x" + st.cols;
+      st = { ...st, ...d }; normalise(); paintOff();
+      if (valuesOnly && geom && shape0 === st.rows + "x" + st.cols && sameRange(st._range, drawnRange)) paintCanvas();
+      else sz.redraw();
     },
-    mark(i, j = null) { const n = i == null && j == null ? null : [i, j]; if (JSON.stringify(n) === JSON.stringify(ext)) return; ext = n; sz.redraw(); },
+    mark(i, j = null) { const n = i == null && j == null ? null : [i, j]; if (ext === n || (ext && n && ext[0] === n[0] && ext[1] === n[1])) return; ext = n; repaint(); },
     get range() { return st._range; },
     get shape() { return [st.rows, st.cols]; },
     destroy() { sz.disconnect(); el.replaceChildren(); },
@@ -227,15 +249,42 @@ export function lineChart(el, o) {
   el.classList.add("chart");
   const host = h("div"); el.replaceChildren(host);
   let st = { height: 220, ...o }, svg = null, X = null, Y = null, cursorLine = null, lg = null;
+  let lastKey = "", lastFmt = null, parts = null, series = [];
   const xsOf = s => s.x || st.x || s.y.map((_, i) => i);
+  const ok = (xv, yv) => Number.isFinite(xv) && Number.isFinite(yv) && (!st.xlog || xv > 0) && (!st.ylog || yv > 0);
+  // one series' marks: the band and the line as path data, dots or points as circles (rebuilt)
+  const bandD = (s, xs) => {
+    let d = "";
+    xs.forEach((xv, i) => { if (ok(xv, s.band[1][i])) d += (d ? "L" : "M") + X(xv).toFixed(1) + "," + Y(s.band[1][i]).toFixed(1); });
+    for (let i = xs.length - 1; i >= 0; i--) if (ok(xs[i], s.band[0][i])) d += "L" + X(xs[i]).toFixed(1) + "," + Y(s.band[0][i]).toFixed(1);
+    return d ? d + "Z" : "";
+  };
+  const lineD = (s, xs) => { let d = "", pen = false; xs.forEach((xv, i) => { const yv = s.y[i]; if (!ok(xv, yv)) { pen = false; return; } d += (pen ? "L" : "M") + X(xv).toFixed(1) + "," + Y(yv).toFixed(1); pen = true; }); return d; };
+  const circles = (gg, s, xs) => { if (s.dots || s.points) xs.forEach((xv, i) => { if (ok(xv, s.y[i])) svgEl("circle", { cx: X(xv), cy: Y(s.y[i]), r: s.r || 3, fill: s.color, stroke: P.surface, "stroke-width": 1, opacity: s.points ? .85 : 1 }, gg); }); };
   function draw(W) {
-    host.replaceChildren();
-    const Hh = st.height, series = st.series.map((s, i) => ({ ...s, color: resolve(s.color) || catColor(i) }));
+    const Hh = st.height;
+    series = st.series.map((s, i) => ({ ...s, color: resolve(s.color) || catColor(i) }));
     const m = { l: st.ylabel ? 56 : 42, r: 12, t: 8, b: st.xlabel ? 38 : 22 };
-    svg = svgEl("svg", { width: W, height: Hh, viewBox: `0 0 ${W} ${Hh}`, role: "img", "aria-label": st.ylabel || "line chart" }, host);
     const allX = series.flatMap(xsOf), allY = series.flatMap(s => [...s.y, ...(s.band ? [...s.band[0], ...s.band[1]] : [])]);
     const nd = ([a, b], log) => (a < b ? [a, b] : log ? [a / 10, b * 10] : [a - 1, b + 1]);   // a single point still gets an axis
     const xr = st.xrange || nd(extent(allX, st.xlog), st.xlog), yr = st.yrange || (st.ylog ? nd(extent(allY, true), true) : pad(extent(allY)));
+    const showLegend = st.legend ?? series.length > 1;
+    // same frame (size, axes, references, series styles, legend, theme): move the marks only, build nothing
+    const key = JSON.stringify([W, Hh, xr, yr, !!st.xlog, !!st.ylog, st.xlabel ?? "", st.ylabel ?? "", P.fg, P.surface,
+      (st.refs || []).map(r => [r.x, r.y, r.label, r.color]), series.map(s => [s.name, s.color, !!s.dash, s.width, !!s.points, !!s.dots, s.r, !!s.band]), showLegend]);
+    if (key === lastKey && parts && lastFmt[0] === st.xfmt && lastFmt[1] === st.yfmt) {
+      series.forEach((s, i) => {
+        const p = parts[i], xs = xsOf(s);
+        if (p.band) p.band.setAttribute("d", bandD(s, xs));
+        if (p.line) p.line.setAttribute("d", lineD(s, xs));
+        if (s.dots || s.points) { p.gg.querySelectorAll("circle").forEach(c => c.remove()); circles(p.gg, s, xs); }
+      });
+      if (st.cursor != null) api.setCursor(st.cursor);
+      return;
+    }
+    lastKey = key; lastFmt = [st.xfmt, st.yfmt];
+    host.replaceChildren();
+    svg = svgEl("svg", { width: W, height: Hh, viewBox: `0 0 ${W} ${Hh}`, role: "img", "aria-label": st.ylabel || "line chart" }, host);
     X = scale(st.xlog ? "log" : "linear", xr[0], xr[1], m.l, W - m.r);
     Y = scale(st.ylog ? "log" : "linear", yr[0], yr[1], Hh - m.b, m.t);
     const yfmt = st.yfmt || (v => fmt(v)), xfmt = st.xfmt || (v => fmt(v));
@@ -254,24 +303,17 @@ export function lineChart(el, o) {
       if (r.y != null) { svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(r.y), y2: Y(r.y), stroke: resolve(r.color) || P.mute2, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, W - m.r - 2, Y(r.y) - 4, r.label, { "text-anchor": "end" }); }
       if (r.x != null) { svgEl("line", { x1: X(r.x), x2: X(r.x), y1: m.t, y2: Hh - m.b, stroke: resolve(r.color) || P.mute2, "stroke-width": r.color ? 1.4 : 1, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, X(r.x) + 4, m.t + 10, r.label); }
     }
-    const ok = (xv, yv) => Number.isFinite(xv) && Number.isFinite(yv) && (!st.xlog || xv > 0) && (!st.ylog || yv > 0);
     const clip = svgEl("clipPath", { id: (st._cid = st._cid || "c" + Math.random().toString(36).slice(2)) }, svgEl("defs", {}, svg));
     svgEl("rect", { x: m.l, y: m.t - 2, width: W - m.l - m.r, height: Hh - m.t - m.b + 4 }, clip);
     const plot = svgEl("g", { "clip-path": `url(#${st._cid})` }, svg);
-    const groups = series.map(s => {
-      const gg = svgEl("g", {}, plot), xs = xsOf(s);
-      if (s.band) {
-        let d = "";
-        xs.forEach((xv, i) => { if (ok(xv, s.band[1][i])) d += (d ? "L" : "M") + X(xv).toFixed(1) + "," + Y(s.band[1][i]).toFixed(1); });
-        for (let i = xs.length - 1; i >= 0; i--) if (ok(xs[i], s.band[0][i])) d += "L" + X(xs[i]).toFixed(1) + "," + Y(s.band[0][i]).toFixed(1);
-        if (d) svgEl("path", { d: d + "Z", fill: s.color, opacity: .13 }, gg);
-      }
-      let d = "", pen = false;
-      xs.forEach((xv, i) => { const yv = s.y[i]; if (!ok(xv, yv)) { pen = false; return; } d += (pen ? "L" : "M") + X(xv).toFixed(1) + "," + Y(yv).toFixed(1); pen = true; });
-      if (!s.points) svgEl("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": s.dash ? "5 4" : null }, gg);
-      if (s.dots || s.points) xs.forEach((xv, i) => { if (ok(xv, s.y[i])) svgEl("circle", { cx: X(xv), cy: Y(s.y[i]), r: s.r || 3, fill: s.color, stroke: P.surface, "stroke-width": 1, opacity: s.points ? .85 : 1 }, gg); });
-      return gg;
+    parts = series.map(s => {
+      const gg = svgEl("g", {}, plot), xs = xsOf(s), p = { gg, band: null, line: null };
+      if (s.band) p.band = svgEl("path", { d: bandD(s, xs), fill: s.color, opacity: .13 }, gg);   // an empty band draws nothing
+      if (!s.points) p.line = svgEl("path", { d: lineD(s, xs), fill: "none", stroke: s.color, "stroke-width": s.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": s.dash ? "5 4" : null }, gg);
+      circles(gg, s, xs);
+      return p;
     });
+    const groups = parts.map(p => p.gg);
     cursorLine = svgEl("line", { y1: m.t, y2: Hh - m.b, stroke: P.fg, "stroke-width": 1.25, "stroke-dasharray": "2 2", opacity: 0 }, svg);
     if (st.cursor != null) api.setCursor(st.cursor);
     // hover: crosshair + every series' value at the nearest x
@@ -298,7 +340,6 @@ export function lineChart(el, o) {
       }
     });
     hit.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); hideTip(); });
-    const showLegend = st.legend ?? series.length > 1;
     if (showLegend) {
       lg = legend({ items: series.map((s, i) => ({ label: s.name, color: s.color, shape: s.points ? "dot" : s.dash ? "dash" : "line",
         onHover: on => groups.forEach((gg, j) => gg.setAttribute("opacity", on && j !== i ? .15 : 1)) })) });
@@ -585,23 +626,37 @@ export function tiles(el, o) {
   const wrap = h("div", { class: "tiles" }); el.replaceChildren(wrap);
   let st = { tile: 64, sum: true, map: "div", targetLabel: "K", ...o }, hl = null, cells = [];
   const outer = f => { const n = f.length, out = new Float32Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out[i * n + j] = f[i] * f[j]; return out; };
+  let table = null;   // the colour table, built once per build()
   function paint(cv, a, n, range) {
-    cv.width = n; cv.height = n;
-    const table = lut(st.map), ctx = cv.getContext("2d"), im = ctx.createImageData(n, n), d = im.data, [lo, hi] = range, k = 255 / ((hi - lo) || 1);
+    const tag = `${st.map}|${range[0]}|${range[1]}`;
+    if (a === st.target && cv._src === a && cv._tag === tag) return;   // the fixed target tile: already painted
+    if (cv.width !== n || cv.height !== n || !cv._img) { cv.width = n; cv.height = n; cv._img = cv.getContext("2d").createImageData(n, n); }
+    const ctx = cv.getContext("2d"), im = cv._img, d = im.data, [lo, hi] = range, k = 255 / ((hi - lo) || 1);
     for (let p = 0; p < n * n; p++) { const q = Math.max(0, Math.min(255, Math.round((a[p] - lo) * k))) * 4; d[4 * p] = table[q]; d[4 * p + 1] = table[q + 1]; d[4 * p + 2] = table[q + 2]; d[4 * p + 3] = 255; }
     ctx.putImageData(im, 0, 0);
+    cv._src = a; cv._tag = tag;
   }
-  function build() {
-    const F = st.factors || [], n = F[0]?.length || 0; if (!n) { wrap.replaceChildren(); return; }
+  let shapeKey = "", canvases = [];   // with the same tiles, labels and sizes, update() repaints the canvases in place
+  function build(theme = false) {
+    const F = st.factors || [], n = F[0]?.length || 0; if (!n) { wrap.replaceChildren(); shapeKey = ""; return; }
+    table = lut(st.map);
     const outs = F.map(outer), total = new Float32Array(n * n), isOff = i => !!st.off?.[i];
     outs.forEach((a, i) => { if (!isOff(i)) for (let p = 0; p < a.length; p++) total[p] += a[p]; });
     let range = st.range;
     if (!range) { let m = 0, lo = Infinity, hi = -Infinity; for (const a of [...outs, total, ...(st.target ? [st.target] : [])]) for (const v of a) { m = Math.max(m, Math.abs(v)); lo = Math.min(lo, v); hi = Math.max(hi, v); } range = st.map === "div" ? [-m || -1, m || 1] : [lo, hi]; }
+    const key = JSON.stringify([n, F.length, st.tile, st.sum, !!st.target, st.targetLabel, st.labels || null, (st.colors || []).map(c => resolve(c)), (st.off || []).map(Boolean)]);
+    if (!theme && key === shapeKey && canvases.length) {
+      const arrs = [...outs, ...(st.sum ? [total] : []), ...(st.target ? [st.target] : [])];
+      arrs.forEach((a, i) => paint(canvases[i], a, n, range));
+      st._range = range;
+      return;
+    }
+    shapeKey = key; canvases = [];
     wrap.style.setProperty("--tile", st.tile + "px");
     wrap.replaceChildren(); cells = [];
     const cell = (arr, label, color, a) => {
       const cv = h("canvas"), c = h("div", { class: "tile" + (a == null ? " agg" : isOff(a) ? " off" : "") }, cv, color ? h("i", { class: "tile-sw", style: { "--sw": color } }) : null, label ? h("span", { class: "tile-lab", html: label }) : null);
-      paint(cv, arr, n, range);
+      paint(cv, arr, n, range); canvases.push(cv);
       if (a != null) {
         c.addEventListener("pointerenter", () => st.onHover?.(a));
         c.addEventListener("pointermove", ev => { if (st.tooltip) showTip(ev.clientX, ev.clientY, st.tooltip(a)); });
@@ -620,7 +675,7 @@ export function tiles(el, o) {
   }
   const sub1 = i => String(i + 1).split("").map(c => "₀₁₂₃₄₅₆₇₈₉"[+c]).join("");
   build();
-  window.addEventListener("palettechange", () => { if (el.isConnected) build(); });
+  window.addEventListener("palettechange", () => { if (el.isConnected) build(true); });
   return {
     el,
     update(d) { st = { ...st, ...d }; build(); },

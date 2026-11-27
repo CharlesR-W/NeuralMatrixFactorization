@@ -22,14 +22,28 @@ export function ringPlot(el, o) {
   const cv = h("canvas"); el.replaceChildren(cv);
   let st = { size: 340, showData: true, angleTicks: true, ...o }, hl = null, hov = null, geom = null;
 
-  const order = () => { const a = Array.from(st.angles, (t, i) => [((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i]); a.sort((p, q) => p[0] - q[0]); return a; };
+  let ordFor = null, ordCache = null, cvKey = "", ctx0 = null;   // the sorted angles and the canvas, reused between frames
+  const order = () => {
+    if (ordFor === st.angles && ordCache) return ordCache;
+    const a = Array.from(st.angles, (t, i) => [((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i]); a.sort((p, q) => p[0] - q[0]);
+    a.cos = Float64Array.from(a, p => Math.cos(p[0])); a.sin = Float64Array.from(a, p => Math.sin(p[0]));
+    ordFor = st.angles; ordCache = a; return a;
+  };
+  const opaque = c => /^#[0-9a-f]{6}$/i.test(c) || /^rgb\(/i.test(c);
+  // a cleared canvas of S x S css px: resized only when S or the pixel ratio changes
+  const canvas = S => {
+    const k = `${S}|${window.devicePixelRatio}`;
+    if (k !== cvKey || !ctx0) { cvKey = k; ctx0 = hidpi(cv, S, S); return ctx0; }
+    ctx0.save(); ctx0.setTransform(1, 0, 0, 1, 0, 0); ctx0.clearRect(0, 0, cv.width, cv.height); ctx0.restore();
+    return ctx0;
+  };
   const prefOf = f => { let sx = 0, sy = 0; f.forEach((v, i) => { const w = Math.max(0, v); sx += w * Math.cos(st.angles[i]); sy += w * Math.sin(st.angles[i]); }); return Math.atan2(sy, sx); };
   const colorOfField = a => Array.isArray(st.colors) ? resolve(st.colors[a]) : st.colors === "angle" ? angleColor(prefOf(st.fields[a])) : catColor(a);
 
   function draw(W) {
     const S = Math.min(st.size, W), pad = st.angleTicks ? 20 : 8;
     if (S < 2 * pad + 8) return;   // a container caught mid-layout at a few pixels wide: nothing sensible to draw
-    const ctx = hidpi(cv, S, S), cx = S / 2, cy = S / 2, R = S / 2 - pad;
+    const ctx = canvas(S), cx = S / 2, cy = S / 2, R = S / 2 - pad;
     const F = st.fields || [], signed = st.signed ?? F.some(f => Array.prototype.some.call(f, v => v < 0));
     let m = st.range || 0; if (!m) for (const f of F) for (const v of f) m = Math.max(m, Math.abs(v)); m = m || 1;
     const base = signed ? R * 0.6 : R * 0.5, amp = signed ? R * 0.38 : R * 0.48;
@@ -49,22 +63,30 @@ export function ringPlot(el, o) {
     // fields: back to front, highlighted last
     const idx = F.map((_, a) => a).sort((a, b) => (a === (hov ?? hl)) - (b === (hov ?? hl)));
     const focus = hov ?? hl;
+    const { cos, sin } = ord, n = ord.length;
     for (const a of idx) {
       const f = F[a], col = colorOfField(a), on = focus === a, dim = focus != null && !on;
-      ctx.beginPath();
-      ord.forEach(([t, i], k) => { const r = rad(f[i]), x = cx + Math.cos(t) * r, y = cy - Math.sin(t) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-      ctx.closePath();
+      const curve = new Path2D();   // built once, filled (as a band) and stroked
+      for (let k = 0; k < n; k++) { const r = rad(f[ord[k][1]]), x = cx + cos[k] * r, y = cy - sin[k] * r; k ? curve.lineTo(x, y) : curve.moveTo(x, y); }
+      curve.closePath();
       if (!signed) {   // fill only the band between the base circle and the curve
-        ctx.moveTo(cx + base, cy); ctx.arc(cx, cy, base, 0, 2 * Math.PI, true); ctx.closePath();
-        ctx.fillStyle = withAlpha(toHex(col), on ? 0.22 : dim ? 0.03 : 0.08); ctx.fill("evenodd");
-        ctx.beginPath(); ord.forEach(([t, i], k) => { const r = rad(f[i]), x = cx + Math.cos(t) * r, y = cy - Math.sin(t) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+        const band = new Path2D(curve); band.moveTo(cx + base, cy); band.arc(cx, cy, base, 0, 2 * Math.PI, true); band.closePath();
+        ctx.fillStyle = withAlpha(toHex(col), on ? 0.22 : dim ? 0.03 : 0.08); ctx.fill(band, "evenodd");
       }
-      ctx.strokeStyle = dim ? withAlpha(toHex(col), 0.22) : col; ctx.lineWidth = on ? 2.6 : 1.5; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.strokeStyle = dim ? withAlpha(toHex(col), 0.22) : col; ctx.lineWidth = on ? 2.6 : 1.5; ctx.lineJoin = "round"; ctx.stroke(curve);
     }
-    // data points on the base circle
-    if (st.showData) for (const [t, i] of ord) {
-      ctx.beginPath(); ctx.arc(cx + Math.cos(t) * base, cy - Math.sin(t) * base, 2.2, 0, 2 * Math.PI);
-      ctx.fillStyle = resolve(st.dataColors?.[i]) || P.role.x; ctx.fill();
+    // data points on the base circle: consecutive points of one opaque colour share one fill (same pixels, far
+    // fewer draw calls); others are filled one by one, in the same order as before
+    if (st.showData) {
+      let run = null, runCol = null;
+      const flush = () => { if (run) { ctx.fillStyle = runCol; ctx.fill(run); run = null; } };
+      for (let k = 0; k < n; k++) {
+        const col = resolve(st.dataColors?.[ord[k][1]]) || P.role.x, x = cx + cos[k] * base, y = cy - sin[k] * base;
+        if (!opaque(col)) { flush(); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); continue; }
+        if (col !== runCol) { flush(); runCol = col; }
+        run ||= new Path2D(); run.moveTo(x + 2.2, y); run.arc(x, y, 2.2, 0, 2 * Math.PI);
+      }
+      flush();
     }
     // preferred-angle ticks outside the ring
     (st.prefs || []).forEach((t, a) => {

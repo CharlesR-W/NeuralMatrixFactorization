@@ -392,8 +392,33 @@ once per shape and restyled on `update({W, M, x, y})`, so it can follow a live r
 ## 9. Performance and lifecycle
 
 - Never run a loop that is not gated on visibility: use `ui.transport` or `ui.animate`.
-- In `onTick`, update the main view every frame but throttle heavy linked views (an N × N heatmap, SVG line charts)
-  to every 4–10 ticks; on `onSeek` update everything. Copy arrays into frames (`W.slice()`).
+- **One live figure at a time.** All transports share one animation-frame loop, and per frame at most one of them
+  advances: of those playing, on screen and in a visible tab, the one the reader last touched (pointerdown, keydown,
+  focus or a click inside its `watch` element or its controls), else the one with the most visible pixels. The
+  others are *held*, not paused: `playing` stays true, the transport element gets the class `held`, and they resume
+  when they become the one that advances. While a transport advances, `ui.animate` loops of other figures are held
+  too. Nothing in the public API changed.
+- **What costs time (measured 2026-11-26, headless Chrome, 4× CPU throttling).** Any DOM or SVG change in a frame
+  (a stat tile's text, the transport's time, an SVG edge) makes the browser lay out and repaint the page: about
+  25 ms for one changed text node, 60-140 ms for a frame that rebuilds charts. A canvas redraw does not touch layout
+  or paint, but its pixels are rasterised on the main thread (a 300 px ring plot about 6 ms). The engine's
+  `timeBudgetMs` (6-10 ms) is the rest.
+- **So, in `onTick`:** redraw canvases (ring plots, heatmaps, clouds) every frame; a ring plot in a figure with
+  several, or with 400 points, every other frame (about 30 Hz). Make DOM and SVG changes (stat tiles, circuits,
+  badges, status lines) only in throttled frames, `const dom = domDue()` with `const domDue = ui.every(100)`, and
+  heavier ones (T × T Gram maps, SVG line charts, tile strips, reference strips) only when also
+  `heavy = dom && heavyDue()` (`ui.every(200)` or `300`). `ui.every(ms)` is true at most once per `ms`, on the first
+  frame of each period of the page's frame clock, so the throttled updates of every figure and the transport's own
+  time readout (also 100 ms) share frames; it also waits until 1.5 times the last such frame's length has passed, so
+  on a slow device DOM frames take at most about 40% of the time. Never set text or attributes to the value they
+  already have (`circuit` caches its attributes).
+- **Exact at rest.** A run that stops between frames for any reason other than `done` (pause, step, held, scrolled
+  off screen, hidden tab) makes the transport call `onSeek(latest frame)`, so the figure redraws in full; a `done`
+  frame must draw everything itself (pass `f.done` through as "draw all"). On `onSeek` update everything. Copy
+  arrays into frames (`W.slice()`).
+- Charts help: `heatmap.update({values})` at an unchanged shape and colour range repaints only its canvas; `lineChart`
+  with unchanged axes, references and series styles only moves its paths; `tiles` with the same tiles repaints its
+  canvases in place; `sized` charts never read `clientWidth` on update (no forced layout).
 - Fetch precomputed data inside `init` and show a short "loading…" line in the slot meanwhile. Data paths are
   relative (`data/<id>/run.json`). The lab's manifest is `data/presets.json` (read it, never edit it).
 - Live learning in the browser comes from the JS engine (plan step B2, not yet built); until then figures use
