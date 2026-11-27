@@ -87,7 +87,7 @@ async function pFamilyFigure(ctx, m, gauss, pc) {
     ui.renderMath(ruleEl);
     const local = p === 1 || p === 2;
     badge.className = "homeo-badge " + (local ? "local" : "nonlocal");
-    badge.innerHTML = local ? (p === 1 ? "Local: a covariance target." : "Local: a decay.")
+    badge.innerHTML = local ? (p === 1 ? "Local: whitening." : "Local: decay.")
       : `Not local: $M^{${fmtNum(p - 1)}}$ is a matrix power. <a href="#homeo-deriv-locality">Why</a>`;
     ui.renderMath(badge);
   }
@@ -150,14 +150,14 @@ function cloudPlot(el, o) {
   const cv = ui.h("canvas", { class: "homeo-cloudcv", role: "img", "aria-label": "output cloud with its second-moment ellipses" }); el.replaceChildren(cv);
   let st = { pts: null, ells: [] };
   function draw(W) {
-    // the plot is a square of side q at (x0, y0); the axis names sit outside it, left and below
-    const S = Math.min(W, o.size), ctx = hidpi(cv, S, S), x0 = 18, y0 = 2, q = S - x0 - 2, Rg = o.range, sc = q / (2 * Rg), cx = x0 + q / 2, cy = y0 + q / 2;
+    // the plot is a square of side q at (x0, y0); tick labels sit below it, the axis names outside it, left and below
+    const S = Math.min(W, o.size), H = S + 14, ctx = hidpi(cv, S, H), x0 = 18, y0 = 2, q = S - x0 - 2, Rg = o.range, sc = q / (2 * Rg), cx = x0 + q / 2, cy = y0 + q / 2;
     ctx.strokeStyle = P.line2; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, q - 1, q - 1);
     for (let g = -6; g <= 6; g += 2) { if (!g) continue; const p = cx + g * sc; ctx.beginPath(); ctx.moveTo(p, y0); ctx.lineTo(p, y0 + q); ctx.moveTo(x0, cy - g * sc); ctx.lineTo(x0 + q, cy - g * sc); ctx.stroke(); }
     ctx.strokeStyle = P.axis; ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x0 + q, cy); ctx.moveTo(cx, y0); ctx.lineTo(cx, y0 + q); ctx.stroke();
     ctx.fillStyle = P.mute; ctx.font = "10.5px Inter, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    for (const g of [-4, -2, 2, 4]) ctx.fillText(String(g).replace("-", "−"), cx + g * sc, cy + 13);
-    ctx.fillText("image of input axis 1", cx, S - 3);
+    for (const g of [-4, -2, 0, 2, 4]) ctx.fillText(String(g).replace("-", "−"), cx + g * sc, y0 + q + 12);
+    ctx.fillText("image of input axis 1", cx, H - 3);
     ctx.save(); ctx.translate(12, cy); ctx.rotate(-Math.PI / 2); ctx.fillText("image of input axis 2", 0, 0); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, q, q); ctx.clip();
     if (st.pts) {

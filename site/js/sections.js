@@ -11,11 +11,12 @@
 //   js:     false if the section has no module (static fragment only)
 // There are no section numbers on the page; `num` is only the index, for code that needs an order.
 
-// The three parts and the reference shelf. label is the small-caps line of the divider ("" for none).
+// The three parts and the reference shelf. label is the small-caps line of the divider ("" for none); blurb is the
+// one line under the divider's title (omit for none).
 export const PARTS = [
-  { id: "idea", label: "Part I", title: "The idea" },
-  { id: "dials", label: "Part II", title: "The three dials" },
-  { id: "back", label: "Part III", title: "Reading it back" },
+  { id: "idea", label: "Part I", title: "The idea", blurb: "What the circuit is, and the identity everything else rests on." },
+  { id: "dials", label: "Part II", title: "The three dials", blurb: "Each dial changes one term of the same objective. One section per dial, from the simplest." },
+  { id: "back", label: "Part III", title: "Reading it back", blurb: "If the circuit is a factorization, two things follow: its learning rule is an algorithm with a name, and its weights can be read without running it." },
   { id: "ref", label: "", title: "Reference" },
 ];
 

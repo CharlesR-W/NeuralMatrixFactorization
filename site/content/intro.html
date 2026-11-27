@@ -1,18 +1,16 @@
 <!-- Section intro: fragment owned by this section's author. Every id and data-slot starts with "intro-". -->
 <header class="sec-head">
   <h2>Neurons factorize a matrix built from their inputs</h2>
-  <p class="lede">A population with Hebbian feedforward and anti-Hebbian lateral weights learns a constrained factorization of a similarity matrix, and three choices decide which one.</p>
+  <p class="lede">A population with Hebbian feedforward and anti-Hebbian lateral weights learns factors of a similarity matrix built from its inputs, and three choices decide which factors.</p>
 </header>
 
-<p>Each neuron is driven by the input through feedforward weights <span class="role" data-role="W">W</span> and inhibited by the others through lateral weights <span class="role" data-role="M">M</span>. $W$ grows with input-output correlation and $M$ with output-output correlation, so neurons that fire together come to inhibit each other more. With the simplest homeostatic term, a decay, learning fits the population's similarity matrix $Y^\top Y$ to that of its inputs, <span class="intro-nw">$K$.</span> Three choices decide the factorization, and each has a meaning in the brain:</p>
-
-<p class="intro-thesis wide" id="intro-thesis"><span class="it-term" data-k="M"><b>which normalization</b><i>the regularizer</i></span><span class="it-op">+</span><span class="it-term" data-k="y"><b>which factor constraints</b><i>the admissible factors</i></span><span class="it-op">+</span><span class="it-term" data-k="x"><b>which data relationship</b><i>the matrix</i></span><span class="it-op">→</span><span class="it-term it-out"><b>inference dynamics, plasticity rule, receptive fields</b><i>what the circuit does and learns</i></span></p>
+<p>Each neuron is driven by the input through feedforward weights <span class="role" data-role="W">W</span> and by the other neurons through lateral weights <span class="role" data-role="M">M</span>, which enter with a minus sign. $W$ grows with input-output correlation and $M$ with output-output correlation, so neurons that fire together push their connection towards inhibition. When the lateral weights also decay, learning fits the similarity of the responses to a chosen similarity of the inputs. Each choice is a dial below, with a meaning in the brain and one in the factorization.</p>
 
 <figure class="fig card wide" id="intro-fig-schematic">
-  <div class="fig-title">One circuit, three dials: each dial has a meaning in the brain and a meaning in the factorization.</div>
+  <div class="fig-title">One circuit, three dials</div>
   <div class="fig-sub">Hover a dial to light up its two meanings; click it to turn it.</div>
   <div data-slot="intro-schematic" class="intro-slot"><p class="mute intro-loading">Loading the schematic…</p></div>
-  <figcaption>The boxes underneath follow from the three settings: the neuron's response curve, the learning rules, and what the circuit learns on this page's datasets.</figcaption>
+  <figcaption>The three boxes underneath follow from the settings: the neuron's response curve, the learning rules, and what the circuit learns here.</figcaption>
 </figure>
 
 <p class="intro-trust">All data here are small and synthetic; <a href="#more-trust">how far to trust the rest</a> is said once, at the end.</p>

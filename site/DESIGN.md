@@ -66,23 +66,33 @@ correspondence table").
 | part | id | nav label | heading (h2) | kicker |
 |---|---|---|---|---|
 | I · The idea | `intro` | Introduction | Neurons factorize a matrix built from their inputs | none |
-| | `rankone` | Rank-one tiles | Each active neuron adds one rank-one tile | The basic identity |
-| | `hero` | One circuit, three dials | One circuit, three dials | The interactive |
+| | `rankone` | Rank-one tiles | Each active neuron adds one rank-one tile | none |
+| | `hero` | One circuit, three dials | One circuit, three dials | none |
 | II · The three dials | `homeo` | ① Normalization | Homeostasis picks the normalization | shell: ① normalization · homeostasis |
 | | `nonlin` | ② Factor shape | The nonlinearity picks the factor shape | shell: ② factor shape · nonlinearity |
 | | `similarity` | ③ The matrix | The matrix picks what is similar | shell: ③ the matrix · input statistics |
-| III · Reading it back | `versus` | Circuit as algorithm | The circuit runs a factorization algorithm | Neuron and algorithm |
-| | `readout` | Reading the weights | Reading the answers off the weights | Weight-space interpretability |
-| Reference | `zoo` | Zoo | A zoo of factorizations | Presets |
+| III · Reading it back | `versus` | Circuit as algorithm | The circuit runs a factorization algorithm | none |
+| | `readout` | Reading the weights | Reading the answers off the weights | none |
+| Reference | `zoo` | Zoo | A zoo of factorizations | none |
 | | `more` | Sources and trust | What else fits, and where this comes from | none |
+
+**Kickers** appear only in the three dial sections, and the shell writes them. No other section has one (no
+"The basic identity", "The interactive", "Neuron and algorithm", "Weight-space interpretability", "Presets").
 
 ① ② ③ stand for the dial badge (below); the shell draws it, it is not a character in any label.
 
-**Parts.** `PARTS = [{id, label, title}]`: `idea` "Part I" The idea, `dials` "Part II" The three dials, `back`
+**Parts.** `PARTS = [{id, label, title, blurb?}]`: `idea` "Part I" The idea, `dials` "Part II" The three dials, `back`
 "Part III" Reading it back, `ref` (no label) Reference. The shell puts a divider (`div.part-head`: small-caps label,
-the title in serif, a hairline above; Part II's also shows the three badges) before the first section of each part,
+the title in serif, a hairline above; Part II's also shows the three badges; then the blurb, `p.part-b`, one line in
+the lede's serif at 17 px in `--ink-2`) before the first section of each part,
 and groups the rail and the phone sheet under non-link part labels. Parts are structural only: no tints and no
-per-part colours. Dividers are not focusable and have no id.
+per-part colours. Dividers are not focusable and have no id. The blurbs, verbatim:
+
+- Part I: "What the circuit is, and the identity everything else rests on."
+- Part II: "Each dial changes one term of the same objective. One section per dial, from the simplest."
+- Part III: "If the circuit is a factorization, two things follow: its learning rule is an algorithm with a name, and
+  its weights can be read without running it."
+- Reference: none.
 
 **Dials.** The numbering is defined once, in `DIALS`, and everything else reads it:
 
@@ -152,7 +162,7 @@ export async function init(root, ctx) {
 | `ctx.idOf(name)` | `"homeo-" + name` |
 | `ctx.$(sel)`, `ctx.$$(sel)` | `querySelector` / `querySelectorAll` (as an array) inside your section |
 | `ctx.params`, `ctx.param(name, fallback)` | your URL state (section below); `param` is typed by the fallback: number, boolean (`1`/`true`) or string |
-| `ctx.setParams(obj, {push = false})` | merge into your URL state; `null`/`undefined` deletes a key; numbers written to 4 significant digits, booleans as `1`/`0`. `history.replaceState`: no history entry, no scroll |
+| `ctx.setParams(obj, {push = false, keepAnchor = false})` | merge into your URL state; `null`/`undefined` deletes a key; numbers written to 4 significant digits, booleans as `1`/`0`. `history.replaceState`: no history entry, no scroll. The anchor moves to your section (below) unless `keepAnchor: true`, which leaves it as it is: use that when your section corrects its own keys by itself (an invalid preset, seed or mode from a link that points elsewhere) |
 | `ctx.onParams(fn)` | `fn(params)` when your state changes from outside (a link, back/forward, an edited address), **including when keys were removed**: a missing key means its default (`q.get(k) ?? default`). Make it idempotent |
 | `ctx.onShow(fn)`, `ctx.onHide(fn)`, `ctx.visible` | your section entering / leaving the screen, or the browser tab shown / hidden |
 | `ctx.emit(topic, data)`, `ctx.on(topic, fn)` | a small event bus shared by all sections (`fn(data, fromId)`; `on` returns an unsubscribe) |
@@ -168,7 +178,8 @@ derivation); the query holds every section's state, each key namespaced by its s
 - Write every reader-facing setting with `ctx.setParams`, so any view can be shared as a link. Keys short and
   lower-case (`p`, `preset`, `seed`, `step`). Remove a key when it returns to its default (`v === dflt ? null : v`).
 - When you write state, the URL's anchor becomes your section (unless it already points inside it), so a copied
-  link opens on the figure being played with.
+  link opens on the figure being played with. A correction the reader did not ask for (normalising an invalid or
+  retired value from a link) passes `{keepAnchor: true}`, so `#readout?hero.preset=missing` stays at `#readout`.
 - A link applies exactly the state it carries: `#hero?hero.preset=pca` resets every other hero key to its default.
   In-page links without a query (`<a href="#homeo-deriv-locality">`, the navigation, heading anchors) carry the
   current state along, so following them does not reset any figure.
@@ -178,7 +189,8 @@ derivation); the query holds every section's state, each key namespaced by its s
 - **Retired ids.** If the id is not on the page, the shell looks it up in `OLD_ANCHORS` in `main.js` (ids of the
   long version of the page and where their content went, e.g. `homeo-fig-lookup` → `versus-fig-table`,
   `nonlin-fi` → `nonlin-deriv-fi`, `zoo-fail` → `more-trust`); failing that, a hash whose prefix names a section
-  lands on that section. The address then shows where the link landed. When you merge a dropdown or paragraph,
+  lands on that section. The address then shows where the link landed, with the query as the sections left it
+  after normalising their keys (not the one the link carried). When you merge a dropdown or paragraph,
   **keep the old id on the element that carries its content** (inside a `details` it still opens it); ask the
   shell owner for a map entry only when the content left your section.
 - Cross-section: the zoo loads a preset into the hero with a plain link (`href="#hero?hero.preset=nsm"`), which
@@ -189,16 +201,15 @@ derivation); the query holds every section's state, each key namespaced by its s
 Every section follows one template, so a reader learns once where the point, the figure and the maths are:
 
 ```html
-<header class="sec-head">
-  <p class="sec-kicker">The basic identity</p>     <!-- omit in dial sections: the shell writes it (badge + names) -->
+<header class="sec-head">                          <!-- no kicker: dial sections get theirs from the shell -->
   <h2>The point, as a sentence</h2>
-  <p class="lede">One sentence.</p>
+  <p class="lede">One sentence: the claim, in full, once.</p>
 </header>
-<p>At most ~80 words: what the figure cannot say. Optional.</p>
+<p>At most ~80 words: what the figure cannot say, not the lead again. Optional.</p>
 <figure class="fig card wide" id="<id>-fig-…">
-  <div class="fig-title">…</div><div class="fig-sub">…</div>
+  <div class="fig-title">A short label, at most ~8 words</div><div class="fig-sub">…</div>
   <div data-slot="<id>-…"></div>
-  <figcaption>At most two sentences.</figcaption>
+  <figcaption>How to read it, at most two sentences.</figcaption>
   <details class="fig-details"><summary>Details</summary>parameters, seeds, file names</details>
 </figure>
 <p>At most two sentences: what to notice, or the bridge to the next figure. Optional.</p>
@@ -207,9 +218,12 @@ Every section follows one template, so a reader learns once where the point, the
 ```
 
 **Limits.**
-- The heading states the section's point as a sentence; the lead is one sentence. Kickers: the dial sections get
-  theirs from the shell; elsewhere rankone "The basic identity", hero "The interactive", versus "Neuron and
-  algorithm", readout "Weight-space interpretability", zoo "Presets"; intro and more have none.
+- The heading states the section's point as a sentence; the lead is one sentence. Kickers: only the dial sections
+  have one, written by the shell.
+- **Say each claim once.** The **lead** states the claim in full, once. The **figure title** is a short label of
+  what is shown (at most about eight words, e.g. "The 2 × 2: four circuits on the same ring"), not a sentence of
+  results and not the lead again. The **caption** says only how to read the figure, in at most two sentences, and
+  restates neither. A paragraph that repeats the lead is cut.
 - **Inside a figure:** at most three primary controls plus the transport above the views; at most **two** stat
   tiles; one legend; no callouts inside figures.
 - **At most one** maths dropdown (`details.deriv`) per section. Derivations, proofs, stability conditions and
@@ -220,12 +234,28 @@ Every section follows one template, so a reader learns once where the point, the
   better.
 
 **Figures.**
-- **Title** (`.fig-title`): a plain sentence stating the point the figure makes, not a label ("The exponent $p$ of
-  the lateral rule sets the output variances", not "Spectrum plot").
+- **Title** (`.fig-title`): a short label of what is shown, at most about eight words ("Output variances against
+  $p$", "The 2 × 2: four circuits on the same ring"). The claim is the lead's job.
 - **Sub-line** (`.fig-sub`, optional): one line on how to use it ("Drag $p$; hover a bar for its value").
-- **Caption** (`figcaption`): at most two sentences: how to read it, and what to notice. Axes are labelled in words
-  with a symbol if useful. Parameters, seeds, solver settings and file names go in `<details class="fig-details">`.
+- **Caption** (`figcaption`): at most two sentences, on how to read the figure; it does not restate the title or the
+  lead. Axes are labelled in words with a symbol if useful. Parameters, seeds, solver settings and file names go in
+  `<details class="fig-details">`.
 - **Notation** follows `docs/MATH.md`. Use the role colours (section 6) for the recurring objects, never other hues.
+
+**One name per dial setting, everywhere** (dial options, notes, the intro schematic, prose, captions, the
+correspondence table, the zoo's dial rows, the readout controls):
+
+| dial | setting names |
+|---|---|
+| ① normalization | **decay** ($p=2$), **whitening** ($p=1$), $p=1.5$, $p=3$ |
+| ② factor shape | **linear**, **rectified**, **sparse**, **rectified sparse** |
+| ③ the matrix | **geometric**, **shifted**, **predictive** |
+
+Not names any more: whiten, target, covariance target, fixed target; signed, nonnegative, "≥ 0", soft threshold,
+threshold-linear, signed sparse, nonnegative sparse. The mechanism may be described once where it is explained
+("whitening: the rule subtracts a fixed target $\gamma I$"; "rectified neurons, that is nonnegative factors"), and the
+correspondence table and the dropdowns may use the mathematical words in their formulas' explanations. Preset ids and
+URL values do not change; zoo card titles may stay descriptive.
 
 **The rule for caveats.**
 1. A caveat sits in the sentence it qualifies and costs at most a clause: measured claims say "in these runs" or
@@ -251,8 +281,7 @@ elements can be widened. On phones `wide` takes the text column, so wide items k
 
 **Section head** (first thing in every fragment; no number, the shell adds none):
 ```html
-<header class="sec-head">
-  <p class="sec-kicker">Weight-space interpretability</p>   <!-- omit in dial sections: the shell writes it -->
+<header class="sec-head">                          <!-- no kicker: the shell writes the dial sections' -->
   <h2>Reading the answers off the weights</h2>
   <p class="lede">One sentence: the section's point.</p>
 </header>
@@ -262,7 +291,7 @@ In the `more` section only, sub-headings are `<h3 id="more-…">` (give them ids
 **Figures.** `card` gives the framed surface (use it for anything interactive). Sizes: none, `wide`, `bleed`.
 ```html
 <figure class="fig card wide" id="homeo-fig-pfamily">
-  <div class="fig-title">The exponent p of the lateral rule sets the output variances.</div>
+  <div class="fig-title">Output variances against p</div>
   <div class="fig-sub">Drag p.</div>
   <div data-slot="homeo-pfamily"></div>
   <figcaption>Each dot is one learned output eigenvalue; the dashed line is s = λ^(p−1).</figcaption>
@@ -459,7 +488,9 @@ resize and on a theme change, are sharp on HiDPI screens, and show a tooltip on 
 ### `js/ring.js`
 
 **`ringPlot(el, {angles, fields, colors?, signed?, range?, prefs?, showData? = true, dataColors?, size? = 340, angleTicks? = true, labels?, tooltip?(a, i), onHover?(a), onClick?(a)})`**:
-receptive fields over a dataset on a circle. Data points sit on a base circle at their angles; neuron $a$'s response
+receptive fields over a dataset on a circle. The base circle is a hairline in `--axis` and the data points are small
+quiet marks on it, under the fields; a point given a colour in `dataColors` (e.g. the current stimulus, `"--fg"`;
+other entries `null`) is drawn large in that colour, on top. Neuron $a$'s response
 is a closed curve at radius base + scale·$f_a$ (non-negative fields are filled between the base circle and the
 curve; signed fields use the base circle as zero, negative inward). `colors`: an array (token names fine),
 `"angle"` (cyclic colour of each field's preferred angle) or the categorical default. Fix `range` across frames.

@@ -667,7 +667,7 @@ export function tiles(el, o) {
       return c;
     };
     outs.forEach((a, i) => { if (i) wrap.append(h("span", { class: "tile-op" }, "+")); wrap.append(cell(a, st.labels?.[i] ?? `f${sub1(i)}f${sub1(i)}ᵀ`, resolve(st.colors?.[i]) ?? catColor(i), i)); });
-    if (st.sum) { wrap.append(h("span", { class: "tile-op" }, "=")); wrap.append(cell(total, "YᵀY", null, null)); }
+    if (st.sum) { wrap.append(h("span", { class: "tile-op" }, "=")); wrap.append(cell(total, (st.off || []).some(Boolean) ? "partial sum" : "YᵀY", null, null)); }
     if (st.target) { wrap.append(h("span", { class: "tile-op" }, "≈")); wrap.append(cell(st.target, st.targetLabel, null, null)); }
     renderMath(wrap);
     if (hl != null) cells[hl]?.classList.add("sel");

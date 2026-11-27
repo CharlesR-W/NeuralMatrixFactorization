@@ -71,13 +71,13 @@ export async function predictiveFigure(ctx, m) {
       ui.h("div", { class: "similarity-ring" }, ui.h("div", { class: "chart-title", html: "<span>learned fields against the phase</span>" }), ringBox),
       ui.h("div", { class: "similarity-side" }, stats.el,
         ui.h("div", { class: "chart-title similarity-refhead", html: "<span>Phase lock on the validation runs</span>" }),
-        ui.h("p", { class: "similarity-refkey mute", text: "filled: the preset, five seeds · hollow: 16 shuffles · ring: your run" }),
+        ui.h("p", { class: "similarity-refkey mute", text: "filled: the preset, five seeds · hollow: 8 shuffles × 2 data seeds · ring: your run" }),
         lockBox)));
   ctx.renderMath(slot);
 
   // ---------------------------------------------------------------- the matrix
   const disp = new Float32Array(T * T);
-  const hm = heatmap(hmBox, { values: disp, rows: T, cols: T, map: "div", range: [-1, 1], size: 230, role: "K", xlabel: "moments, ordered by phase", ylabel: "", zlabel: "",
+  const hm = heatmap(hmBox, { values: disp, rows: T, cols: T, map: "div", range: [-1, 1], size: 210, role: "K", xlabel: "moments, ordered by phase", ylabel: "", zlabel: "",
     tooltip: (i, j) => ui.tipRows(null, [{ name: "moments s, t", value: `${order[i]}, ${order[j]}` }, { name: "phases", value: `${Math.round(phase[order[i]] * DEG)}°, ${Math.round(phase[order[j]] * DEG)}°` }, { name: "similarity", value: ui.fmt(disp[i * T + j]) }]) });
   function drawMatrix() {
     const c = COND.find(x => x.value === cond), { A, r } = mats[cond];
@@ -88,7 +88,7 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- the circuit
-  const rp = ringPlot(ringBox, { angles: binAngles, fields: [], size: 240, range: amp[cond], colors: range(K).map(catColor), showData: false,
+  const rp = ringPlot(ringBox, { angles: binAngles, fields: [], size: 220, range: amp[cond], colors: range(K).map(catColor), showData: false,
     tooltip: (a, i) => ui.tipRows(`neuron ${a + 1}`, [{ name: "phase", value: `${Math.round(binAngles[i] * DEG - 5)}–${Math.round(binAngles[i] * DEG + 5)}°` }, { name: `mean response (${binCount[i]} steps)`, value: ui.fmt(binned[a][i]), color: catColor(a), shape: "line" }]) });
   let live = null, drawn = 0;
   function frame(heavy, canvasOnly = false) {
@@ -116,10 +116,10 @@ export async function predictiveFigure(ctx, m) {
   }
 
   // ---------------------------------------------------------------- reference values (phase lock)
-  const groups = [{ label: "predictive GGᵀ", short: "predictive" }, { label: "shuffled (shuffle 0)", short: "shuffle 0" }, { label: "shuffled (16 pairings)", short: "16 shuffles" }, { label: "raw increments", short: "raw" }];
+  const groups = [{ label: "predictive GGᵀ", short: "predictive" }, { label: "shuffled (shuffle 0)", short: "shuffle 0" }, { label: "shuffled (8 shuffles × 2 data seeds)", short: "8 × 2 shuffles" }, { label: "raw increments", short: "raw" }];
   const gIdx = { pred: 0, shuf: 1, geom: 3 };
   const fixed = [];
-  for (const c of COND) for (const v of entryOf(c.value).expected.phase_lock_mean.all) fixed.push({ g: gIdx[c.value], x: v, jitter: true, r: 3.6, color: "--fg", tip: ui.tipRows(groups[gIdx[c.value]].label, [{ name: "phase lock", value: ui.fmt(v, 3) }], "certified preset, validation seed (data seed 0)") });
+  for (const c of COND) for (const v of entryOf(c.value).expected.phase_lock_mean.all) fixed.push({ g: gIdx[c.value], x: v, jitter: true, r: 3.6, color: "--fg", tip: ui.tipRows(groups[gIdx[c.value]].label, [{ name: "phase lock", value: ui.fmt(v, 3) }], "the preset, validation seed (data seed 0)") });
   for (const v of SHUF16) fixed.push({ g: 2, x: v, jitter: true, r: 3.6, filled: false, color: "--fg", tip: ui.tipRows("shuffled pairing", [{ name: "phase lock", value: ui.fmt(v, 3) }], "one of 8 shuffles × 2 data seeds (parameter scan)") });
   const lockC = dotChart(lockBox, { groups, points: [], xrange: [0, 1], xlabel: "phase lock (mean resultant length)", height: 140 });
   function drawRefs() {

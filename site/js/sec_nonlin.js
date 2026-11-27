@@ -1,5 +1,5 @@
 // Section "nonlin" (The nonlinearity picks the factor shape). Contract: DESIGN.md section 2.
-// One figure: the 2 x 2 of activity constraints (signed / nonnegative x dense / sparse) on the ring, four certified
+// One figure: the 2 x 2 of activity constraints (linear, sparse, rectified, rectified sparse) on the ring, four certified
 // circuits learning live in the browser with the JS engine; fields on the ring, rank-one tiles beneath.
 import * as ui from "./ui.js";
 import * as E from "./engine/index.js";
@@ -8,16 +8,17 @@ import { ringPlot } from "./ring.js";
 import { catColor } from "./palette.js";
 import { fiGlyph, range } from "./sec_nonlin_util.js";
 
-// The four cells. `wait`: the cell starts from another cell's weights at that cell's criterion (manifest init.kind warm).
+// The four cells. `wait`: the cell starts from another cell's weights at that cell's criterion (manifest init.kind warm);
+// until then it shows that cell's current fields, faded.
 const CELLS = [
-  { key: "sd", id: "ring.geometric.signed.decay", psi: "signed", row: 0, col: 0, name: "Signed, dense", fi: "linear",
+  { key: "sd", id: "ring.geometric.signed.decay", psi: "signed", row: 0, col: 0, name: "Linear",
     note: "Any rotation of these fits equally well." },
-  { key: "ss", id: "ring.geometric.l1.decay", psi: "l1", row: 0, col: 1, name: "Signed, sparse", fi: "soft threshold",
+  { key: "ss", id: "ring.geometric.l1.decay", psi: "l1", row: 0, col: 1, name: "Sparse",
     note: "Single bumps of either sign; one seed in five lost a unit." },
-  { key: "nd", id: "ring.geometric.nonneg.decay", psi: "nonneg", row: 1, col: 0, name: "Nonnegative, dense", fi: "rectified",
-    note: "Seven evenly spaced bumps." },
-  { key: "ns", id: "ring.geometric.nonneg_l1.decay", psi: "nonneg_l1", row: 1, col: 1, name: "Nonnegative, sparse", fi: "threshold-linear", wait: "nd",
-    note: "Starts from the dense tiling: a chosen solution." },
+  { key: "nd", id: "ring.geometric.nonneg.decay", psi: "nonneg", row: 1, col: 0, name: "Rectified",
+    note: "In these k = 7 ring runs: seven evenly spaced bumps." },
+  { key: "ns", id: "ring.geometric.nonneg_l1.decay", psi: "nonneg_l1", row: 1, col: 1, name: "Rectified sparse", wait: "nd",
+    note: "Starts from the rectified tiling: a chosen solution." },
 ];
 const SEEDS = [0, 1, 2, 3, 4];
 const BUDGET_MS = 10;          // engine time per animation frame, shared by the running cells
@@ -53,10 +54,10 @@ export async function init(root, ctx) {
 
   const gridEl = ui.h("div", { class: "nonlin-grid" });
   gridEl.append(ui.h("div", { class: "nonlin-corner" }),
-    ui.h("div", { class: "nonlin-colh", html: "<b>dense</b><span>no activity cost</span>" }),
-    ui.h("div", { class: "nonlin-colh", html: "<b>sparse</b><span>+ ℓ1 cost $\\lambda$ per unit of activity</span>" }),
-    ui.h("div", { class: "nonlin-rowh r0", html: "<b>signed</b><span>$y$ any sign</span>" }),
-    ui.h("div", { class: "nonlin-rowh r1", html: "<b>nonnegative</b><span>$y \\ge 0$</span>" }));
+    ui.h("div", { class: "nonlin-colh", html: "<b>no activity cost</b>" }),
+    ui.h("div", { class: "nonlin-colh", html: "<b>ℓ1 activity cost</b><span>$\\lambda$ per unit of activity</span>" }),
+    ui.h("div", { class: "nonlin-rowh r0", html: "<b>any sign</b><span>$y \\in \\mathbb{R}$</span>" }),
+    ui.h("div", { class: "nonlin-rowh r1", html: "<b>rectified</b><span>$y \\ge 0$</span>" }));
   slot.append(head, gridEl);
 
   const cells = CELLS.map((c, i) => {
@@ -65,15 +66,15 @@ export async function init(root, ctx) {
     const ringBox = ui.h("div", { class: "nonlin-ring" }), tileBox = ui.h("div", { class: "nonlin-tiles" });
     const el = ui.h("div", { class: `nonlin-cell r${c.row} c${c.col}`, "data-cell": c.key },
       ui.h("div", { class: "nonlin-cellhead" },
-        ui.h("span", { class: "nonlin-glyph", html: fiGlyph(c.psi, c.fi) }),
-        ui.h("div", { class: "nonlin-cellname" }, ui.h("b", { text: c.name }), ui.h("span", { class: "mute", text: ` · ${c.fi}` })),
+        ui.h("span", { class: "nonlin-glyph", html: fiGlyph(c.psi, `${c.name} response curve`) }),
+        ui.h("div", { class: "nonlin-cellname" }, ui.h("b", { text: c.name })),
         status),
       ui.h("p", { class: "nonlin-note", text: c.note }),
       ui.h("div", { class: "nonlin-cellbody" }, ringBox, tileBox));
     gridEl.append(el);
     const colors = range(e.k).map(a => catColor(a));
     const rp = ringPlot(ringBox, { angles: theta, fields: [], size: 196, range: amp[i], signed: sp.psi === "signed" || sp.psi === "l1", colors, angleTicks: false,
-      tooltip: (a, t) => ui.tipRows(`${c.name.toLowerCase()} · neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(theta[t] * 180 / Math.PI)}°` }, { name: "response fₐ", value: ui.fmt(cell.Y ? cell.Y[a * T + t] : NaN), color: colors[a], shape: "line" }]),
+      tooltip: (a, t) => ui.tipRows(`${cell.ghost ? "rectified (shown until this circuit starts)" : c.name.toLowerCase()} · neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(theta[t] * 180 / Math.PI)}°` }, { name: "response fₐ", value: ui.fmt(cell.Y ? cell.Y[a * T + t] : NaN), color: colors[a], shape: "line" }]),
       onHover: a => { cell.hl = a; tl.highlight(a); } });
     const tl = tiles(tileBox, { factors: [], tile: 40, range: [-1, 1], sum: true, target: K32, targetLabel: "K", colors,
       onHover: a => { cell.hl = a; rp.highlight(a); tl.highlight(a); },
@@ -137,26 +138,29 @@ export async function init(root, ctx) {
   function drawFrame(f, heavy, canvasOnly = false) {
     cells.forEach((c, i) => {
       const s = f.cells[i];
-      if (!s) {
-        if (canvasOnly && c.waitShown) return;
-        c.waitShown = true;
-        c.Y = null; c.rp.update({ fields: [] }); if (heavy) c.tl.update({ factors: [] });
-        c.status.className = "nonlin-status wait"; c.status.textContent = "waiting for the dense tiling";
-        c.el.classList.add("waiting");
+      if (!s) {   // not started yet: show the cell it will start from, faded
+        const j = cells.findIndex(x => x.key === c.wait), src = f.cells[j];
+        if (canvasOnly && (!src || (ticks + i) % 2)) return;   // like the live cells: every other frame
+        c.Y = src ? src.Y : null;
+        const rows = src ? range(7).map(a => src.Y.subarray(a * T, (a + 1) * T)) : [];
+        c.rp.update({ fields: rows, range: amp[j] });
+        if (canvasOnly) return;
+        if (!c.ghost) { c.ghost = true; c.el.classList.add("waiting"); c.status.className = "nonlin-status"; c.status.textContent = "starts when Rectified converges"; }
+        if (heavy) { c.tl.update({ factors: rows }); c.tilesN = -1; }
         return;
       }
       if (canvasOnly && s.reason !== "running" && c.drawnN === s.n) return;   // a finished cell: nothing moved
       if (canvasOnly && (ticks + i) % 2) return;   // between throttled frames each ring redraws every other frame (~30 Hz)
-      c.Y = s.Y; c.waitShown = false; c.drawnN = s.n;
+      c.Y = s.Y; c.drawnN = s.n;
       const rows = range(7).map(a => s.Y.subarray(a * T, (a + 1) * T));
-      c.rp.update({ fields: rows });
+      c.rp.update({ fields: rows, range: amp[i] });
       if (canvasOnly) return;
-      c.el.classList.remove("waiting");
+      if (c.ghost) { c.ghost = false; c.el.classList.remove("waiting"); }
       if (heavy && !(s.reason !== "running" && c.tilesN === s.n)) { c.tilesN = s.n;   // a finished cell's tiles are already drawn
         c.tl.update({ factors: rows }); if (c.hl != null) c.tl.highlight(c.hl); }
       const done = s.reason === "criterion";
       c.status.className = "nonlin-status " + (done ? "ok" : s.reason === "running" ? "run" : "bad");
-      c.status.textContent = done ? `converged at step ${s.fc ?? s.n}` : s.reason === "running" ? "learning" : `stopped: ${s.reason}`;
+      c.status.textContent = done ? `converged at step ${(s.fc ?? s.n) + (c.warmFrom || 0)}` : s.reason === "running" ? "learning" : `stopped: ${s.reason}`;
     });
   }
 

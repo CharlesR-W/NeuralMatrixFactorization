@@ -6,7 +6,7 @@
 
 <div class="more-strip wide" id="more-strip">
   <figure class="fig card more-card" id="more-fig-ei">
-    <svg class="more-svg" viewBox="0 0 240 150" role="img" aria-label="Excitatory neurons y receive input x through W and inhibit each other through interneurons z, which they excite through V and which inhibit them through V transposed.">
+    <svg class="more-svg" viewBox="0 0 240 150" role="img" aria-label="Neurons y receive input x through W and interact through interneurons z, which receive V y and feed back through minus V transposed.">
       <g class="more-W"><line x1="50" y1="120" x2="70" y2="78"/><line x1="90" y1="120" x2="70" y2="78"/><line x1="90" y1="120" x2="130" y2="78"/><line x1="130" y1="120" x2="70" y2="78"/><line x1="130" y1="120" x2="130" y2="78"/><line x1="170" y1="120" x2="130" y2="78"/></g>
       <g class="more-V"><path d="M76,58 L112,28"/><path d="M124,58 L118,30"/></g>
       <g class="more-Vt"><path d="M122,24 L84,56"/><path d="M126,26 L132,56"/></g>
@@ -16,8 +16,8 @@
       <text class="more-t more-tx" x="196" y="133">x</text><text class="more-t more-ty" x="152" y="70">y</text><text class="more-t more-tz" x="140" y="22">z</text>
       <text class="more-t more-tW" x="20" y="102">W</text><text class="more-t more-tV" x="70" y="34">V, −Vᵀ</text>
     </svg>
-    <div class="fig-title">An interneuron population can carry a factored lateral term</div>
-    <figcaption>If $M = V^\top V$, interneurons $z$ that settle at $z = Vy$ and inhibit back through $V^\top$ supply the lateral input $-My$. <a href="#more-ref-seung">Seung (2018)</a> studies a related network.</figcaption>
+    <div class="fig-title">Interneurons for a factored lateral term</div>
+    <figcaption>If $M = V^\top V$, interneurons settling at $z = Vy$ and feeding back through $-V^\top$ supply $-My$; with $V \ge 0$ they are inhibitory. <a href="#more-ref-seung">Seung (2018)</a> studies a related network.</figcaption>
   </figure>
 
   <figure class="fig card more-card" id="more-fig-error">
@@ -31,8 +31,8 @@
       <text class="more-t more-tx" x="184" y="131">x</text><text class="more-t more-te" x="184" y="80">e = x − Dy</text><text class="more-t more-ty" x="170" y="26">y</text>
       <text class="more-t more-tD" x="16" y="46">−D, Dᵀ</text>
     </svg>
-    <div class="fig-title">Error neurons can carry the reconstruction residual</div>
-    <figcaption>Reconstruction factorizes the data itself, $X \approx DY$: error neurons hold $e = x - Dy$, drive the code by $D^\top e$ and train $D$ by $e\,y^\top$ (<a href="#more-ref-rao">Rao and Ballard 1999</a>).</figcaption>
+    <div class="fig-title">Error neurons for reconstruction</div>
+    <figcaption>Squared-error reconstruction factorizes the data itself, $X \approx DY$: error neurons hold $e = x - Dy$, drive the code by $D^\top e$ and train $D$ by $e\,y^\top$ (<a href="#more-ref-rao">Rao and Ballard 1999</a>).</figcaption>
   </figure>
 
   <figure class="fig card more-card" id="more-fig-gep">
@@ -47,15 +47,15 @@
       <text class="more-t more-tx" x="10" y="137">x</text><text class="more-t more-tx2" x="214" y="137">x′</text>
       <text class="more-t more-small" x="120" y="16" text-anchor="middle">neurons with two compartments</text>
     </svg>
-    <div class="fig-title">CCA and slow feature analysis fit a generalized eigenproblem</div>
-    <figcaption><a href="#more-ref-lipshutz">Lipshutz et al. (2023)</a> cast CCA and slow feature analysis as $Av = \lambda Bv$, a change of matrix; their circuits use separate dendritic compartments and non-Hebbian rules.</figcaption>
+    <div class="fig-title">CCA and slow feature analysis</div>
+    <figcaption><a href="#more-ref-lipshutz">Lipshutz et al. (2023)</a> cast both as $Av = \lambda Bv$, a change of matrix; their circuits use separate dendritic compartments and non-Hebbian rules.</figcaption>
   </figure>
 </div>
 
 <div class="more-cols wide">
 <div class="more-col">
 <h3 id="more-sources">Where this comes from</h3>
-<p>The circuit here is a variant of the similarity matching of <a href="#more-ref-psc">Pehlevan, Sengupta and Chklovskii</a>: ask for responses whose pairwise similarities match the inputs', treat the synapses as auxiliary variables, and the learning rules come out local, Hebbian and anti-Hebbian. With nonnegative responses it becomes a nonnegative factorization that can cluster its inputs (<a href="#more-ref-pc">Pehlevan and Chklovskii</a>). <a href="#more-ref-sengupta">Sengupta and colleagues</a> also bound each sample's activity; for that model they derive a rectified eigenproblem, $[K_\alpha f]_+ = \Lambda f$, and find localized fields that tile the ring and other manifolds. <a href="#more-ref-lipshutz">Lipshutz and colleagues</a> extend the construction to generalized eigenproblems, and the <em>generalized low-rank models</em> of <a href="#more-ref-glrm">Udell and colleagues</a> supply the vocabulary: a loss comparing a matrix with a product of factors, plus a regularizer on each.</p>
+<p>The circuit here is a variant of the similarity matching of <a href="#more-ref-psc">Pehlevan, Sengupta and Chklovskii</a>: ask for responses whose pairwise similarities match the inputs', treat the synapses as auxiliary variables, and the learning rules come out Hebbian and anti-Hebbian (local for decay and whitening). With rectified responses it becomes a nonnegative factorization that can cluster its inputs (<a href="#more-ref-pc">Pehlevan and Chklovskii</a>). <a href="#more-ref-sengupta">Sengupta and colleagues</a> also bound each sample's activity; for that model they derive a rectified eigenproblem, $[K_\alpha f]_+ = \Lambda f$, and find localized fields that tile the ring and other manifolds. <a href="#more-ref-lipshutz">Lipshutz and colleagues</a> extend the construction to generalized eigenproblems, and the <em>generalized low-rank models</em> of <a href="#more-ref-glrm">Udell and colleagues</a> supply the vocabulary: a loss comparing a matrix with a product of factors, plus a regularizer on each.</p>
 </div>
 <div class="more-col">
 <h3 id="more-trust">How far to trust this page</h3>

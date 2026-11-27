@@ -10,8 +10,8 @@ import { panel, mat, range, DEG, angDiff, f32 } from "./sec_readout_util.js";
 
 const R = E.readouts, C = E.circuit;
 const CODES = [
-  { value: "nn", id: "ring.geometric.nonneg.decay", label: "rectified", note: "$y\\ge0$, no shift." },
-  { value: "nns", id: "ring.shifted.nonneg.decay", label: "rectified, shifted", note: "$y\\ge0$ with the similarity shift $\\alpha=0.2$, carried by the adaptive threshold $\\theta$." },
+  { value: "nn", id: "ring.geometric.nonneg.decay", label: "rectified", note: "Rectified neurons, geometric similarity." },
+  { value: "nns", id: "ring.shifted.nonneg.decay", label: "rectified shifted", note: "Rectified neurons, shifted similarity ($\\alpha=0.2$), carried by the adaptive threshold $\\theta$." },
 ];
 
 export async function buildTiling(slot, ctx, m) {
@@ -38,7 +38,7 @@ export async function buildTiling(slot, ctx, m) {
   const revT = ui.toggle({ parent: head, label: "reveal the true fields", value: st.rev, onChange: v => { st.rev = v; write(); draw(); } });
   const stats = ui.stats({ parent: head, cols: 2, items: [
     { key: "cen", label: "W-row centre vs field mean (max)", help: "largest angle between a W row's circular mean and its field's response-weighted circular mean" },
-    { key: "nb", label: "neighbours from M correct", help: "neurons whose two most co-active partners are the two neurons with the nearest field centres", role: "M" },
+    { key: "nb", label: "neighbours from M correct", help: "neurons whose two most similar fields by normalised M (cosine similarity) are the two with the nearest field centres", role: "M" },
   ] });
   stats.el.classList.add("ro-tl-stats");
 
@@ -46,7 +46,7 @@ export async function buildTiling(slot, ctx, m) {
   const gridA = ui.h("div", { class: "ro-tl-grid" });
   const pW = panel("ro-given", '<span class="role" data-role="W">W</span> rows over the inputs\' angles', "ticks: each row's circular mean");
   const pM = panel("ro-given", 'normalised <span class="role" data-role="M">M</span>', "neurons ordered by their W-row centre");
-  const pG = panel("ro-read", "Neighbours read from M", "each neuron joined to its two most co-active partners");
+  const pG = panel("ro-read", "Neighbours read from M", "each neuron joined to the two fields most similar to its own");
   const pT = panel("ro-truth", "True fields", "ticks: each field's circular mean");
   const veil = ui.h("div", { class: "ro-veil" }, ui.h("p", { text: "The circuit's responses are hidden." }));
   const revBtn = ui.h("button", { type: "button", class: "ro-btn", text: "Reveal the true fields" });
@@ -113,7 +113,7 @@ export async function buildTiling(slot, ctx, m) {
   await draw();
 }
 
-// Neurons on a circle at their W-row centres; each joined to its two most co-active partners (stroke width = the
+// Neurons on a circle at their W-row centres; each joined to the two fields of greatest normalised co-activation (stroke width = the
 // normalised co-activation). SVG; colours read at draw time.
 function neighbourGraph(el, o) {
   el.classList.add("chart");
@@ -138,7 +138,7 @@ function neighbourGraph(el, o) {
       const t = svgEl("text", { x, y: y + 3.8, "text-anchor": "middle", "font-size": 10.5, "font-family": "Inter, system-ui, sans-serif", fill: P.fg }, g); t.textContent = a + 1;
       g.addEventListener("pointerenter", () => o.onHover?.(a));
       g.addEventListener("pointermove", ev => ui.showTip(ev.clientX, ev.clientY, ui.tipRows(`neuron ${a + 1}`, [{ name: "W-row centre", value: `${(st.cen[a] * DEG).toFixed(1)}°` },
-        { name: "two most co-active", value: st.nb[a].map(b => b + 1).join(", ") }])));
+        { name: "two most similar fields", value: st.nb[a].map(b => b + 1).join(", ") }])));
       g.addEventListener("pointerleave", () => { o.onHover?.(null); ui.hideTip(); });
     }
   }

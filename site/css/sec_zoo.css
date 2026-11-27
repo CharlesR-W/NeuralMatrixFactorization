@@ -10,3 +10,15 @@
 #zoo .zoo-card.zoo-active { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
 #zoo .zoo-card.zoo-active .zoo-load { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 #zoo .zoo-card.zoo-active .zoo-load::after { content: ""; }
+/* phones: objective and rule behind the card's "formulas" toggle */
+#zoo .zoo-ftog { display: none; }
+@media (max-width: 659px) {
+  #zoo .zoo-ftog { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; font: 560 12px/1.4 var(--sans); color: var(--ink-2); }
+  #zoo .zoo-ftog::before { content: "+"; width: 10px; color: var(--mute); }
+  #zoo .zoo-fopen .zoo-ftog::before { content: "\2212"; }
+  #zoo .zoo-card:not(.zoo-fopen) .zoo-forms { display: none; }
+  #zoo .zoo-body { grid-template-rows: none; gap: 6px; padding: 10px 12px 12px; }
+  #zoo .zoo-card { flex-direction: row; align-items: stretch; }
+  #zoo .zoo-thumb { flex: none; width: 128px; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line-2); }
+  #zoo .zoo-body { flex: 1; min-width: 0; }
+}

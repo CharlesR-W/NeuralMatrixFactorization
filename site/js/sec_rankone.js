@@ -44,7 +44,7 @@ export async function init(root, ctx) {
   // ring | enlarged tile | the strip of tiles (wrapping), the stat tile and the note
   const ringBox = ui.h("div"), opBox = ui.h("div"), stripBox = ui.h("div", { class: "rankone-strip" });
   const opTitle = ui.h("div", { class: "chart-title" });
-  const stats = ui.stats({ cols: 1, items: [{ key: "err", label: "Gram error", fmt: v => ui.fmtPct(v, 1), help: "‖K − YᵀY‖ / ‖K‖ (Frobenius norms): the size of the residual relative to K" }] });
+  const stats = ui.stats({ cols: 1, items: [{ key: "err", label: "Gram error", fmt: v => ui.fmtPct(v, 1), help: "‖K − (sum of the tiles in it)‖ / ‖K‖ (Frobenius norms): the size of the residual relative to K" }] });
   const note = ui.h("p", { class: "rankone-note" });
   slot.append(ui.h("div", { class: "rankone-row" },
     ui.h("div", { class: "rankone-ring" }, ui.h("div", { class: "chart-title" }, ui.h("span", { text: "Each neuron's response around the ring" })), ringBox),
@@ -78,7 +78,8 @@ export async function init(root, ctx) {
       { name: "share of the full seven-tile trace", value: ui.fmtPct(dot(F[a], F[a]) / F.reduce((s, f) => s + dot(f, f), 0), 0) }], st.on.has(a) ? "click to take it out" : "click to put it back"),
   });
   let tileSize = 0;
-  const sizeStrip = () => { const w = stripBox.clientWidth, ts = w < 330 ? 44 : w < 600 ? 56 : 72; if (w && ts !== tileSize) { tileSize = ts; strip.update({ tile: ts }); } };
+  // below 420 px: five tiles to a row, so the last row holds f₆, f₇, the sum and K (no "≈" left at a row end)
+  const sizeStrip = () => { const w = stripBox.clientWidth, ts = w < 420 ? Math.max(32, Math.min(52, Math.floor((w - 106) / 5))) : w < 600 ? 56 : 72; if (w && ts !== tileSize) { tileSize = ts; strip.update({ tile: ts }); } };
 
   // ---------------------------------------------------------------- drawing
   function drawSelection() {
@@ -94,8 +95,8 @@ export async function init(root, ctx) {
     for (const a of st.on) addOuter(G, F[a]);
     stats.update({ err: distF(K, G) / Knorm });
     const out = range(k).filter(a => !st.on.has(a)).map(a => a + 1);
-    note.textContent = !out.length ? "All seven tiles are in the sum." : out.length === k ? "No tiles in the sum: YᵀY is zero." :
-      `Out of the sum: neuron${out.length > 1 ? "s" : ""} ${out.join(", ")}.`;
+    note.textContent = !out.length ? "All seven tiles are in the sum." : out.length === k ? "No tiles in the sum, so the sum is zero." :
+      `Out of the sum: neuron${out.length > 1 ? "s" : ""} ${out.join(", ")}. The sum and the error now cover only the other tiles.`;
     strip.update({ factors: F, off: range(k).map(a => !st.on.has(a)), labels: range(k).map(a => (st.on.has(a) ? `f${ui.sub(a + 1)}f${ui.sub(a + 1)}ᵀ` : "off")) });
     if (st.hov != null) strip.highlight(st.hov);
     ring.update({ colors: range(k).map(a => (st.on.has(a) ? colorOf(a) : "--c-other")) });

@@ -17,19 +17,19 @@ const ROWS = [
     id: "p", key: "penalty", level: 3, role: "M", part: "M",
     brain: "Homeostatic terms of the plasticity rule", fact: "The regularizer or normalization",
     settings: [
-      { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix (projection).", grid: "decay", g: "M" },
-      { id: "whiten", label: "target", brain: "Lateral weights chase a fixed target covariance.", fact: "Target $I$: the saddle bounds $\\langle yy^\\top\\rangle \\preceq I$; with signed, unshifted outputs the retained modes are whitened.", grid: "whiten", g: "I" },
-      { id: "power", label: "power", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\propto\\operatorname{tr}M^p$; for signed, unshifted factors the output spectrum is $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
+      { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix.", grid: "decay", g: "M" },
+      { id: "whiten", label: "whitening", brain: "Lateral weights learn until the output covariance meets a fixed target.", fact: "The saddle imposes $\\langle yy^\\top\\rangle \\preceq I$; for linear neurons on an unshifted matrix the retained modes saturate it.", grid: "whiten", g: "I" },
+      { id: "power", label: "p = 1.5", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\propto\\operatorname{tr}M^p$; for linear neurons on an unshifted matrix, at unit gains, the principal output spectrum is $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
     ],
   },
   {
     id: "c", key: "constraint", level: 2, role: "y", part: "y",
-    brain: "The neuron's nonlinearity and activity cost", fact: "The admissible factors",
+    brain: "The neuron's nonlinearity and activity cost", fact: "Factor constraints or activity costs",
     settings: [
-      { id: "signed", label: "linear", brain: "Linear neurons: responses of either sign.", fact: "Signed factors, $Y$ unconstrained.", grid: "signed", fi: "$y_a = q_a/M_{aa}$" },
+      { id: "signed", label: "linear", brain: "Linear neurons: responses of either sign.", fact: "Factors of either sign: $Y$ unconstrained.", grid: "signed", fi: "$y_a = q_a/M_{aa}$" },
       { id: "nonneg", label: "rectified", brain: "Rectifying neurons: no negative responses.", fact: "Nonnegative factors, $Y \\ge 0$.", grid: "nonneg", fi: "$y_a = [q_a]_+/M_{aa}$" },
-      { id: "l1", label: "soft threshold", brain: "A threshold on either sign: activity costs.", fact: "Sparse signed factors, $+\\lambda\\lVert y\\rVert_1$.", grid: "l1", fi: "$y_a = \\operatorname{sign}(q_a)\\,[|q_a|-\\lambda]_+/M_{aa}$" },
-      { id: "nonneg_l1", label: "threshold-linear", brain: "Rectified, with a firing threshold.", fact: "Sparse nonnegative factors, $Y\\ge0$, $+\\lambda\\mathbf 1^\\top y$.", grid: "nonneg_l1", fi: "$y_a = [q_a-\\lambda]_+/M_{aa}$" },
+      { id: "l1", label: "sparse", brain: "A threshold on either sign: activity costs.", fact: "Factors of either sign, with the cost $\\lambda\\lVert y\\rVert_1$.", grid: "l1", fi: "$y_a = \\operatorname{sign}(q_a)\\,[|q_a|-\\lambda]_+/M_{aa}$" },
+      { id: "nonneg_l1", label: "rectified sparse", brain: "Rectified, with a firing threshold.", fact: "Nonnegative factors with the cost $\\lambda\\mathbf 1^\\top y$.", grid: "nonneg_l1", fi: "$y_a = [q_a-\\lambda]_+/M_{aa}$" },
     ],
   },
   {
@@ -49,14 +49,14 @@ const RESULT = {
   "ring.geometric.signed.decay": "The principal subspace, fixed up to a rotation of the neurons; in these ring runs every field spreads over the whole ring.",
   "ring.geometric.signed.whiten": "Whitening: the same principal subspace with a flat output spectrum.",
   "ring.geometric.signed.p1_5": "The $p$-family: the same subspace with output spectrum $\\sigma^{p-1}$ (here $p = 1.5$; the rule is not local).",
-  "ring.shifted.signed.decay": "Signed factors of the shifted similarity.",
+  "ring.shifted.signed.decay": "Factors of either sign of the shifted similarity.",
   "ring.geometric.nonneg.decay": "In these runs, seven evenly spaced bumps that tile the ring.",
-  "ring.shifted.nonneg.decay": "Narrower bumps that tile the ring: the shift pushes distant pairs below zero (in these runs).",
+  "ring.shifted.nonneg.decay": "In these ring runs, narrower bumps that tile the ring.",
   "ring.geometric.l1.decay": "In these ring runs, live units have single bumps of either sign; one run of five lost a unit.",
-  "ring.geometric.nonneg_l1.decay": "Narrower nonnegative bumps (a chosen solution, started from the dense tiling).",
-  "ring.shifted.nonneg_l1.decay": "Narrower shifted bumps (a chosen solution, started from the dense tiling).",
-  "rotation.predictive.nonneg.decay": "Units that each cover an arc of a hidden rotation's phase (fixed predictive features; in this toy).",
-  "rotation.predictive.signed.decay": "Two signed units; in this toy a fit of their responses to the cosine and sine of the rotation's phase gives $R^2 = 0.96$.",
+  "ring.geometric.nonneg_l1.decay": "In these ring runs, narrower bumps, started from the rectified tiling.",
+  "ring.shifted.nonneg_l1.decay": "In these ring runs, narrower bumps, started from the rectified shifted tiling.",
+  "rotation.predictive.nonneg.decay": "On this toy, responses phase-locked to a hidden rotation; our reading is that each unit covers an arc of its phase.",
+  "rotation.predictive.signed.decay": "Two linear units; on this toy their responses fit the cosine and sine of a hidden rotation's phase with $R^2 = 0.96$.",
 };
 
 export async function init(root, ctx) {
@@ -171,14 +171,14 @@ export async function init(root, ctx) {
       r.kcell.querySelector(".is-dname").innerHTML = `${ui.dialBadgeHtml(d.n)} ${d.name}<span class="is-set">${s.label}</span>`;
     }
     const row = id => ROWS.find(d => d.id === id), c = setting(row("c")), p = setting(row("p")), m = setting(row("m"));
-    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$: input less bias and the other neurons' inhibition; gain $1/M_{aa}$.</div>`;
+    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$: feedforward input less bias and lateral input; slope $1/M_{aa}$ where active.</div>`;
     fiBox.replaceChildren(fiIcon(c.id));
     const xin = m.id === "predictive" ? "\\tilde x" : "x";
     oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
       + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term is local to its synapse."}</div>`;
     const cell = grid.find(g => g.matrix === m.grid && g.constraint === c.grid && g.penalty === p.grid);
     if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || ""}<div class="is-small"><a href="#hero?hero.preset=${encodeURIComponent(cell.state)}">Open this setting in the circuit below</a> to run it.</div>`;
-    else if (cell) oField.innerHTML = `<span class="is-nc">Not offered.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
+    else if (cell) { oField.innerHTML = `<span class="is-nc">Not offered.</span> `; oField.append(reasonText(cell.reason)); }
     else oField.innerHTML = `<span class="is-nc">Not available.</span>`;
     ctx.renderMath(box);
     drawCircuit();
@@ -188,6 +188,21 @@ export async function init(root, ctx) {
   new ResizeObserver(() => drawCircuit()).observe(box);
   ctx.onParams(q => { read(q); draw(); });
   draw();
+}
+
+// The grid's reasons for a missing setting (data/presets.json), reworded in the page's names and without its internal
+// vocabulary; an unknown reason is shown as written.
+const REASONS = [
+  ["certified for signed outputs only", "Whitening and the $p$-family were validated for linear neurons only."],
+  ["16 of 16", "Rectified neurons with whitening diverged in every run tried: below-target power decreases $M_{aa}$, and in these runs $M$ lost positive definiteness."],
+  ["seed-dependent", "It converges, but to different solutions on different seeds: no single answer to show."],
+  ["not run", "Not run."], ["Not studied", "Not run."],
+];
+function reasonText(r) {
+  const hit = REASONS.find(([k]) => (r || "").includes(k));
+  const span = ui.h("span");
+  if (hit) span.innerHTML = hit[1]; else span.textContent = r || "";
+  return span;
 }
 
 // ---------------------------------------------------------------- glyphs

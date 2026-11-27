@@ -10,12 +10,12 @@ import * as E from "./engine/index.js";
 
 // Ring codes with a measured plain-gradient fit (MATH.md 3.4: c fitted on seed 0 at the circuit's rate).
 const CODES = [
-  { id: "signed", state: "ring.geometric.signed.decay", label: "signed", c: 4.18, horizon: 400 },
+  { id: "signed", state: "ring.geometric.signed.decay", label: "linear", c: 4.18, horizon: 400 },
   { id: "nonneg", state: "ring.geometric.nonneg.decay", label: "rectified", c: 12.5, horizon: 800 },
 ];
 const ALGOS = [
-  { value: "none", label: "preconditioned (exact)", note: "The circuit's own $M$ as the preconditioner, and the same step $\\eta$." },
-  { value: "plain", label: "plain gradient, fitted step", note: "No preconditioner and a step $s=c\\eta$ fitted to the circuit; for rectified codes the memory term goes too." },
+  { value: "none", label: "preconditioned (exact)", note: "The circuit's own $M$ as the preconditioner, and the same step $a$." },
+  { value: "plain", label: "plain gradient, fitted step", note: "No preconditioner and a step $s=c\\,a$ fitted to the circuit; for rectified codes the memory term goes too." },
 ];
 const DEFAULTS = { code: "signed", brk: "none" };
 const EXACT = 1e-9;   // a relative code difference below this is rounding (inference is solved to 1e-12)
@@ -81,7 +81,7 @@ export async function init(root, ctx) {
   slot.append(head, pair, chartBox);
   ctx.renderMath(slot);
 
-  const gapChart = lineChart(cGap, { series: [], ylog: true, yrange: [1e-17, 10], xlabel: "step", ylabel: "relative gap", height: 130, legend: false, yfmt: pow10,
+  const gapChart = lineChart(cGap, { series: [], ylog: true, yrange: [1e-17, 10], xlabel: "step", ylabel: "relative gap", height: 190, legend: false, yfmt: pow10,
     refs: [{ y: 1e-13, label: "rounding level", color: "--mute-2" }] });
 
   // ------------------------------------------------------------------ run
@@ -179,7 +179,8 @@ export async function init(root, ctx) {
         tooltip: (i, j, v) => ui.tipRows(`entry (${i + 1}, ${j + 1})`, [{ name: "value", value: ui.fmt(v) }]) }),
     };
     L.matTitle.replaceChildren(ui.roleTag("M"), ui.h("span", { class: "mute", text: "lateral weights" }));
-    R.matTitle.replaceChildren(ui.h("span", { text: cfg.plain ? "⟨yyᵀ⟩ of the code" : "preconditioner P" }), ui.h("span", { class: "mute", text: cfg.plain ? "(in the gradient only)" : "" }));
+    R.matTitle.replaceChildren(...(cfg.plain ? [ui.h("span", { text: "⟨yyᵀ⟩ of the code" }), ui.h("span", { class: "mute", text: "(in the gradient only)" })]
+      : [ui.roleTag("M"), ui.h("span", { class: "mute", text: "preconditioner" })]));
   }
 
   function describe(cfg) {
@@ -190,9 +191,10 @@ export async function init(root, ctx) {
     L.eq.innerHTML = `<div>$${act}$</div><div>$\\Delta\\cW{W}=${eta}\\,(\\langle\\cy{y}\\cx{x}^\\top\\rangle-\\cW{W})$</div><div>$\\Delta\\cM{M}=${num(r.eta_M)}\\,(\\langle\\cy{y}\\cy{y}^\\top\\rangle-\\cM{M})$</div>`;
     const G = "G(\\cy{Y}_n)";
     let req;
-    if (cfg.plain) req = `<div>$\\cy{Y}_{n+1}=${cfg.signed ? `\\cy{Y}_n-s\\,${G}` : `\\big[\\cy{Y}_n-s\\,${G}\\big]_+`}$</div><div>$s=c\\,\\eta=${num(cfg.code.c)}\\times${eta}=${num(cfg.s)}$ <span class="versus-fitbadge">fitted</span></div>`;
-    else if (cfg.signed) req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-s\\,P_{n+1}^{-1}\\,${G}$</div><div>$P_{n+1}=(1-s)P_n+s\\,\\langle\\cy{y}\\cy{y}^\\top\\rangle_n$</div><div class="versus-pars">$s=${eta}$, $P_0=\\cM{M}_0$</div>`;
-    else req = `<div>$\\cy{y}_{n+1}=\\arg\\min_{\\cy{y}\\ge0}\\tfrac12\\cy{y}^\\top P\\cy{y}-\\cy{y}^\\top\\big(P\\cy{y}_n-s\\,G_n+(1-s)\\,h_n\\big)$</div><div>$P_{n+1}=(1-s)P_n+s\\,\\langle\\cy{y}\\cy{y}^\\top\\rangle_n$, $s=${eta}$</div><div class="versus-pars">$h_n$: the previous step's subgradient (the memory term)</div>`;
+    const Mn = "\\cM{M}_{n+1}", ema = `<div>$${Mn}=(1-a)\\cM{M}_n+a\\,\\langle\\cy{y}\\cy{y}^\\top\\rangle_n$</div>`;
+    if (cfg.plain) req = `<div>$\\cy{Y}_{n+1}=${cfg.signed ? `\\cy{Y}_n-s\\,${G}` : `\\big[\\cy{Y}_n-s\\,${G}\\big]_+`}$</div><div>$s=c\\,a=${num(cfg.code.c)}\\times${eta}=${num(cfg.s)}$ <span class="versus-fitbadge">fitted</span></div>`;
+    else if (cfg.signed) req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-a\\,${Mn}^{-1}\\,${G}$</div>${ema}<div class="versus-pars">$a=${eta}$; $\\cM{M}_0$ is the circuit's</div>`;
+    else req = `<div>$\\cy{y}_{n+1}=\\arg\\min_{\\cy{y}\\ge0}\\tfrac12\\cy{y}^\\top ${Mn}\\cy{y}-\\cy{y}^\\top b_n$</div><div>$b_n=${Mn}\\cy{y}_n-a\\,G_n+(1-a)\\,h_n$</div>${ema}<div class="versus-pars">$a=${eta}$; $h_n$: the previous step's subgradient (the memory term)</div>`;
     R.eq.innerHTML = req;
     ctx.renderMath(L.eq); ctx.renderMath(R.eq);
   }
@@ -251,4 +253,4 @@ function fmtSci(v, d = 1) {
   const sup = String(e).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
   return d === 0 ? `10${sup}` : `${mnt.toFixed(d)}×10${sup}`;
 }
-function pow10(v) { const e = Math.round(Math.log10(v)); if (e % 3 !== 0) return ""; return "10" + String(e).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }
+function pow10(v) { const e = Math.round(Math.log10(v)); if (e % 5 !== 0) return ""; return "10" + String(e).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }

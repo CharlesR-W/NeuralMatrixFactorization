@@ -17,7 +17,7 @@
 #versus .versus-pname { font: 650 15px/1.3 var(--sans); color: var(--fg); }
 #versus .versus-eq { font-size: 15px; line-height: 1.5; min-height: 4.6em; display: grid; gap: 1px; align-content: start; overflow-x: auto; overflow-y: hidden; }
 #versus .versus-eq > div { white-space: nowrap; }
-#versus .versus-pars { font: 12px/1.5 var(--sans); color: var(--mute); }
+#versus .versus-eq > .versus-pars { font: 12px/1.5 var(--sans); color: var(--mute); white-space: normal; }
 #versus .versus-fitbadge { font: 600 10px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; border: 1px dashed var(--mute-2); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 4px; }
 #versus .versus-views { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; align-items: end; margin-top: auto; }
 #versus .versus-codebox, #versus .versus-matbox { min-width: 0; }
@@ -38,13 +38,10 @@
 #versus .versus-table { font-size: 13.5px; line-height: 1.4; }
 #versus .versus-table td, #versus .versus-table tbody th[scope="row"] { padding-top: 5px; padding-bottom: 5px; }
 #versus .versus-table thead th { font-size: 12.5px; color: var(--mute); }
-#versus .versus-table thead th a { color: inherit; }
-#versus .versus-table thead th:nth-child(1) { width: 23%; }
-#versus .versus-table thead th:nth-child(2) { width: 41%; }
-#versus .versus-table thead th:nth-child(3) { width: 28%; }
+#versus .versus-table thead th:nth-child(1) { width: 24%; }
+#versus .versus-table thead th:nth-child(2) { width: 44%; }
 #versus .versus-table tbody th[scope="row"] { font-weight: 600; color: var(--fg); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-2); padding: 6px 8px; }
 #versus .versus-table td { color: var(--ink-2); }
-#versus .versus-table td:last-child { font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #versus .versus-rule { display: block; font-weight: 400; font-size: 12.5px; color: var(--mute); }
 #versus .versus-grp th { font: 650 13.5px/1.4 var(--sans); color: var(--fg); padding: 12px 8px 5px; border-bottom: 1px solid var(--fg); text-align: left; }
 #versus .versus-grp th .dial-badge { margin-right: 6px; vertical-align: -.15em; }
@@ -72,8 +69,6 @@
   #versus .versus-table tbody th[scope="row"], #versus .versus-table td { border: 0; padding: 2px 0; }
   #versus .versus-table tbody th[scope="row"] { font-size: 15px; padding-bottom: 4px; }
   #versus .versus-table td::before { content: attr(data-label); display: block; font: 600 10.5px/1.5 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-top: 4px; }
-  #versus .versus-table td:last-child { display: flex; gap: 8px; align-items: baseline; white-space: normal; }
-  #versus .versus-table td:last-child::before { margin: 0; }
   #versus .versus-grp th { padding: 18px 0 6px; }
   #versus .versus-table td .katex-display, #versus .versus-table td .katex { white-space: normal; }
   #versus .versus-table td { overflow-wrap: anywhere; }

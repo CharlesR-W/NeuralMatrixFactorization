@@ -17,8 +17,9 @@ and has at most one maths dropdown.
 
 | | `v1-long` | now |
 |---|---|---|
-| height at 1440 px wide | 37,273 px | 17,156 px |
-| words in the ten section fragments (`wc -w`, markup and dropdowns included) | about 14,650 | about 8,240 |
+| height at 1440 px wide | 37,273 px | 16,511 px |
+| height at 390 px wide | not measured | 30,589 px |
+| words in the ten section fragments (`wc -w`, markup and dropdowns included) | about 14,650 | about 7,950 |
 | figures | 22 | 13: 10 argued figures and the three small static diagrams in `more` |
 | maths dropdowns | 20 | 7: eleven were merged into their section's one dropdown, and two were removed |
 | zoo cards | 22: 15 presets and 7 failure cards | 8 |
@@ -138,6 +139,30 @@ predictive controls and the Gaussian set are under "More controls".
 |---|---|---|---|---|
 | Dropdown `more-deriv-aux` | the two auxiliary-variable identities ($\max_z(z^\top w-\tfrac12\lVert z\rVert^2)=\tfrac12\lVert w\rVert^2$, giving the lateral term and the reconstruction error), their maximisers as the steady states of leaky populations $\dot z=w-z$, the caveat that unrestricted auxiliary variables impose no inhibitory or sign constraint, the general convex-loss form with the Huber case, and the citations to Seung (2018) and Lipshutz et al. (2023) | **not in MATH.md**: only in `v1-long:site/content/more.html` and, in a longer form, `docs/source_gpt_outline.md` | fragment markup | nothing; the Seung and Lipshutz citations remain in the captions and references |
 | Longer card captions, their status tags and the "(identity)" links; the kicker "Beyond this page" | fuller accounts of the three neighbours: Seung's E/I network, the error population with a Huber loss, the CCA and SFA compartments | cited (Seung; Rao and Ballard; Lipshutz, the only one listed in MATH.md 11) | `.more-tag` | captions of at most 25 words that link to the references |
+
+## Second pass, after review
+
+The short page was reviewed by a fresh reader, checked claim by claim against `docs/MATH.md`, and code-reviewed.
+The fixes removed or changed a few more things:
+
+| Item | What changed | Why |
+|---|---|---|
+| Thesis chip row (`intro-thesis`) | removed: "which normalization + which factor constraints + which data relationship → …" | it repeated the schematic directly below it; old links go to `intro` |
+| Section kickers ("The basic identity", "The interactive", "Neuron and algorithm", "Weight-space interpretability", "Presets") | removed; dial sections keep their badge kicker | one tier of labels fewer above every heading |
+| Paragraph under the interactive's lead | removed | the introduction had already introduced $W$, $M$ and the two rules |
+| The interactive's default state | now the rectified tiling (`ring.geometric.nonneg.decay`), not the PCA subspace | the sections above it show rectified bumps; the PCA preset still loads by link and from the zoo |
+| Figure titles | short labels, not sentences of results | the lead already states each section's claim; title, lead and caption no longer repeat it |
+| Setting names | one name per dial setting everywhere: decay, whitening, $p=1.5$, $p=3$; linear, rectified, sparse, rectified sparse; geometric, shifted, predictive | the page used up to eight names for one setting ("whiten", "target", "signed", "≥ 0", "nonnegative", …). Preset ids and URL values are unchanged |
+| The matrix section's order | predictive similarity first; the shift is one closing sentence with a link to the interactive | one idea per section |
+| MATH.md column of the correspondence table | removed; the caption cites the sections | one column fewer, and a shorter table on phones |
+| Internal vocabulary in visible text ("certified", "validation seeds", "the lab", "(eq. 3)") | reworded in plain words or removed | it was the apparatus of the build, not something a reader needs |
+| Zoo cards on phones | objective and rule sit behind a "formulas" toggle below 660 px | the zoo was about 4,200 px tall at 390 px; now about 1,900 |
+| Part dividers | each part has a one-line blurb | the reader had no bridge into Part III |
+
+The claims review found about forty statements that were wrong, too general, or missing a condition after the
+compression (for example a reversed gradient sign in `versus`, canonical correlations quoted as their squares in
+`similarity`, and conditions missing from the correspondence and readout tables). All were corrected on the page;
+none needed a change to `docs/MATH.md`.
 
 ## Zoo cards removed
 

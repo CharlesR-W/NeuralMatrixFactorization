@@ -21,6 +21,7 @@ const KIT = { id: "kit", nav: "Component kit", num: null, dial: null, js: true }
 // Retired element ids (from the long version of the page) -> where their content lives now. Consulted only when
 // the id itself is not on the page, after its section has loaded, so old and new fragments both resolve.
 const OLD_ANCHORS = {
+  "intro-thesis": "intro",
   "homeo-fig-cloud": "homeo-fig-pfamily",
   "homeo-fig-stability": "homeo-deriv-stability",
   "homeo-fig-lookup": "versus-fig-table",
@@ -157,18 +158,20 @@ function makeCtx(rec) {
     },
     // merge into this section's URL state; null/undefined deletes a key. replaceState: no history entry, no scroll.
     // The URL's anchor is kept when it is inside this section; otherwise it becomes this section's id, so a copied
-    // link opens on the figure being played with.
-    setParams(obj, { push = false } = {}) {
+    // link opens on the figure being played with. keepAnchor: true leaves the anchor as it is (for a section
+    // normalising its own keys by itself, e.g. correcting an invalid value from a link that points elsewhere).
+    setParams(obj, { push = false, keepAnchor = false } = {}) {
       const { anchor, params } = parseHash();
       for (const [k, v] of Object.entries(obj)) {
         const key = sec.id + "." + k;
         if (v == null) params.delete(key);
         else params.set(key, typeof v === "number" ? String(+v.toPrecision(4)) : typeof v === "boolean" ? (v ? "1" : "0") : String(v));
       }
-      const a = sectionOfId(anchor) === sec.id ? anchor : sec.id;
-      const qs = params.toString(), url = `#${a}${qs ? "?" + qs : ""}`;
+      const a = keepAnchor || sectionOfId(anchor) === sec.id ? anchor : sec.id;
+      const qs = params.toString(), hash = a || qs ? `#${a || ""}${qs ? "?" + qs : ""}` : "";
       rec.lastQs = paramsOf(sec.id, params).toString();
-      if (url === location.hash) return;
+      if (hash === location.hash) return;
+      const url = hash || location.pathname + location.search;   // no anchor and no state left: drop the hash
       if (push) history.pushState(null, "", url); else history.replaceState(history.state, "", url);
     },
     // fn(params) when this section's URL state changes from outside (a link, back/forward, an edited address),
@@ -242,7 +245,8 @@ for (const sec of SECTIONS) {
     lastPart = sec.part;
     const p = partById.get(sec.part) || { id: sec.part, label: "", title: "" };
     const dials = p.id === "dials" ? h("span", { class: "part-dials" }, DIALS.map(d => dialBadge(d.n))) : null;
-    essay.append(h("div", { class: "part-head", "data-part": p.id }, p.label ? h("span", { class: "part-k", text: p.label }) : null, h("span", { class: "part-t", text: p.title }), dials));
+    essay.append(h("div", { class: "part-head", "data-part": p.id }, p.label ? h("span", { class: "part-k", text: p.label }) : null, h("span", { class: "part-t", text: p.title }), dials,
+      p.blurb ? h("p", { class: "part-b", text: p.blurb }) : null));
     groups = [nav, rail].map(list => {
       const ol = h("ol");
       list?.append(h("li", { class: "nav-group", "data-part": p.id }, h("span", { class: "nav-part", html: partName(p) }), ol));
@@ -334,8 +338,11 @@ async function route({ force = false } = {}) {
   if (!target && OLD_ANCHORS[anchor]) { to = OLD_ANCHORS[anchor]; target = await find(to); if (stale()) return; }
   if (!target) { const s = sectionOfId(to) || sectionOfId(anchor); if (s && s !== "kit") { to = s; target = document.getElementById(s); } }
   if (!target) return;
-  if (to !== anchor) {   // show where the link landed, so a copied link is current; the state is kept
-    const qs = params.toString();
+  // show where the link landed, so a copied link is current; the state is kept. Read the query again: the sections
+  // initialised or updated above may have normalised their keys since it was parsed (and moved the anchor).
+  const now = parseHash();
+  if (to !== anchor || now.anchor !== to) {
+    const qs = now.params.toString();
     history.replaceState(history.state, "", `#${to}${qs ? "?" + qs : ""}`);
   }
   if (target.matches("details")) target.open = true;

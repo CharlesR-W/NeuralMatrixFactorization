@@ -1,7 +1,7 @@
 // Section "zoo" (A zoo of factorizations). Contract: DESIGN.md; maths: docs/MATH.md 4, 9.
-// One grid of eight preset cards, in dial order. Each card has a thumbnail from the lab's fixture (seed-0 converged
-// state), the three dial settings with the changed ones marked, the objective and the rule; its button opens the
-// preset in the hero (#hero?hero.preset=<id>), and the card of the preset now in the hero is marked.
+// One grid of eight preset cards, in dial order. Each card has a thumbnail from the fixture (seed-0 converged state),
+// the three dial settings with the changed ones marked, the objective and the rule (behind a "formulas" toggle on
+// phones); its button opens the preset in the hero (#hero?hero.preset=<id>), and the card now in the hero is marked.
 import * as ui from "./ui.js";
 import { ringPlot } from "./ring.js";
 import { catColor } from "./palette.js";
@@ -63,6 +63,14 @@ export async function init(root, ctx) {
     const c = ui.zooCard({ parent: grid, id: ctx.idOf(`card-${id.replace(/\./g, "-")}`), title: info.title, dials: dialRows(C.dialsOf(m, id)),
       objective: info.objective, rule: info.rule, status: tag || null,
       href: `#hero?hero.preset=${encodeURIComponent(id)}`, thumb: thumbFor(id) });
+    // on phones the objective and the rule fold behind a small toggle (CSS shows it below 660 px only)
+    const forms = c.el.querySelector(".zoo-forms");
+    if (forms) {
+      forms.id = ctx.idOf(`forms-${id.replace(/\./g, "-")}`);
+      const tog = ui.h("button", { type: "button", class: "zoo-ftog", "aria-expanded": "false", "aria-controls": forms.id, text: "formulas" });
+      tog.addEventListener("click", () => { const on = c.el.classList.toggle("zoo-fopen"); tog.setAttribute("aria-expanded", String(on)); });
+      forms.before(tog);
+    }
     cards.set(id, { el: c.el, btn: c.el.querySelector(".zoo-load") });
   }
 

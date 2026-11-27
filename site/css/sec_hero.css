@@ -5,14 +5,20 @@
 
 /* view: the circuit beside the fields, then the target similarity beside the responses' Gram matrix */
 #hero .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 310px); gap: 14px 24px; align-items: start; }
-#hero .hero-grams { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 250px) minmax(0, 1fr); gap: 6px 24px; align-items: start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-2); }
-#hero .hero-grams .hero-gnote { max-width: 40ch; margin-top: 26px; }
+/* the note and the closed "Weights and learning curves" sit in the third column; opened, the disclosure takes a full row */
+#hero .hero-grams { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 250px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 24px; align-items: start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+#hero .hero-grams > .hero-gt, #hero .hero-grams > .hero-gr { grid-row: 1 / span 2; }
+#hero .hero-grams .hero-gnote { grid-column: 3; grid-row: 1; max-width: 40ch; margin-top: 26px; }
+#hero .hero-grams > .hero-inside { grid-column: 3; grid-row: 2; }
+#hero .hero-grams > .hero-inside[open] { grid-column: 1 / -1; grid-row: 3; }
 #hero .hero-panel { min-width: 0; }
 #hero .hero-panel[hidden] { display: none; }
 #hero .hero-cnote, #hero .hero-fnote, #hero .hero-gnote { font: 12px/1.45 var(--sans); color: var(--mute); margin-top: 4px; }
 #hero .hero-cfoot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin-top: 4px; }
 #hero .hero-cfoot .hero-cnote { margin-top: 0; }
 #hero .hero-fields .chart.ring { display: flex; justify-content: center; }
+/* neuron and input labels stay legible where edges cross them */
+#hero .circuit text.c-lab { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
 
 /* side column */
 #hero .sim-side { grid-template-columns: minmax(0, 1fr); }
@@ -37,7 +43,8 @@
 #hero .u-time { white-space: nowrap; }
 
 /* under the views: W, M and the learning curves, in a closed disclosure */
-#hero .hero-inside { margin-top: 14px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+#hero .hero-inside { margin-top: 10px; }
+#hero .hero-inside[open] { border-top: 1px solid var(--line-2); padding-top: 10px; }
 #hero .hero-inside > summary { cursor: pointer; font: 560 13px/1.4 var(--sans); color: var(--ink-2); list-style: none; }
 #hero .hero-inside > summary::-webkit-details-marker { display: none; }
 #hero .hero-inside > summary::before { content: "+"; display: inline-block; width: 14px; color: var(--mute); }
@@ -45,7 +52,14 @@
 #hero .hero-inside-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 24px; align-items: start; margin-top: 12px; }
 
 @media (max-width: 700px) {
-  #hero .hero-top, #hero .hero-grams, #hero .hero-inside-body { grid-template-columns: minmax(0, 1fr); }
+  #hero .hero-top, #hero .hero-inside-body { grid-template-columns: minmax(0, 1fr); }
+  /* the two maps side by side; the note and the disclosure under them */
+  #hero .hero-grams { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; gap: 6px 12px; }
+  #hero .hero-grams > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  #hero .hero-grams > .hero-gt { grid-column: 1 !important; grid-row: 1 !important; }
+  #hero .hero-grams > .hero-gr { grid-column: 2 !important; grid-row: 1 !important; }
+  #hero .hero-grams > .hero-gr[hidden] + .hero-gnote, #hero .hero-grams > .hero-gt:has(+ .hero-gr[hidden]) { grid-column: 1 / -1 !important; }
+  #hero .hero-grams .hero-gnote { margin-top: 0; }
   #hero .hero-slot { min-height: 1800px; }
 }
 /* phones and narrow tablets: the dials right after the circuit and the fields, then the other views */
@@ -55,7 +69,6 @@
   #hero .hero-top { order: 1; }
   #hero .sim-side { order: 2; display: grid; }
   #hero .hero-grams { order: 3; margin-top: 0; }
-  #hero .hero-inside { order: 4; margin-top: 0; }
 }
 /* keep repaints of the live views local to their panel */
 #hero .hero-panel, #hero .hero-tr, #hero .u-stats { contain: layout paint; }

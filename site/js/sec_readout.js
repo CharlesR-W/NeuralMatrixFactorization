@@ -6,7 +6,6 @@
 import * as ui from "./ui.js";
 import * as E from "./engine/index.js";
 import { heatmap, linkHeatmaps, lineChart } from "./charts.js";
-import { P, withAlpha } from "./palette.js";
 import { panel, mat, maxAbs, maxAbsDiff, secondMoment, symEigs, range, f32, manifest, fmtLog, fmtIntTick } from "./sec_readout_util.js";
 import { buildTiling } from "./sec_readout_tiling.js";
 
@@ -30,9 +29,9 @@ export async function init(root, ctx) {
 // ====================================================================== figure 1: linear neurons on the ring
 const SIGNED = { decay: "ring.geometric.signed.decay", p1_5: "ring.geometric.signed.p1_5", p3: "ring.geometric.signed.p3", whiten: "ring.geometric.signed.whiten" };
 const RULES = [
-  { value: "whiten", label: "whitening", note: "Lateral target $\\Delta M\\propto yy^\\top-\\gamma I$ ($p=1$)." },
+  { value: "whiten", label: "whitening", note: "$\\Delta M\\propto yy^\\top-\\gamma I$ ($p=1$)." },
   { value: "p1_5", label: "$p=1.5$", note: "$\\Delta M\\propto yy^\\top-\\gamma M^{1/2}$ (a matrix power: not a local rule)." },
-  { value: "decay", label: "decay", note: "Lateral decay $\\Delta M\\propto yy^\\top-\\gamma M$ ($p=2$)." },
+  { value: "decay", label: "decay", note: "$\\Delta M\\propto yy^\\top-\\gamma M$ ($p=2$)." },
   { value: "p3", label: "$p=3$", note: "$\\Delta M\\propto yy^\\top-\\gamma M^{2}$ (a matrix power: not a local rule)." },
 ];
 
@@ -77,7 +76,7 @@ async function buildSigned(slot, ctx, m) {
   const pM = panel("ro-given", '<span class="role" data-role="M">M</span> lateral weights');
   const pCr = panel("ro-read", "$\\beta\\,WW^\\top M^{-1}$", "read off: output covariance");
   const pCt = panel("ro-truth", "$\\langle yy^\\top\\rangle$ from the data", "true output covariance");
-  const veil = ui.h("div", { class: "ro-veil" }, ui.h("p", { html: "The data are hidden. The readouts use only <b>W</b>, <b>M</b> and <b>β</b>." }));
+  const veil = ui.h("div", { class: "ro-veil" }, ui.h("p", { html: "The data are hidden. The readouts use only <b>W</b>, <b>M</b> and the gains <b>β</b>, <b>γ</b>." }));
   const revealBtn = ui.h("button", { type: "button", class: "ro-btn", text: "Reveal the data" });
   revealBtn.addEventListener("click", () => { st.rev = true; revT.set(true); write(); draw(); });
   veil.append(revealBtn);
@@ -89,7 +88,7 @@ async function buildSigned(slot, ctx, m) {
     colT);
 
   const below = ui.h("div", { class: "ro-sg-below" });
-  const pS = panel("ro-spec", "Variances read from the weights, and from the data once revealed", "log scale; the k = 7 kept modes, largest first");
+  const pS = panel("ro-spec", "Variances read from the weights, and from the data once revealed", "log scale; the k = 7 kept modes, largest first; dots: weights, dashed: data");
   const stats = ui.stats({ cols: 1, items: [
     { key: "eCyy", label: "output covariance error", fmt: v => (typeof v === "string" ? v : ui.fmt(v, 2)), help: "largest entry difference between the read and the true ⟨yyᵀ⟩, over the largest entry of the true one" },
     { key: "p", label: "$p$ read from the weights (family assumed, $\\beta=\\gamma=1$)", fmt: v => (typeof v === "string" ? v : v.toFixed(3)), help: "mean over M's eigenmodes of log(βωᵢ/γ)/log μᵢ, for the modes with |log μᵢ| > 10⁻³", role: "M" },
@@ -139,12 +138,12 @@ async function buildSigned(slot, ctx, m) {
     colT.classList.toggle("ro-hidden", !st.rev);
     truthHead.textContent = st.rev ? "The data, revealed" : "The data (hidden)";
     stats.set("eCyy", st.rev ? maxAbsDiff(Cr.a, Ct.a) / maxAbs(Ct.a) : "hidden");
-    // ---- spectra: each readout from the weights, with the measured value from the data as a halo behind it
+    // ---- spectra: each readout from the weights as dots, with the measured value from the data as a dashed line
     const xs = range(k).map(j => j + 1), pos = v => (v > 0 ? v : NaN);
     const series = [];
     if (st.rev) series.push(
-      { name: "input variances σᵢ, from the data", x: xs, y: sigma.slice(0, k), points: true, color: withAlpha(P.role.M, 0.4), r: 10 },
-      { name: "output variances, from the data", x: xs, y: symEigs(Ct).slice(0, k).map(pos), points: true, color: withAlpha(P.role.y, 0.4), r: 8 });
+      { name: "input variances σᵢ, from the data", x: xs, y: sigma.slice(0, k), color: "--c-M", dash: true, width: 1.4 },
+      { name: "output variances, from the data", x: xs, y: symEigs(Ct).slice(0, k).map(pos), color: "--c-y", dash: true, width: 1.4 });
     series.push(
       { name: "β · eig(M), from the weights", x: xs, y: muB, points: true, color: "--c-M", r: 5 },
       { name: "output variances, from the weights", x: xs, y: outV.map(pos), points: true, color: "--c-y", r: 3.5 });

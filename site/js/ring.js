@@ -11,7 +11,8 @@
 //   signed: force the signed layout (default: true when any response is negative).
 //   range:  max |response| mapped to the full amplitude (FIX it across frames of a run; default: the max).
 //   prefs:  number[] (k) angles to mark with a tick outside the ring (e.g. the direction of W's row a).
-//   dataColors: css[] (n) to colour the data points (default the input role colour, x).
+//   dataColors: css[] (n): a point given a colour is drawn large in it, on top (e.g. the current stimulus, "--fg");
+//               null entries, and every point without dataColors, are small quiet marks on the base hairline.
 // Methods: update(partial), highlight(a | null) (rings one field, dims the others; does not fire onHover).
 import { P, catColor, angleColor, withAlpha, resolve } from "./palette.js";
 import { h, fmt, showTip, hideTip, tipRows } from "./ui.js";
@@ -29,7 +30,6 @@ export function ringPlot(el, o) {
     a.cos = Float64Array.from(a, p => Math.cos(p[0])); a.sin = Float64Array.from(a, p => Math.sin(p[0]));
     ordFor = st.angles; ordCache = a; return a;
   };
-  const opaque = c => /^#[0-9a-f]{6}$/i.test(c) || /^rgb\(/i.test(c);
   // a cleared canvas of S x S css px: resized only when S or the pixel ratio changes
   const canvas = S => {
     const k = `${S}|${window.devicePixelRatio}`;
@@ -50,9 +50,16 @@ export function ringPlot(el, o) {
     const rad = v => base + amp * Math.max(-1, Math.min(1, v / m));
     const ord = order();
     geom = { cx, cy, base, amp, rad, ord, m };
-    // base circle and angle ticks
+    const { cos, sin } = ord, n = ord.length;
+    // base circle: a hairline in the axis colour; the data points are small quiet marks on it, drawn under the
+    // fields so the curves read first (a point given a colour in dataColors is drawn large, on top: see below)
     ctx.strokeStyle = P.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, base, 0, 2 * Math.PI); ctx.stroke();
+    if (st.showData) {
+      const marks = new Path2D(), r0 = n > 200 ? 0.9 : 1.15;
+      for (let k = 0; k < n; k++) { const x = cx + cos[k] * base, y = cy - sin[k] * base; marks.moveTo(x + r0, y); marks.arc(x, y, r0, 0, 2 * Math.PI); }
+      ctx.fillStyle = withAlpha(toHex(P.mute2), P.dark ? 0.85 : 0.6); ctx.fill(marks);
+    }
     if (signed) { ctx.setLineDash([2, 3]); ctx.strokeStyle = P.line; ctx.beginPath(); ctx.arc(cx, cy, base + amp, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
     if (st.angleTicks) {
       ctx.fillStyle = P.mute; ctx.font = "10.5px Inter, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -63,7 +70,6 @@ export function ringPlot(el, o) {
     // fields: back to front, highlighted last
     const idx = F.map((_, a) => a).sort((a, b) => (a === (hov ?? hl)) - (b === (hov ?? hl)));
     const focus = hov ?? hl;
-    const { cos, sin } = ord, n = ord.length;
     for (const a of idx) {
       const f = F[a], col = colorOfField(a), on = focus === a, dim = focus != null && !on;
       const curve = new Path2D();   // built once, filled (as a band) and stroked
@@ -75,18 +81,16 @@ export function ringPlot(el, o) {
       }
       ctx.strokeStyle = dim ? withAlpha(toHex(col), 0.22) : col; ctx.lineWidth = on ? 2.6 : 1.5; ctx.lineJoin = "round"; ctx.stroke(curve);
     }
-    // data points on the base circle: consecutive points of one opaque colour share one fill (same pixels, far
-    // fewer draw calls); others are filled one by one, in the same order as before
-    if (st.showData) {
-      let run = null, runCol = null;
-      const flush = () => { if (run) { ctx.fillStyle = runCol; ctx.fill(run); run = null; } };
+    // highlighted data points (e.g. the current stimulus): the points given a colour in dataColors, drawn large over
+    // the fields with a ring of the surface colour so they stand out from any curve
+    if (st.showData && st.dataColors) {
       for (let k = 0; k < n; k++) {
-        const col = resolve(st.dataColors?.[ord[k][1]]) || P.role.x, x = cx + cos[k] * base, y = cy - sin[k] * base;
-        if (!opaque(col)) { flush(); ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill(); continue; }
-        if (col !== runCol) { flush(); runCol = col; }
-        run ||= new Path2D(); run.moveTo(x + 2.2, y); run.arc(x, y, 2.2, 0, 2 * Math.PI);
+        const c = st.dataColors[ord[k][1]]; if (c == null || c === "") continue;
+        const x = cx + cos[k] * base, y = cy - sin[k] * base;
+        ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 2 * Math.PI);
+        ctx.fillStyle = resolve(c) || P.role.x; ctx.fill();
+        ctx.strokeStyle = P.surface; ctx.lineWidth = 1.5; ctx.stroke();
       }
-      flush();
     }
     // preferred-angle ticks outside the ring
     (st.prefs || []).forEach((t, a) => {
