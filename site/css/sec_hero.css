@@ -1,1 +1,95 @@
-/* Section "hero": styles local to its figures. Owned by this section's author. Scope every rule under #hero. */
+/* Section "hero": layout for the one-circuit-three-dials figure. Every rule is scoped under #hero. */
+#hero .hero-slot { min-height: 1180px; }
+#hero .hero-slot.hero-ready { min-height: 0; }
+#hero .hero-loading { padding: 40px 0; text-align: center; font: 13px/1.5 var(--sans); }
+
+/* view: circuit beside the fields; W, M and the synapse panel underneath */
+#hero .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 310px); gap: 14px 24px; align-items: start; }
+#hero .hero-mid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr) minmax(0, 1.35fr); gap: 14px 24px; align-items: start; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+#hero .hero-panel { min-width: 0; }
+#hero .hero-cnote, #hero .hero-fnote, #hero .hero-gnote, #hero .hero-legnote { font: 12px/1.45 var(--sans); color: var(--mute); margin-top: 4px; }
+#hero .hero-legend { margin-top: 8px; }
+#hero .hero-fields .chart.ring { display: flex; justify-content: center; }
+
+/* side column */
+#hero .hero-now { border-left: 3px solid var(--fg); padding: 2px 0 2px 10px; }
+#hero .hero-now-k { font: 650 10px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+#hero .hero-now-t { font: 650 16px/1.3 var(--sans); color: var(--fg); margin: 1px 0 3px; }
+#hero .hero-now-t .zoo-status { vertical-align: 2px; margin-left: 6px; }
+#hero .hero-now-g { font: 12.5px/1.45 var(--sans); color: var(--ink-2); }
+#hero .sim-side { grid-template-columns: minmax(0, 1fr); }
+#hero .hero-dials { display: grid; gap: 12px; }
+#hero .hero-dials .dial-seg { width: 100%; flex-wrap: nowrap; }
+#hero .hero-dials .dial-seg button { flex: 1 1 0; min-width: 0; padding: 4px 5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: normal; line-height: 1.2; min-height: 28px; text-align: center; }
+#hero .hero-extra .u-name { font-weight: 500; color: var(--mute); }
+#hero .hero-extra .dial-seg button { font-size: 11.5px; }
+#hero .hz-glyph { flex: none; }
+#hero .hero-switch { font: 12.5px/1.5 var(--sans); color: var(--ink-2); background: var(--wash); border-radius: 6px; padding: 8px 10px; }
+#hero .hero-switch b { color: var(--fg); }
+#hero .hero-switch .katex { font-size: 1em; }
+
+/* the map of the 48 settings */
+#hero .hero-map { display: grid; grid-template-columns: 62px repeat(3, auto); gap: 3px 8px; align-items: center; justify-content: start; font: 11px/1.2 var(--sans); }
+#hero .hm-group { text-align: center; color: var(--ink-2); font-weight: 560; }
+#hero .hm-corner { color: var(--mute); }
+#hero .hm-p { text-align: right; font-size: 10px; }
+#hero .hm-pl { display: grid; grid-template-columns: repeat(4, 18px); gap: 2px; color: var(--mute); font-size: 9.5px; text-align: center; }
+#hero .hm-pl i { font-style: normal; }
+#hero .hm-row { color: var(--ink-2); white-space: nowrap; }
+#hero .hm-cells { display: grid; grid-template-columns: repeat(4, 18px); gap: 2px; }
+#hero .hm-cell { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--line); padding: 0; cursor: pointer; display: inline-block; }
+#hero .hm-cell.ok { background: var(--ink-2); border-color: var(--ink-2); opacity: .55; }
+#hero .hm-cell.ok:hover { opacity: .9; }
+#hero .hm-cell.na { background: repeating-linear-gradient(45deg, var(--wash) 0 3px, var(--line) 3px 4px); cursor: help; }
+#hero .hm-cell.cur { opacity: 1; background: var(--fg); border-color: var(--fg); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--fg); }
+#hero .hero-mapkey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font: 11px/1.4 var(--sans); color: var(--mute); }
+#hero .hero-mapkey span { display: inline-flex; align-items: center; gap: 5px; }
+#hero .hero-mapkey .hm-cell { width: 11px; height: 11px; cursor: default; }
+#hero .hero-mapkey .hm-cell.cur { box-shadow: none; }
+#hero .hero-mapnote { font: 12px/1.45 var(--sans); color: var(--ink-2); margin-top: 6px; }
+#hero .hero-mapnote b { color: var(--accent); }
+
+/* synapse inspector */
+#hero .hero-syn .chart-title .mute { font-weight: 400; }
+#hero .hero-synrows { display: grid; gap: 4px; margin: 4px 0 8px; }
+#hero .hs-row { display: grid; grid-template-columns: minmax(0, 11.5em) minmax(40px, 1fr) 5.2em; gap: 8px; align-items: center; font: 12.5px/1.35 var(--sans); }
+#hero .hs-k { color: var(--ink-2); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+#hero .hs-v { font: 12.5px/1.35 var(--mono); text-align: right; color: var(--fg); }
+#hero .hs-net .hs-k, #hero .hs-net .hs-v { font-weight: 650; }
+#hero .hs-bar { position: relative; height: 10px; background: linear-gradient(var(--axis), var(--axis)) 50% 0 / 1px 100% no-repeat; }
+#hero .hs-bar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
+#hero .hs-bar i.prod { background: var(--fg); }
+#hero .hs-bar i.dec { background: repeating-linear-gradient(90deg, var(--mute) 0 4px, transparent 4px 6px); }
+#hero .hero-synnote { font: 12px/1.5 var(--sans); color: var(--mute); margin-top: 4px; }
+
+/* below: the Gram maps, the curves and the spectrum */
+#hero .sim-below { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+#hero .hero-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+#hero .hero-panel[hidden] { display: none; }
+
+@media (max-width: 1100px) {
+  #hero .hero-mid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #hero .hero-synp { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  #hero .hero-top, #hero .hero-mid, #hero .hero-low { grid-template-columns: minmax(0, 1fr); }
+  #hero .hero-slot { min-height: 2600px; }
+}
+#hero .u-scrub-wrap { min-width: 0; }
+#hero .u-tline { flex-wrap: wrap; }
+#hero .u-tstatus { white-space: normal; }
+#hero .u-time { white-space: nowrap; }
+#hero .hz-chg { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px; }
+/* phones and narrow tablets: dials right after the circuit and the fields, then the other views */
+@media (max-width: 900px) {
+  #hero .sim { display: flex; flex-direction: column; gap: 18px; }
+  #hero .sim-view { display: contents; }
+  #hero .hero-top { order: 1; }
+  #hero .sim-side { order: 2; display: grid; }
+  #hero .hero-mid { order: 3; margin-top: 0; }
+  #hero .hero-low { order: 4; margin-top: 0; }
+  #hero .sim-below { order: 5; }
+}
+/* keep repaints of the live views local to their panel */
+#hero .hero-panel, #hero .hero-tr, #hero .u-stats { contain: layout paint; }
+#hero .hero-circ .circuit, #hero .hero-fields .chart { will-change: contents; }
