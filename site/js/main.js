@@ -37,9 +37,13 @@ document.getElementById("theme-toggle")?.addEventListener("click", () => setThem
 window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", syncThemeButton);
 
 // ---------------------------------------------------------------- URL state
+// The query stays encoded for URLSearchParams (so %26 and %2B survive); only the anchor is decoded, and a malformed
+// escape never throws.
 function parseHash(hash = location.hash) {
-  const raw = decodeURIComponent(hash.replace(/^#/, "")), qi = raw.indexOf("?");
-  return { anchor: (qi < 0 ? raw : raw.slice(0, qi)) || null, params: new URLSearchParams(qi < 0 ? "" : raw.slice(qi + 1)) };
+  const raw = hash.replace(/^#/, ""), qi = raw.indexOf("?"), a = qi < 0 ? raw : raw.slice(0, qi);
+  let anchor = a; try { anchor = decodeURIComponent(a); } catch { /* keep it raw */ }
+  let params; try { params = new URLSearchParams(qi < 0 ? "" : raw.slice(qi + 1)); } catch { params = new URLSearchParams(); }
+  return { anchor: anchor || null, params };
 }
 // the keys of one section, without their "<sec>." prefix
 function paramsOf(id, all = parseHash().params) {
@@ -248,7 +252,11 @@ async function route({ force = false } = {}) {
   for (const rec of recs.values()) {
     if (!rec.init) continue;
     const qs = paramsOf(rec.sec.id, params).toString();
-    if (qs !== rec.lastQs || force) { rec.lastQs = qs; await rec.init; rec.hooks.params.forEach(f => f(paramsOf(rec.sec.id, params), { force })); }
+    if (qs !== rec.lastQs || force) {
+      await rec.init;
+      if (stale()) return;                     // a newer navigation owns the state now
+      rec.lastQs = qs; rec.hooks.params.forEach(f => f(paramsOf(rec.sec.id, params), { force }));
+    }
   }
   if (!anchor) return;
   const owner = sectionOfId(anchor);
@@ -260,7 +268,14 @@ async function route({ force = false } = {}) {
   if (!target) return;
   if (target.matches("details")) target.open = true;
   for (let d = target.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
-  requestAnimationFrame(() => { if (stale()) return; target.scrollIntoView({ block: "start" }); holdOn(target); });
+  requestAnimationFrame(() => {
+    if (stale()) return;
+    target.scrollIntoView({ block: "start" });
+    // like native fragment navigation, move the keyboard focus start point to the target (skip link, contents)
+    if (!target.matches("a[href], button, input, select, textarea, summary, [tabindex]")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+    holdOn(target);
+  });
 }
 function showView(v) {
   if (document.body.dataset.view === v) return;

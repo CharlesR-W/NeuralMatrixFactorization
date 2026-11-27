@@ -42,6 +42,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--
 a { color: inherit; text-decoration-color: color-mix(in srgb, var(--fg) 35%, transparent); text-underline-offset: 2px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+[tabindex="-1"]:focus { outline: none; }
 code, kbd { font-family: var(--mono); font-size: .84em; background: var(--wash); padding: .1em .35em; border-radius: 4px; }
 .mute { color: var(--mute); }
 .num, .tabnum { font-variant-numeric: tabular-nums; }
