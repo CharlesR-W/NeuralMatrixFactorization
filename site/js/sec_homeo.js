@@ -37,7 +37,7 @@ async function cloudFigure(ctx, m, gauss, pc) {
   const slot = ctx.slot("cloud");
   const k = m.state(RULES.decay.id).k;
   const sig = Array.from(m.state(RULES.decay.id).theory.input_eigs).slice(0, k);
-  const st = { rule: ctx.param("rule", "decay") in RULES ? ctx.param("rule", "decay") : "decay", note: "" };
+  const st = { rule: ctx.param("rule", "decay") in RULES ? ctx.param("rule", "decay") : "decay", note: "", cold: true, switching: false };   // cold: the run started from its own random init
   const sim = await E.createSim(m, RULES[st.rule].id, { seed: 0 });
 
   slot.replaceChildren();
@@ -48,7 +48,7 @@ async function cloudFigure(ctx, m, gauss, pc) {
   const noteEl = ui.h("p", { class: "homeo-note", "aria-live": "polite" });
   const stats = ui.stats({ cols: 2, items: [
     { key: "n", label: "steps", fmt: ui.fmtInt },
-    { key: "lr", label: "learning residual", fmt: v => ui.fmt(v, 2), help: "largest relative size of the three weight updates; converged below 10⁻⁴" },
+    { key: "lr", label: "learning residual", fmt: v => ui.fmt(v, 2), help: "the larger normalised mismatch of the W and M rules; converged below 10⁻⁴" },
     { key: "viol", label: "$\\lVert C_{yy}-I\\rVert_F$", fmt: v => ui.fmt(v, 2), help: "distance of the output second moment from the identity" },
     { key: "ang", label: "subspace angle", fmt: v => (v < 0.05 ? "< 0.05°" : ui.fmt(v, 2) + "°"), help: "largest principal angle between the filters' row space and the four leading input eigenvectors" },
   ] });
@@ -59,7 +59,7 @@ async function cloudFigure(ctx, m, gauss, pc) {
   row.append(
     ui.h("div", { class: "homeo-cloud-cell" }, ui.h("div", { class: "chart-title" }, ui.roleTag("x"), ui.h("span", { text: "input, on its two leading axes" })), inBox),
     ui.h("div", { class: "homeo-cloud-cell" }, ui.h("div", { class: "chart-title" }, ui.roleTag("y"), ui.h("span", { text: "output, on the matching axes" })), outBox),
-    ui.h("div", { class: "homeo-bars-cell" }, ui.h("div", { class: "chart-title" }, ui.h("span", { text: "variances by mode" })), varBox),
+    ui.h("div", { class: "homeo-bars-cell" }, ui.h("div", { class: "chart-title" }, ui.h("span", { text: "second-moment eigenvalues, by rank" })), varBox),
     ui.h("div", { class: "homeo-bars-cell" }, ui.h("div", { class: "chart-title" }, ui.roleTag("M"), ui.h("span", { text: "eigenvalues of the lateral weights" })), mBox));
   const lg = ui.legend({ items: [{ label: "second moment now (2 × RMS)", color: "--fg", shape: "line" }, { label: "predicted at convergence", color: "--fg", shape: "dash" }] });
   lg.el.classList.add("homeo-legend");
@@ -70,10 +70,10 @@ async function cloudFigure(ctx, m, gauss, pc) {
   const inPlot = cloudPlot(inBox, { range: 5.2, role: "x" });
   inPlot.update({ pts: xin, ells: [{ S: [pc.w[0], 0, pc.w[1]], dash: true }, { S: moment2(xin), dash: false }] });
   const outPlot = cloudPlot(outBox, { range: 5.2, role: "y" });
-  const labels = sig.map((_, i) => `mode ${i + 1}`);
-  const varChart = barChart(varBox, { labels, height: 190, yrange: [0, 3.3], ylabel: "variance", series: [{ name: "input σᵢ", values: sig, color: "--c-x" }, { name: "output sᵢ", values: sig.map(() => 0), color: "--c-y" }],
+  const labels = sig.map((_, i) => `rank ${i + 1}`);
+  const varChart = barChart(varBox, { labels, height: 190, yrange: [0, 3.3], ylabel: "eigenvalue", series: [{ name: "input σᵢ", values: sig, color: "--c-x" }, { name: "output sᵢ", values: sig.map(() => 0), color: "--c-y" }],
     overlay: { name: "predicted sᵢ", values: sig } });
-  const mChart = barChart(mBox, { labels, height: 190, yrange: [0, 3.3], ylabel: "eigenvalue", series: [{ name: "eig M (descending)", values: sig.map(() => 0), color: "--c-M" }],
+  const mChart = barChart(mBox, { labels, height: 190, yrange: [0, 4.6], ylabel: "eigenvalue", series: [{ name: "eig M (descending)", values: sig.map(() => 0), color: "--c-M" }],
     overlay: { name: "predicted σᵢ/β", values: sig } });
 
   const predOf = rule => sig.map(s => (RULES[rule].p === 1 ? 1 : s));   // beta = gamma = 1 (MATH.md 4.2.1)
@@ -102,20 +102,23 @@ async function cloudFigure(ctx, m, gauss, pc) {
   const tp = ui.transport({ parent: tpBox, watch: slot.closest("figure"), autoplay: true, speeds: [1, 4, 16], speed: 4, timeFmt: t => `step ${ui.fmtInt(t)}`,
     onTick: sp => frameOf(sim.step(sp, { timeBudgetMs: 8 })),
     onSeek: f => draw(f, false),
-    onReset: () => { st.note = ""; showNote(); return frameOf(sim.reset()); } });
+    onReset: () => { if (st.switching) return frameOf(sim.snapshot()); st.note = ""; st.cold = true; showNote(); return frameOf(sim.reset()); } });
 
   function showNote() { noteEl.innerHTML = st.note; ui.renderMath(noteEl); }
   function switchRule(v, { fromUrl = false } = {}) {
     if (!(v in RULES) || v === st.rule) return;
-    const was = sim.converged;
-    const res = sim.switchTo(RULES[v].id);
+    // The validated warm start is from a run that converged from its own random init; a chained switch resets.
+    const was = sim.converged, cold = st.cold;
+    let res = sim.switchTo(RULES[v].id);
+    if (res.kind === "warm" && !cold) { sim.reset(); res = { kind: "reset" }; }
+    st.cold = res.kind !== "warm";
     st.rule = v; ruleSeg.set(v); drawEq();
     if (!fromUrl) ctx.setParams({ rule: v === "decay" ? null : v });
     st.note = res.kind === "warm"
-      ? `Kept $W$ and $M$ from the converged run under the ${RULES[v === "decay" ? "target" : "decay"].name}: a certified warm start. Only the subtractive term of the rule changed.`
-      : `Restarted from a random start${was ? "" : ": switching keeps the weights only from a converged run"}.`;
+      ? `Kept $W$ and $M$ from the converged run under the ${RULES[v === "decay" ? "target" : "decay"].name}: a validated warm start. Only the subtractive term of the rule changed.`
+      : `Restarted from a random start: ${!was ? "the weights are kept only from a converged run" : "a second switch in a row is not a validated warm start"}.`;
     showNote();
-    tp.clearHistory(); tp.record(frameOf(sim.snapshot())); tp.setStatus("");
+    st.switching = true; tp.reset(); st.switching = false; tp.setStatus("");
     if (!ui.reducedMotion()) tp.play();
   }
   ctx.onParams(q => { const v = q.get("rule") ?? "decay"; if (v in RULES && v !== st.rule) switchRule(v, { fromUrl: true }); });
@@ -225,9 +228,9 @@ async function pFamilyFigure(ctx, m, gauss) {
   ctx.renderMath(lay.side); ctx.renderMath(lay.view);
 
   const xr = [0.6, 4];
-  const chart = lineChart(chartBox, { series: [], xlog: true, ylog: true, xrange: xr, yrange: [0.3, 12], xlabel: "input variance σᵢ (retained modes)", ylabel: "output variance sᵢ", height: 400, legend: false,
+  const chart = lineChart(chartBox, { series: [], xlog: true, ylog: true, xrange: xr, yrange: [0.05, 12], xlabel: "input eigenvalue σᵢ (retained modes)", ylabel: "output eigenvalue sᵢ", height: 400, legend: false,
     refs: sig.map((s, i) => ({ x: s, label: `σ${ui.sub(i + 1)}` })), tooltip: x => tipAt(x) });
-  const devChart = lineChart(devBox, { series: [], ylog: true, yrange: [1e-4, 10], xlabel: "step", height: 140, legend: false, yfmt: v => ui.fmtPct(v, v < 0.01 ? 2 : 0) });
+  const devChart = lineChart(devBox, { series: [], ylog: true, yrange: [1e-6, 10], xlabel: "step", height: 140, legend: false, yfmt: v => ui.fmtPct(v, v < 0.01 ? 2 : 0) });
   let spec = sig.map(() => NaN);
   const predOf = p => sig.map(s => Math.pow(s, p - 1));
   function tipAt(x) {
@@ -331,7 +334,7 @@ async function stabilityFigure(ctx, m) {
   const tpBox = ui.h("div");
   const stats = ui.stats({ cols: 2, items: [
     { key: "rho", label: "$\\rho=\\eta_M/\\eta_W$", fmt: v => ui.fmt(v, 3) }, { key: "rs", label: "threshold $\\rho^*$", fmt: v => ui.fmt(v, 3) },
-    { key: "eta", label: "$\\eta_W$", fmt: v => ui.fmt(v, 3) }, { key: "lr", label: "learning residual", fmt: v => ui.fmt(v, 2) },
+    { key: "eta", label: "$\\eta_W$", fmt: v => ui.fmt(v, 3) }, { key: "lr", label: "learning residual", fmt: v => ui.fmt(v, 2), help: "the larger normalised mismatch of the W and M rules; converged below 10⁻⁴" },
   ] });
   const verdict = ui.h("p", { class: "homeo-verdict" });
   lay.side.append(dataSeg.el, pDial.el, rDial.el, tpBox, stats.el, verdict);
@@ -344,12 +347,13 @@ async function stabilityFigure(ctx, m) {
   const resChart = lineChart(resBox, { series: [], ylog: true, yrange: [1e-5, 3], xlabel: "step", height: 200, legend: false, refs: [{ y: 1e-4, label: "criterion 10⁻⁴" }], yfmt: v => ui.fmt(v, 1) });
   const ratioChart = barChart(ratioBox, { labels: [], values: [], height: 200, yrange: [0, 2.2], ylabel: "ratio", yfmt: v => ui.fmt(v, 2) });
 
-  let run = null, tp = null, hist = { x: [], y: [] }, tick = 0, gen = 0;
+  let run = null, tp = null, hist = { x: [], y: [] }, tick = 0, gen = 0, rmax = 2.2;
   const pred = q => DATA[q.data].sig.map(s => (q.p === 1 ? 1 : Math.pow(s, q.p - 1)));
   function drawRun(f) {
-    const q = st.pt, spec = R.outputSpectrum(f.Y), pr = pred(q);
+    const q = st.pt, spec = R.outputSpectrum(f.Y), pr = pred(q), ratio = spec.map((v, i) => v / pr[i]);
+    rmax = Math.max(rmax, Math.ceil(Math.max(...ratio) * 1.1 * 2) / 2);   // the axis grows to show every bar, within one run
     stats.update({ lr: f.learnRes });
-    ratioChart.update({ labels: pr.map((_, i) => String(i + 1)), values: spec.map((v, i) => v / pr[i]), colors: pr.map(() => "--c-y"),
+    ratioChart.update({ yrange: [0, rmax], labels: pr.map((_, i) => String(i + 1)), values: ratio, colors: pr.map(() => "--c-y"),
       tooltip: i => ui.tipRows(`rank ${i + 1}`, [{ name: "learned", value: ui.fmt(spec[i], 4), color: "--c-y", shape: "square" }, { name: "predicted", value: ui.fmt(pr[i], 4) }, { name: "ratio", value: ui.fmt(spec[i] / pr[i], 3) }]) });
     resChart.update({ series: [{ name: "learning residual", x: hist.x.slice(), y: hist.y.slice(), color: q.kind === "replay" ? "--accent" : "--fg", dots: q.kind === "replay" }],
       xlog: q.kind === "replay", xlabel: q.kind === "replay" ? "step (log scale)" : "step",
@@ -365,14 +369,14 @@ async function stabilityFigure(ctx, m) {
           const f = run.frame(i); push(f.n, f.learnRes); drawRun(f);
           return { t: f.n, i, done: f.last, doneLabel: `not converged: stopped at the ${ui.fmtInt(run.finalStep)}-step cap` }; },
         onSeek: fr => { const f = run.frame(fr.i); drawRun(f); },
-        onReset: () => { i = 0; acc = 0; hist = { x: [], y: [] }; const f = run.frame(0); push(f.n, f.learnRes); drawRun(f); return { t: f.n, i: 0 }; } });
+        onReset: () => { i = 0; acc = 0; rmax = 2.2; hist = { x: [], y: [] }; const f = run.frame(0); push(f.n, f.learnRes); drawRun(f); return { t: f.n, i: 0 }; } });
     } else {
       tp = ui.transport({ parent: tpBox, watch: slot.closest("figure"), speeds: [1, 4, 16, 64], speed: 16, timeFmt: t => `step ${ui.fmtInt(t)}`,
         onTick: sp => { const s = run.step(sp, { timeBudgetMs: 8 }); push(s.n, s.learnRes); const done = s.reason !== "running";
           if (++tick % 3 === 0 || done) drawRun(s); else stats.update({ lr: s.learnRes });
           return { t: s.n, Y: s.Y.a.slice(), lr: s.learnRes, done, doneLabel: s.reason === "criterion" ? `converged at step ${ui.fmtInt(s.n)}` : done ? `stopped: ${s.reason}` : "" }; },
         onSeek: fr => { stats.update({ lr: fr.lr }); drawRun({ Y: new Mat(run.entry.k, run.X.c, fr.Y), learnRes: fr.lr }); },
-        onReset: () => { hist = { x: [], y: [] }; const s = run.reset(); push(s.n, s.learnRes); drawRun(s); return { t: s.n, Y: s.Y.a.slice(), lr: s.learnRes }; } });
+        onReset: () => { rmax = 2.2; hist = { x: [], y: [] }; const s = run.reset(); push(s.n, s.learnRes); drawRun(s); return { t: s.n, Y: s.Y.a.slice(), lr: s.learnRes }; } });
     }
   }
   function syncControls() {
@@ -390,8 +394,8 @@ async function stabilityFigure(ctx, m) {
     const above = q.rho > q.rs.value, pair = q.rs.i >= 0 ? ` (set by the modes ${q.rs.i + 1} and ${q.rs.j + 1})` : "";
     verdict.className = "homeo-verdict " + (above ? "above" : "below");
     verdict.innerHTML = above
-      ? `<b>Above the threshold</b>: $\\rho=${fmtNum(q.rho)}>\\rho^*=${ui.fmt(q.rs.value, 3)}$${pair}. The principal fixed point is linearly stable, and this run converges.`
-      : `<b>Below the threshold</b>: $\\rho=${fmtNum(q.rho)}<\\rho^*=${ui.fmt(q.rs.value, 3)}$${pair}. The principal fixed point is linearly unstable; this replay shows the run never converging.`;
+      ? `<b>Above the threshold</b>: $\\rho=${fmtNum(q.rho)}>\\rho^*=${ui.fmt(q.rs.value, 3)}$${pair}. The principal fixed point is linearly stable (modulo rotations), and this certified run reaches the criterion.`
+      : `<b>Below the threshold</b>: $\\rho=${fmtNum(q.rho)}<\\rho^*=${ui.fmt(q.rs.value, 3)}$${pair}. The principal fixed point is linearly unstable; in this replay the learning residual had not fallen below $10^{-4}$ by step 3000.`;
     ui.renderMath(verdict);
     planeNote.innerHTML = q.data === "ring" ? `Ring: $\\eta_W=0.005$ at $p=1$ (the discrete step bound there is 0.026), 0.05 at $p=1.5$ and $2$, and 0.02 at $p=3$. The crosses are measured failures: ${MEASURED_SHORT}`
       : `Gaussian set: $\\eta_W=0.05$ at every point. A local condition: being above the curve does not by itself guarantee convergence from a random start, and the discrete step size has its own bound.`;
@@ -466,8 +470,11 @@ function planeView(el, o) {
       gg.addEventListener("pointerleave", ui.hideTip);
     }
     const lg = ui.legend({ items: [{ label: "live run (converges)", color: "--fg", shape: "dot" }, { label: "replay (fails)", color: "--accent", shape: "ring" },
-      { label: "measured failure, not playable", color: "--accent", shape: "line" }, { label: "below ρ*", color: "--wash", shape: "square" }] });
-    lg.el.classList.add("homeo-legend"); host.append(lg.el);
+      { label: "below ρ*", color: "--wash", shape: "square" }] });
+    lg.el.classList.add("homeo-legend");
+    // the cross of a measured failure, drawn as on the plane (the legend component has no cross shape)
+    lg.el.insertBefore(ui.h("span", { class: "u-key" }, ui.h("span", { class: "homeo-cross", "aria-hidden": "true", text: "×" }), ui.h("span", { text: "measured failure, not playable" })), lg.el.lastChild);
+    host.append(lg.el);
   }
   const txt = (parent, x, y, s, attrs = {}) => { const t = svgEl("text", { x, y, ...attrs }, parent); t.textContent = s; return t; };
   const sz = sized(el, draw);
