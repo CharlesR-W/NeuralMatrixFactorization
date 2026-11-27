@@ -162,3 +162,28 @@ test("Python reference: readouts at every fixture's final state", { skip }, asyn
   }
   t.diagnostic(`${Object.keys(ref.readouts).length} states compared`);
 });
+
+test("signed readouts against inference, in their domain (alpha = 0) and outside it (shifted)", async t => {
+  const rows = [];
+  for (const entry of m.states.filter(s => s.status === "live" && s.spec.psi === "signed")) {
+    const sim = await createSim(m, entry.id, { seed: 0 });
+    // any state: y = F x when theta = 0
+    if (entry.spec.alpha === 0) assert.ok(relErr(matmulFX(sim), sim.Y) < 1e-8, `${entry.id} F x at init`);
+    sim.runToCriterion(entry.live_budget_steps);
+    const { W, M } = sim.state, C = sim.mom.Cyy;
+    const covErr = relErr(R.outputCov(W, M, entry.spec.beta), C);
+    rows.push(`${entry.id}: |outputCov - Cyy| ${fmt(covErr)}`);
+    if (entry.spec.alpha === 0) {
+      assert.ok(relErr(matmulFX(sim), sim.Y) < 1e-8, `${entry.id} F x`);
+      assert.ok(covErr < 1e-3, `${entry.id} output covariance ${covErr}`);
+      assert.ok(R.commutator(W, M) < 1e-3, `${entry.id} commutator`);
+    } else assert.ok(covErr > 0.1, `${entry.id}: the alpha = 0 identity should not hold with a shift`);
+  }
+  t.diagnostic(rows.join("; "));
+});
+
+function matmulFX(sim) {
+  const F = R.filters(sim.state.W, sim.state.M), X = sim.X, k = F.r, d = F.c, T = X.c, out = new Float64Array(k * T);
+  for (let a = 0; a < k; a++) for (let i = 0; i < d; i++) { const f = F.a[a * d + i]; for (let s = 0; s < T; s++) out[a * T + s] += f * X.a[i * T + s]; }
+  return out;
+}

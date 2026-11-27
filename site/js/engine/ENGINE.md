@@ -164,16 +164,18 @@ R.outputSpectrum(Y);                  // eigenvalues of <yy'>, descending
 R.phaseLock(Y, D.phase); R.phaseDecodeError(Y, D.phase); R.phaseR2(Y, D.phase);
 ```
 
-Section 7, exact readouts (MATH.md 7.1-7.2; hold at fixed points; away from one, the `*` identities measure
-the distance):
+Section 7, exact readouts (MATH.md 7.1-7.2). Each holds only in its stated domain; the first five are
+for the **signed, unshifted** circuit (α = 0, θ = 0: MATH.md 7.1) and, except `filters`, only at a fixed point
+of the W rule. Do not show them for the shifted signed state (there $y = M^{-1}(Wx - \theta)$ and the
+covariance identities fail by ~50% at the criterion) or for constrained codes.
 
 | function | returns | inputs |
 |---|---|---|
-| `filters(W, M)` | $F = M^{-1}W$ ($y = Fx$, signed, any state) | W, M |
-| `outputCov(W, M, beta)` | $C_{yy} = \beta WW^\top M^{-1}$ | W, M, β |
-| `retainedCov(W, M, beta)` | $P_WCP_W = \beta W^\top(WW^\top)^{-1}MW$ (full row rank) | W, M, β |
-| `commutator(W, M)` | $\|[WW^\top, M]\|/(\|WW^\top\|\|M\|)$; nonzero certifies "not a fixed point" | W, M |
-| `spectralPairs(W, M)` | `{mu, omega}`: eig $M$ (desc.) and $WW^\top$ in $M$'s eigenbasis | W, M |
+| `filters(W, M)` | $F = M^{-1}W$: $y = Fx$ for signed codes with θ = 0 in any state (with a shift, $F$ is only the linear part of $y = M^{-1}(Wx-\theta)$) | W, M |
+| `outputCov(W, M, beta)` | $C_{yy} = \beta WW^\top M^{-1}$ (signed, α = 0, fixed point of the W rule) | W, M, β |
+| `retainedCov(W, M, beta)` | $P_WCP_W = \beta W^\top(WW^\top)^{-1}MW$ (same, W of full row rank) | W, M, β |
+| `commutator(W, M)` | $\|[WW^\top, M]\|/(\|WW^\top\|\|M\|)$: zero at such fixed points, so nonzero certifies "not one" | W, M |
+| `spectralPairs(W, M)` | `{mu, omega}`: eig $M$ (desc.) and $WW^\top$ in $M$'s eigenbasis (input to `estimateP`) | W, M |
 | `kktGap(W, M, spec)` | $D = \beta WW^\top - g(M)M$ (diagonal: $\theta_a\bar y_a$, …) | W, M, β, γ, p |
 | `meanRateFromTheta(theta, spec)` | $\bar y = \beta\theta/\alpha$ | θ, α, β |
 | `meanRateFromCode(W, v, spec)` | $\bar y = \beta Wv$ (constant-sum code) | W, v, β |

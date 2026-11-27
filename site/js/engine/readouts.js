@@ -200,7 +200,8 @@ const mean = a => { let s = 0; for (const v of a) s += v; return s / a.length; }
 // ============================================================================= weight readouts (section 7)
 // --- exact readouts, signed linear circuit (7.1)
 
-// F = M^-1 W: the map y = F x of the signed linear circuit (any state).
+// F = M^-1 W: the map y = F x of the signed circuit with theta = 0 (any state); with a shift it is only
+// the linear part of y = M^-1 (W x - theta). The next four readouts assume signed, alpha = 0 (MATH.md 7.1).
 export function filters(W, M) { return solve(M, W); }
 
 // <yy'> = beta W W' M^-1 at a fixed point of the W rule (any lateral rule). Needs beta.

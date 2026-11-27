@@ -90,3 +90,41 @@ test("switching rules: mid-learning, online, uncertified pairs and dataset chang
   assert.equal(sw.kind, "reset");
   assert.equal(p.X.c, 400);
 });
+
+test("snapshots report the live status; sample stepping stops at the certified end; a rejected switch changes nothing", async () => {
+  // reason after running past the criterion
+  const g = await createSim(m, "gauss.signed.p2_0", { seed: 0 });
+  g.runToCriterion();
+  g.step(5, { stopAtCriterion: false });
+  assert.equal(g.step(1).reason, "criterion");
+  // iterate: a diverging step size stays stopped
+  const { iterateFromState } = await import("../../site/js/engine/index.js");
+  const itr = iterateFromState((await createSim(m, "gauss.signed.p2_0", { seed: 0 })).state, g.X, g.spec, { s: 1 });
+  let last;
+  for (let i = 0; i < 400; i++) last = itr.step(1);
+  assert.notEqual(last.reason, "running");
+  assert.equal(itr.step(1).reason, last.reason);
+  // online: a sample chunk straddling the last epoch boundary stops there
+  const o = await createSim(m, "gauss.signed.p2_0", { seed: 0, mode: "online" });
+  o.step(99);
+  let sn = o.stepSamples(o.X.c + 1);
+  assert.equal(sn.n, 100);
+  assert.equal(sn.samples, 0);
+  assert.equal(sn.reason, "epochs");
+  assert.equal(o.step(1).n, 100);
+  assert.equal(o.stepSamples(3, { stopAtEnd: false }).samples, 3);
+  // rejected switch: online ring run -> a state without an online recipe on another dataset
+  const r = await createSim(m, "ring.shifted.nonneg.decay", { seed: 0, mode: "online" });
+  r.step(1);
+  const before = { W: r.state.W.toRows(), M: r.state.M.toRows(), theta: Array.from(r.state.theta) };
+  const rot = await m.dataset("rotation_pred"), gauss = await m.dataset("gauss");
+  assert.throws(() => r.switchTo("rotation.predictive.signed.decay", { dataset: rot }), /online/);
+  assert.equal(r.id, "ring.shifted.nonneg.decay");
+  assert.equal(r.X.c, 120);
+  assert.equal(stateRel(r.state, before), 0);
+  sn = r.step(1);
+  assert.equal(sn.reason, "running");
+  assert.equal(sn.n, 2);
+  assert.throws(() => r.switchTo("ring.geometric.nonneg.decay", { dataset: gauss }), /needs dataset/);
+  assert.equal(r.X.c, 120);
+});

@@ -150,15 +150,17 @@ export class Iterate {
     return this.snapshot();
   }
   snapshot({ gram = true } = {}) {
-    if (this._snap && (!gram || this._snap.gramErr !== undefined)) return this._snap;
-    const sn = {
-      n: this.n, Y: this.Y, J: objective(this.Y, this.X, this.spec), res: this.res, reason: this.reason,
-      P: this.precond === "ema_memory" ? this.P[0] : this.P,
+    // only the derived numbers are cached (invalidated by every step); status is read live
+    if (!this._snap || (gram && this._snap.gramErr === undefined)) {
+      const c = { J: objective(this.Y, this.X, this.spec) };
+      if (this.spec.p === 1) c.whitenViol = whiteningViolation(this.Y, this.spec);
+      if (gram) c.gramErr = gramError(this.Y, this.X, this.spec, this._gctx);
+      this._snap = c;
+    }
+    return {
+      n: this.n, Y: this.Y, res: this.res, reason: this.reason, error: this.error ?? null,
+      P: this.precond === "ema_memory" ? this.P[0] : this.P, ...this._snap,
     };
-    if (this.spec.p === 1) sn.whitenViol = whiteningViolation(this.Y, this.spec);
-    if (gram) sn.gramErr = gramError(this.Y, this.X, this.spec, this._gctx);
-    this._snap = sn;
-    return sn;
   }
 }
 

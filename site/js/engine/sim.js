@@ -242,10 +242,18 @@ export class Sim {
 
   // Online only: m single-sample updates (for animating within an epoch). Y and the readouts are
   // recomputed by a frozen-weight batch inference when the snapshot is taken.
-  stepSamples(m = 1) {
+  // Stops at the certified number of epochs (reason "epochs") unless stopAtEnd = false.
+  stepSamples(m = 1, { stopAtEnd = true } = {}) {
     if (this.mode !== "online") throw new Error("stepSamples is for online mode");
-    for (let i = 0; i < m && !TERMINAL.has(this.reason); i++) if (!this._onlineSampleSafe()) break;
-    if (!TERMINAL.has(this.reason)) this._refresh(this.Y);
+    if (this.reason === "epochs") this.reason = "running";
+    let moved = false;
+    for (let i = 0; i < m && !TERMINAL.has(this.reason); i++) {
+      if (stopAtEnd && this.samples === 0 && this.n >= this.budget) break;
+      if (!this._onlineSampleSafe()) { moved = false; break; }
+      moved = true;
+    }
+    if (moved) this._refresh(this.Y);
+    if (this.reason === "running" && stopAtEnd && this.samples === 0 && this.n >= this.budget) this.reason = "epochs";
     return this.snapshot();
   }
 
@@ -261,21 +269,22 @@ export class Sim {
   // Current values. W, M, theta, Y are the live arrays (copy: true for independent copies, e.g. to
   // store in a transport frame). gram: false skips the Gram error.
   snapshot({ copy = false, gram = true } = {}) {
+    // only the derived numbers are cached (invalidated whenever Y changes); status is read live
     if (!this._snap || (gram && this._snap.gramErr === undefined)) {
-      const s = {
-        id: this.id, mode: this.mode, seed: this.seed, n: this.n, samples: this.samples,
-        reason: this.reason, error: this.error,
-        learnRes: this.lr, criterion: this.criterion, converged: this.converged, firstCrossing: this.firstCrossing,
-        budget: this.budget, overBudget: this.mode === "batch" && this.budget != null && this.n > this.budget && !this.converged,
-        inferRes: this.inferRes, inferSweeps: this.inferSweeps, inferOk: this.inferRes < this.inferTol,
-        dormant: this.dormant,
-        J: this.mom ? objectiveFromMoments(this.mom, this.Y, this.spec) : NaN,
-      };
-      if (this.spec.p === 1 && this.Y) s.whitenViol = whiteningViolation(this.Y, this.spec);
-      if (gram && this.Y) s.gramErr = gramError(this.Y, this.X, this.spec, this._gctx);
-      this._snap = s;
+      const c = { J: this.mom ? objectiveFromMoments(this.mom, this.Y, this.spec) : NaN };
+      if (this.spec.p === 1 && this.Y) c.whitenViol = whiteningViolation(this.Y, this.spec);
+      if (gram && this.Y) c.gramErr = gramError(this.Y, this.X, this.spec, this._gctx);
+      this._snap = c;
     }
-    const s = { ...this._snap, W: this.state.W, M: this.state.M, theta: this.state.theta, Y: this.Y };
+    const s = {
+      id: this.id, mode: this.mode, seed: this.seed, n: this.n, samples: this.samples,
+      reason: this.reason, error: this.error,
+      learnRes: this.lr, criterion: this.criterion, converged: this.converged, firstCrossing: this.firstCrossing,
+      budget: this.budget, overBudget: this.mode === "batch" && this.budget != null && this.n > this.budget && !this.converged,
+      inferRes: this.inferRes, inferSweeps: this.inferSweeps, inferOk: this.inferRes < this.inferTol,
+      dormant: this.dormant,
+      ...this._snap, W: this.state.W, M: this.state.M, theta: this.state.theta, Y: this.Y,
+    };
     if (copy) { s.W = s.W.copy(); s.M = s.M.copy(); s.theta = s.theta.slice(); s.Y = s.Y ? s.Y.copy() : null; }
     return s;
   }
@@ -301,10 +310,21 @@ export class Sim {
   // Switch to another state: warm (keep W, M, theta; steps count from here) when canWarm, else reset
   // to the target's own init with the same seed. The target must use the same dataset unless
   // `dataset` is passed. Returns {kind: "warm" | "reset", reason, snapshot}.
+  // The switch is atomic: if the target is not allowed (not live, online not certified, wrong dataset)
+  // or its initial condition cannot be computed, it throws and this run is left unchanged.
   switchTo(toId, { dataset = null, seed = this.seed } = {}) {
     const to = this.manifest.state(toId);
-    if (dataset) { this.dataset = dataset; this.X = dataset.X; }
-    const w = dataset ? { ok: false, reason: "dataset changed" } : this.canWarm(toId);
+    const ds = dataset || this.dataset;
+    if (to.status !== "live") throw new Error(`${toId} is a ${to.status} state: use createReplay`);
+    if (this.mode === "online" && !to.online) throw new Error(`${toId}: online learning is not certified`);
+    if (to.dataset !== ds.name) throw new Error(`${toId} needs dataset ${to.dataset}`);
+    const changed = ds !== this.dataset;
+    const w = changed ? { ok: false, reason: "dataset changed" } : this.canWarm(toId);
+    if (!w.ok && to.init.kind === "warm") {
+      // compute (or fetch from the cache) the target's warm start before touching this run
+      sourceEndpoint(this.manifest, to.init.source, seed, ds, { inferTol: this.inferTol });
+    }
+    if (changed) { this.dataset = ds; this.X = ds.X; }
     if (w.ok) {
       const kept = copyState(this.state), Yprev = this.Y;
       this._setEntry(to);
