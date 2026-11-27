@@ -1,17 +1,127 @@
 <!-- Section readout: fragment owned by this section's author. Every id and data-slot starts with "readout-". -->
 <header class="sec-head">
+  <p class="sec-kicker">Weight-space interpretability</p>
   <h2>Reading the weights</h2>
-  <p class="lede">Placeholder lead: what can be read off from W and M alone, with no data, kept in two tiers.</p>
+  <p class="lede">At a fixed point of the plasticity rules the weights are moments of the data, so some answers can be read off from <span class="role" data-role="W">W</span> and <span class="role" data-role="M">M</span> exactly, and some only after assuming a rule.</p>
 </header>
 
-<figure class="fig card wide" id="readout-fig-exact">
-  <div class="fig-title">Figure: to be built.</div>
-  <div data-slot="readout-exact" class="fig-placeholder" style="--ph-h: 340px"><div><b>Placeholder</b>Exact readouts (identities at a fixed point): the retained input covariance in the linear case; the response-weighted mean stimulus and co-activation in the non-negative case.</div></div>
-  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
+<p>The feedforward rule stops changing when $\beta W=\langle yx^\top\rangle$ and the lateral rule when $g(M)=\langle yy^\top\rangle$. So $W$ stores the input-output correlation and $g(M)$ the output correlation, and a few lines of linear algebra turn them back into statements about the data and the code. The readouts come in two tiers, kept apart below. Tier 1 readouts are identities that hold at every fixed point of the stated rules. Tier 2 readouts estimate a rule parameter, and they are only as good as the assumed family of rules. Every readout lists what it needs besides <span class="role" data-role="W">W</span> and <span class="role" data-role="M">M</span>; the data themselves are never an input.</p>
+
+<figure class="fig card wide" id="readout-fig-ledger">
+  <div class="fig-title">Each readout lists what it needs besides the weights; dashed chips mark extra information.</div>
+  <div class="fig-sub">Solid chips are the weights; dashed chips are rule parameters or facts about the stimulus code that the reader must supply. Click a row to go to its figure.</div>
+  <div class="ro-ledger">
+    <div class="ro-tier ro-t1">
+      <div class="ro-tier-head"><span class="ro-tier-k">Tier 1</span><span class="ro-tier-t">Exact readouts</span><span class="ro-tier-s">identities at a fixed point of the rules</span></div>
+      <div class="ro-group">Signed linear circuit, no shift ($\alpha=0$), fixed point of the $W$ rule</div>
+      <a class="ro-row" href="#readout-fig-signed"><span class="ro-what">filters, $y=Fx$</span><span class="ro-f">$F=M^{-1}W$ (any state)</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i></span></a>
+      <a class="ro-row" href="#readout-fig-signed"><span class="ro-what">output covariance</span><span class="ro-f">$C_{yy}=\beta\,WW^\top M^{-1}$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">β</i></span></a>
+      <a class="ro-row" href="#readout-fig-signed"><span class="ro-what">"not a fixed point" test</span><span class="ro-f">$[WW^\top,M]\ne0$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i></span></a>
+      <a class="ro-row" href="#readout-fig-signed"><span class="ro-what">retained input covariance</span><span class="ro-f">$P_WCP_W=\beta\,W^\top(WW^\top)^{-1}MW$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">β</i></span></a>
+      <a class="ro-row" href="#readout-fig-signed"><span class="ro-what">retained input variances, every $p$</span><span class="ro-f">$\sigma_i=\beta\,\mathrm{eig}_i(M)$ (principal fixed point)</span><span class="ro-in"><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">β</i></span></a>
+      <div class="ro-group">Constrained activities (rectified, sparse), $p=2$ where $M$ is read</div>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">field centre (a mean, not the peak)</span><span class="ro-f">circular mean of row $W_{a\cdot}$ over $\phi_i$; nonnegative (or sign-normalised) field with nonzero first moment</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c ro-x">code angles φ</i></span></a>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">field similarity (cosine)</span><span class="ro-f">$M_{ab}/\sqrt{M_{aa}M_{bb}}$; raw co-activation $\langle y_ay_b\rangle=\gamma M_{ab}$</span><span class="ro-in"><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x ro-opt">γ for the raw value</i></span></a>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">neighbours (heuristic in general)</span><span class="ro-f">two largest normalised entries of each row; verified on the shipped tilings</span><span class="ro-in"><i class="ro-c" data-r="M">M</i></span></a>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">gain (active-branch f-I slope)</span><span class="ro-f">$1/M_{aa}$</span><span class="ro-in"><i class="ro-c" data-r="M">M</i></span></a>
+      <a class="ro-row" href="#readout-deriv-kkt"><span class="ro-what">KKT gap</span><span class="ro-f">$D=\beta\,WW^\top-g(M)M=\langle y(\theta+h)^\top\rangle$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">β, γ, p</i></span></a>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">mean rates</span><span class="ro-f">$\bar y=\beta Wv$, or $\bar y=\beta\theta/\alpha$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c ro-x">β</i><i class="ro-c ro-x">v</i><span class="ro-or">or</span><i class="ro-c ro-x">θ, α, β</i></span></a>
+      <a class="ro-row" href="#readout-fig-tiling"><span class="ro-what">fields on probe stimuli</span><span class="ro-f">$\arg\min_y\tfrac12y^\top My-y^\top(Wx-\theta)+\psi(y)$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">θ</i><i class="ro-c ro-x">ψ, λ</i><i class="ro-c ro-x">probe codes</i></span></a>
+    </div>
+    <div class="ro-tier ro-t2">
+      <div class="ro-tier-head"><span class="ro-tier-k">Tier 2</span><span class="ro-tier-t">Conditional estimates</span><span class="ro-tier-s">assume a family of rules; identifiable only under a condition</span></div>
+      <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">exponent $p$, gains known</span><span class="ro-f">signed p-family, $\alpha=0$: $p=\log(\beta\omega_i/\gamma)/\log\mu_i$ · needs some $\mu_i\ne1$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">β, γ</i><i class="ro-c ro-fam">family</i></span></a>
+      <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">$p$ and the gain ratio $\gamma/\beta$</span><span class="ro-f">same family: line fit of $\log\omega_i$ on $\log\mu_i$ · needs 2 distinct $\mu_i$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-fam">family</i></span></a>
+      <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">similarity shift $\alpha$</span><span class="ro-f">adaptive threshold, constant-sum code: $\alpha=\theta_a/(Wv)_a$ · needs $(Wv)_a\ne0$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c ro-x">θ</i><i class="ro-c ro-x">v</i><i class="ro-c ro-fam">family</i></span></a>
+      <a class="ro-row" href="#readout-fig-estimate"><span class="ro-what">threshold $\lambda$</span><span class="ro-f">nonneg_l1 fixed point: $\lambda=D_{aa}/\bar y_a-\theta_a$ · needs a unit with $\bar y_a&gt;0$</span><span class="ro-in"><i class="ro-c" data-r="W">W</i><i class="ro-c" data-r="M">M</i><i class="ro-c ro-x">θ, v</i><i class="ro-c ro-x">β, γ, p</i><i class="ro-c ro-fam">family</i></span></a>
+      <a class="ro-row ro-bad" href="#readout-fig-twins"><span class="ro-what">when the weights do not identify the rule</span><span class="ro-f">gain ratio free: one neuron on an eigenvector, or an isotropic retained spectrum</span><span class="ro-in"><i class="ro-c ro-fam">worked case</i></span></a>
+    </div>
+  </div>
+  <figcaption>$v$ is the ring code's constant-sum vector ($v^\top x=1$ for every stimulus) and $\phi_i$ the inputs' preferred angles: facts about how stimuli are encoded, not about which stimuli were shown. "Family" means the reader assumes the form of the rule (MATH.md 7.3).</figcaption>
 </figure>
 
-<figure class="fig card wide" id="readout-fig-estimates">
-  <div class="fig-title">Figure: to be built.</div>
-  <div data-slot="readout-estimates" class="fig-placeholder" style="--ph-h: 320px"><div><b>Placeholder</b>Conditional estimates: given an assumed rule family, estimate p, the M target or the threshold from W and M, with the identifiability condition, and a worked case where the weights do not identify the rule.</div></div>
-  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
+<!-- ============================================================ TIER 1 -->
+<div class="ro-band ro-band-1" id="readout-tier1"><span class="ro-tier-k">Tier 1</span><span>Exact readouts: identities at a fixed point</span></div>
+
+<p>Start with the signed circuit ($y=M^{-1}Wx$, no shift). The figure shows only the weights of a circuit trained on data you cannot see. From them and the gain $\beta$ the page computes the output covariance, the part of the input covariance the circuit kept, and that part's spectrum. Reveal the data to check.</p>
+
+<figure class="fig card wide" id="readout-fig-signed">
+  <div class="fig-title">With β known, the signed weights give the output covariance and the retained input covariance, exact at a fixed point.</div>
+  <div class="fig-sub">Pick a lateral rule, step through training, then reveal the data. Hover a cell for its value.</div>
+  <div data-slot="readout-signed" class="ro-slot ro-slot-signed"><p class="mute ro-loading">Loading the trained circuits…</p></div>
+  <figcaption>Early in training the readouts are far from the truth; at the end of the seed-0 batch reference runs they agree with it to better than $10^{-7}$. At the principal fixed point $\beta\,\mathrm{eig}(M)$ are the top-$k$ input variances for every lateral rule, while the output variances follow $\gamma(\sigma/\beta)^{p-1}$ and change with $p$.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Weights are the seed-0 reference trajectory of each certified preset (<code>ring.geometric.signed.*</code>, $k=7$ of $d=16$ inputs; or <code>gauss.signed.p*</code>, $k=4$ of $d=8$), stored at the listed batch steps (or online epochs) and at the end of the reference run (learning residual $\le1.02\times10^{-8}$). These are precomputed reference checkpoints, not a run in your browser; every readout is computed here from them. The truth uses the dataset: $\langle yy^\top\rangle$ with $y$ inferred from the same weights, $C=\langle xx^\top\rangle$ (uncentred), $P_W$ the projection onto $W$'s row space and $P_k$ onto the top-$k$ eigenvectors of $C$. Errors follow MATH.md 7.5: largest entry difference divided by the largest entry of the true quantity (by $\max|C|$ for the two covariance blocks). The online run uses a constant learning rate, so its weights fluctuate around the fixed point. $\beta=\gamma=1$. The output variances "from the weights" are the eigenvalues of the symmetrised readout $\beta WW^\top M^{-1}$, which is symmetric only at a fixed point. The retained-block readout needs $W$ of full row rank. On the spectrum plot only the input variances are cut below $10^{-6}$ of the largest; the axis range is fixed per dataset.</details>
 </figure>
+
+<details class="deriv" id="readout-deriv-signed">
+  <summary>Why W and M give the covariances (signed circuit)</summary>
+  <p><span class="claim">proved; verified numerically</span>With exact inference $y=Fx$, $F=M^{-1}W$. At a fixed point of the $W$ rule, $\beta W=\langle yx^\top\rangle=FC$, whatever the lateral rule. Then</p>
+  <div class="eq" id="readout-eq-cyy" data-num="1">$$C_{yy}=\langle yy^\top\rangle=FCF^\top=\beta\,W F^\top=\beta\,WW^\top M^{-1}.$$</div>
+  <p>$C_{yy}$ is symmetric, so $WW^\top M^{-1}=M^{-1}WW^\top$: the two matrices commute. A nonzero commutator therefore certifies that the weights are not at such a fixed point. A zero one does not certify the opposite: at step 0 here $M=I$, which commutes with everything.</p>
+  <p>From $WC=\beta MW$ (multiply $\beta W=M^{-1}WC$ by $M$), for $W$ of full row rank, the projection $P_W=W^\top(WW^\top)^{-1}W$ onto its row space gives</p>
+  <div class="eq" id="readout-eq-retained" data-num="2">$$P_WCP_W=W^\top(WW^\top)^{-1}(WC)\,W^\top(WW^\top)^{-1}W=\beta\,W^\top(WW^\top)^{-1}MW .$$</div>
+  <p><span class="claim">proved</span>At the principal fixed point the row space of $W$ is the top-$k$ eigenspace of $C$ and $\mathrm{eig}(M)=\sigma_i/\beta$ for every $p$ (MATH.md 4.2.2), so (2) is the top-$k$ block of $C$ and $M$'s spectrum is the retained input variances. The output variances are $s_i=\gamma(\sigma_i/\beta)^{p-1}$ (4.2.1), so they depend on the rule and $M$'s spectrum does not.</p>
+  <p><span class="claim">measured</span>On the seed-0 fixtures of the live signed states (MATH.md 7.5): batch reference ends, errors $\le1.2\times10^{-8}$ for $C_{yy}$, $\le2.4\times10^{-8}$ for (2) against $P_WCP_W$ and $\le6.2\times10^{-8}$ against $P_kCP_k$; online final states at the certified constant rate, 3.8-6.1%, 2.3-9.0% and 2.4-8.9%.</p>
+</details>
+
+<p>With rectified or sparse activities there is no closed-form $F$, but each weight is still a moment. A row of <span class="role" data-role="W">W</span> is the response-weighted sum of the inputs, and an entry of <span class="role" data-role="M">M</span> at $p=2$ is the uncentred co-activation of two units. On the ring code that is enough to place each field and find its neighbours.</p>
+
+<figure class="fig card wide" id="readout-fig-tiling">
+  <div class="fig-title">On the ring, a W row gives its field's circular mean and M gives which fields overlap.</div>
+  <div class="fig-sub">Pick a code. Hover a unit anywhere to follow it. Switch the bias off to predict the fields with $\theta=0$ (same activity rule and probes), then reveal the true fields.</div>
+  <div data-slot="readout-tiling" class="ro-slot ro-slot-tiling"><p class="mute ro-loading">Loading the trained circuits…</p></div>
+  <figcaption>Ticks on the $W$ ring mark each row's circular mean, ticks on the true ring each field's circular mean; the two agree. The chords join each unit to the two units its row of normalised $M$ rates most similar. With the bias on, the predicted fields solve the same inference problem on the same stimuli as the circuit, so they reconstruct the true fields.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Weights are the seed-0 fixtures of the certified presets (<code>ring.geometric.nonneg.decay</code>, <code>ring.shifted.nonneg.decay</code>, the two <code>nonneg_l1</code> states, <code>ring.geometric.l1.decay</code>; $k=7$, $p=2$, $\beta=\gamma=1$): the end of the batch reference run, or the final state of the certified online run (constant rate). For the signed sparse code each unit's sign is arbitrary, so $W$, $M$, $y$ are replaced by $SW$, $SMS$, $Sy$ with $S=\mathrm{diag}(\operatorname{sign}\bar y)$ (MATH.md 7.2); here the signs come from the weights, since $\bar y=\beta Wv$ and $v$ is a positive constant vector. "Predicted fields" solve the activity problem on the 120 ring stimulus codes with the weights frozen; "true fields" are the circuit's responses to its training stimuli. Support is 3° times the number of stimuli with $|y_a|&gt;10^{-6}\max_t|y_a(t)|$. The peak is a sampled stimulus (3° grid); circular means are not restricted to the grid.</details>
+</figure>
+
+<details class="deriv" id="readout-deriv-rows">
+  <summary>What a W row and an M entry are, and when M orders neighbours</summary>
+  <p><span class="claim">proved</span>At a fixed point of the $W$ rule, $W_{a\cdot}=\langle y_ax^\top\rangle/\beta$, the response-weighted sum of input vectors, $=(\bar y_a/\beta)$ times the response-weighted mean input. On the ring code $W_{ai}$ as a function of $\phi_i$ is the field smoothed by the input tuning curve.</p>
+  <p><span class="claim">proved; verified numerically</span>For a nonnegative field with nonzero first circular moment, $\arg\sum_iW_{ai}e^{i\phi_i}$ equals the field's response-weighted circular mean over stimulus angle, up to the code's aliasing (measured below $10^{-5}$°). It is a mean, not the peak: a test with a skewed field puts the two 15° or more apart. For single-sign signed (l1) units use $SW$, $SY$, $SMS$ with $S=\mathrm{diag}(\operatorname{sign}\bar y)$.</p>
+  <p><span class="claim">proved</span>At $p=2$, $\gamma M=\langle yy^\top\rangle$, so $M_{ab}=\langle y_ay_b\rangle/\gamma$ is uncentred co-activation (overlap, not a correlation coefficient) and $M_{aa}$ is the field's power over $\gamma$. The f-I curve's slope on its active branch is $1/M_{aa}$ (MATH.md 2.2.1), so the diagonal of $M$ is the reciprocal gain: a unit with more power has lower gain. Dividing by $\sqrt{M_{aa}M_{bb}}$ gives the cosine similarity of two fields and removes their amplitudes.</p>
+  <p><span class="claim">heuristic; verified on the shipped tilings</span>Normalised $M$ orders neighbours when the fields' cross-correlation decreases with the separation of their centres at the sampled separations, for example equally shaped unimodal translates. On the shipped tilings the two largest normalised off-diagonal entries of every row are the two nearest centres (7/7 units, in a test on one seed and at the seed-0 fixtures of all ring constrained states, batch and online).</p>
+  <p><span class="claim">proved; verified numerically</span>Mean rates: with a constant-sum code ($v^\top x=1$), $\bar y=\langle y\,x^\top\rangle v=\beta Wv$; with $\alpha&gt;0$ the threshold rule's fixed point gives $\bar y=\beta\theta/\alpha$, so $\theta=\alpha Wv$. At $p=2$ the lifetime sparseness of a unit with nonzero power is $\bar y_a^2/\langle y_a^2\rangle=(\beta\theta_a/\alpha)^2/(\gamma M_{aa})$.</p>
+  <p><span class="claim">verified numerically</span>Fields over probe stimuli need $W$, $M$, the bias $\theta$, $\psi$ (with $\lambda$) and the probes' encoding. Dropping $\theta$ widened every field of the shifted tiling (checked on that fixture).</p>
+  <p><span class="claim">measured</span>MATH.md 7.5, seed-0 fixtures: $W$-row centre against the field's circular mean $\le10^{-5}$° (batch) and $\le1.9$° (online); peak against circular mean $\le1.5$° for these symmetric fields (grid 3°); the two nearest neighbours from normalised $M$, 7/7 units in both.</p>
+</details>
+
+<details class="deriv" id="readout-deriv-kkt">
+  <summary>The KKT gap: what β W W<sup>T</sup> minus g(M) M measures</summary>
+  <p><span class="claim">proved; verified numerically</span>At the activity optimum $Wx=My+\theta+h$ with $h\in\partial\psi(y)$. Multiply by $y^\top$ on the right and average: $\langle Wx\,y^\top\rangle=\beta WW^\top$ at a fixed point of the $W$ rule and $M\langle yy^\top\rangle=Mg(M)$ at one of the $M$ rule, so</p>
+  <div class="eq" id="readout-eq-kkt" data-num="3">$$D:=\beta\,WW^\top-g(M)\,M=\langle y\,(\theta+h)^\top\rangle .$$</div>
+  <p>Its diagonal is $D_{aa}=\theta_a\bar y_a$ (nonneg), $(\theta_a+\lambda)\bar y_a$ (nonneg_l1), $\theta_a\bar y_a+\lambda\langle|y_a|\rangle$ (l1) and $0$ (signed, $\alpha=0$). So at $\alpha=\lambda=0$, $\beta\,\mathrm{diag}(WW^\top)=\mathrm{diag}(g(M)M)$, which needs $\beta$, $\gamma$ and $p$. Off the diagonal, for nonnegative $\psi$ only, $D_{ab}-\theta_b\bar y_a=\langle y_ah_b\rangle\le\lambda\bar y_a$ ($\le0$ for nonneg): how far below threshold unit $b$ is held, on average, while $a$ fires.</p>
+</details>
+
+<!-- ============================================================ TIER 2 -->
+<div class="ro-band ro-band-2" id="readout-tier2"><span class="ro-tier-k">Tier 2</span><span>Conditional estimates: assume a family of rules</span></div>
+
+<p>The signed identities of tier 1 hold whatever the lateral rule. To estimate a rule parameter one has to assume the form of the rule. For the p-family, $\Delta W\propto\langle yx^\top\rangle-\beta W$ and $\Delta M\propto\langle yy^\top\rangle-\gamma M^{p-1}$, the signed, unshifted fixed points satisfy $WW^\top=(\gamma/\beta)M^p$, so in $M$'s eigenbasis every mode puts one point on a line of slope $p$ in log-log coordinates.</p>
+
+<figure class="fig card wide" id="readout-fig-estimate">
+  <div class="fig-title">Given the p-family, the slope of log ω against log μ reads out the exponent p.</div>
+  <div class="fig-sub">Each colour is one trained circuit. Switch between knowing the gains and fitting the gain ratio too; hover a point for its mode.</div>
+  <div data-slot="readout-estimate" class="ro-slot ro-slot-est"><p class="mute ro-loading">Loading the trained circuits…</p></div>
+  <figcaption>$\mu_i$ are the eigenvalues of $M$ and $\omega_i$ the diagonal of $WW^\top$ in $M$'s eigenbasis. With the gains known each mode with $\mu_i\ne1$ gives its own estimate; with the gain ratio free the fit needs at least two distinct $\mu_i$, which these spectra have.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Weights at the end of each preset's seed-0 batch reference run. "Gains known" uses $\beta=\gamma=1$ and averages the per-mode estimates over modes with $|\log\mu_i|&gt;10^{-3}$; "gain ratio free" is the least-squares line through all $k$ points. The threshold panel uses the shifted and sparse ring states. MATH.md 7.5 reports the same estimates on the online final states: $\hat p$ within 0.063 (gains known) and 0.034 (ratio free), $\hat\alpha$ to 3 digits, $\hat\lambda$ 0.0047-0.0055 and 0.0094-0.0112.</details>
+</figure>
+
+<p>With the gain ratio free, the estimate fails exactly when the points cannot fix a line. With one neuron there is one point; with a retained spectrum that is the same in every direction, all points coincide. Then two different rules, each with its own gain, leave identical weights. With the gains known, $p$ is still identified unless $\mu=1$.</p>
+
+<figure class="fig card wide" id="readout-fig-twins">
+  <div class="fig-title">Two different rules, identical weights: with the gain free, a flat retained spectrum hides p.</div>
+  <div class="fig-sub">A constructed example from the closed-form fixed points, not a trained circuit. Drag the spread of the retained input variances or the single neuron's input variance; switch between refitting the gain for each rule and keeping the gains fixed.</div>
+  <div data-slot="readout-twins" class="ro-slot ro-slot-twins"><p class="mute ro-loading">Building the example…</p></div>
+  <figcaption>Each line is one candidate rule of the family with its gain; the dots are the fixed-point weights of rules A and B. A rule is stationary at a set of weights exactly when its line passes through all of their dots, so when one set of dots lies on every line the weights do not identify the rule.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Fixed points of the signed p-family in closed form (MATH.md 4.2.2 and appendix A): retained variances $\sigma_i$, $\beta=1$, $M=Q\,\mathrm{diag}(\mu)Q^\top$ with $\mu_i=\sigma_i/\beta$, $W=Q\,\mathrm{diag}(\mu_if_i)V^\top$ with $f_i^2=\gamma\mu_i^{p-1}/\sigma_i$, so $WW^\top=(\gamma/\beta)M^p$. $V$ holds $k$ orthonormal directions in $d=5$ inputs (cosine basis) and $Q$ is one fixed output rotation, the same for both rules. Three neurons: retained variances $\sigma=(2e^{s},\,2,\,2e^{-s})$ for spread $s$. "Refit" gives rule B the gain that best matches rule A's weights (least squares in $\log\omega$; exact when the spectrum is flat). These are stationary points; whether a rule's fixed point is stable is a separate condition (MATH.md 4.2.3).</details>
+</figure>
+
+<details class="deriv" id="readout-deriv-estimate">
+  <summary>Estimating p, and why a flat spectrum or one neuron hides it</summary>
+  <p><span class="claim">proved; verified numerically</span>For the signed family with $\alpha=0$, the fixed points satisfy $FC=\beta MF$ and $FCF^\top=\gamma M^{p-1}$, which give $\mathrm{eig}(M)=\sigma_i/\beta$ and $WW^\top=(\gamma/\beta)M^p$ (MATH.md 4.2.2). In $M$'s eigenbasis, with $\mu_i=\mathrm{eig}_i(M)$ and $\omega_i=v_i^\top WW^\top v_i$:</p>
+  <div class="eq" id="readout-eq-line" data-num="4">$$\log\omega_i=\log(\gamma/\beta)+p\log\mu_i .$$</div>
+  <p>With the gains known, each mode with $\mu_i\ne1$ gives $p=\log(\beta\omega_i/\gamma)/\log\mu_i$, identifiable iff some $\mu_i\ne1$. With the gain ratio unknown, (4) is a line with unknown slope and intercept, identifiable iff $M$ has at least two distinct eigenvalues.</p>
+  <p><span class="claim">proved; verified numerically</span>Similarly, with an adaptive threshold and a constant-sum code, $\alpha=\theta_a/(Wv)_a$ for any unit with $(Wv)_a\ne0$; for nonneg_l1 with $p$ known, $\lambda=D_{aa}/\bar y_a-\theta_a$ with $\bar y_a=\beta(Wv)_a$, for a unit with $\bar y_a&gt;0$. With $\eta_\theta=\eta_W=\eta$ and $v^\top x=1$, $e_n=\theta_n-\alpha W_nv$ obeys $e_{n+1}=(1-\eta\beta)e_n$ at every update, batch or online, so the $\alpha$ readout holds along the whole trajectory once initialised consistently.</p>
+  <p><span class="claim">proved; verified numerically</span><b>One linear neuron on an eigenvector.</b> The fixed-point conditions are $m=\sigma/\beta$ and $\|w\|^2=(\gamma/\beta)m^p$. If the gain may be refit, the same $(m,\|w\|)$ is stationary for every $p$ and for the whitening target, with $\gamma_p=\beta\|w\|^2/m^p$: the weights do not identify the rule. With the gains fixed, they identify $p=\log(\beta\|w\|^2/\gamma)/\log m$ unless $m=1$. For example $\sigma=m=\|w\|=2$ with $\beta=\gamma=1$ is stationary for $p=2$ and not for whitening. "Stationary for every $p$" therefore needs refit gains, or $m=1$ and $\|w\|^2=\gamma/\beta$.</p>
+  <p><span class="claim">proved; verified numerically (gain free)</span><b>An isotropic retained spectrum.</b> If $M=\mu I$, the weights identify only $\log(\gamma/\beta)+p\log\mu$ when the gain ratio is free; with the gains known, $p$ is identified unless $\mu=1$.</p>
+  <p><span class="claim">proved</span>Without a shift there is no bias readout: at $\alpha=0$, $\theta=0$ carries no information, and mean rates need the constant-sum code.</p>
+</details>
