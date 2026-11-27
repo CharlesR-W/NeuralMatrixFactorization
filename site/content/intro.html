@@ -1,13 +1,24 @@
 <!-- Section intro: fragment owned by this section's author. Every id and data-slot starts with "intro-". -->
 <header class="sec-head">
   <h2>Introduction</h2>
-  <p class="lede">Placeholder lead: the mishmash (similarity matching, generalized low-rank models, nonlinear eigenproblems) and the one-sentence thesis.</p>
+  <p class="lede">Several theories of what a layer of neurons computes turn out to describe one circuit. This page lays them side by side as one circuit with three dials.</p>
 </header>
 
-<figure class="fig card" id="intro-fig-schematic">
-  <div class="fig-title">Schematic: to be built.</div>
-  <div data-slot="intro-schematic" class="fig-placeholder" style="--ph-h: 260px"><div><b>Placeholder</b>(data relationship) + (factor constraints) + (normalization) → (inference, plasticity, receptive-field geometry): one diagram that the rest of the page unpacks, dial by dial.</div></div>
-  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
+<p>Read the theory of Hebbian and anti-Hebbian circuits and you meet the same few equations under several names. Pehlevan, Sengupta and Chklovskii derive the circuit from <em>similarity matching</em>: choose responses whose pairwise inner products match those of the inputs, then introduce the synaptic weights as auxiliary variables of that objective, and the learning rules come out local. Make the responses nonnegative and the same derivation becomes a nonnegative matrix factorization that clusters its inputs; for data on a manifold such as a ring, Sengupta and colleagues show that the optimal receptive fields of their version of the objective satisfy a rectified eigenproblem, $[K_\alpha f]_+ = \Lambda f$, and tile the manifold.</p>
+
+<p>Lipshutz and colleagues extend the construction to <em>generalized eigenproblems</em> such as canonical correlation analysis and slow feature analysis, where the rules stop being Hebbian. Udell and colleagues' <em>generalized low-rank models</em> supply a vocabulary for all of these: a loss that compares a data matrix with a product of factors, plus a regularizer on each factor.</p>
+
+<p>The claim of this page is that these are views of one object. A population with feedforward Hebbian weights <span class="role" data-role="W">W</span> and lateral anti-Hebbian weights <span class="role" data-role="M">M</span> learns a constrained factorization of a matrix built from its inputs. Three choices decide which factorization:</p>
+
+<p class="intro-thesis" id="intro-thesis"><span class="it-term" data-k="x"><b>which data relationship</b><i>the matrix</i></span><span class="it-op">+</span><span class="it-term" data-k="y"><b>which factor constraints</b><i>the admissible factors</i></span><span class="it-op">+</span><span class="it-term" data-k="M"><b>which normalization</b><i>the regularizer</i></span><span class="it-op">→</span><span class="it-term it-out"><b>inference dynamics, plasticity rule, receptive fields</b><i>what the circuit does and learns</i></span></p>
+
+<p>Each choice also has a reading in the brain. The matrix comes from the input statistics: which stimuli tend to look alike, or which predict the same future. The admissible factors come from the neuron's nonlinearity and its activity cost: a rectifying neuron cannot respond negatively, and a thresholded one pays for every unit of activity. The normalization comes from the homeostatic terms of the plasticity rule: whether lateral weights decay towards zero or chase a target covariance. The figure below is the map; hover a dial to see what it means on each side, and click it to turn it.</p>
+
+<figure class="fig card wide" id="intro-fig-schematic">
+  <div class="fig-title">One circuit, three dials: each dial has a meaning in the brain and a meaning in the factorization.</div>
+  <div class="fig-sub">Hover a dial to light up its two meanings and the part of the circuit it acts on; click it to turn it to the next setting.</div>
+  <div data-slot="intro-schematic" class="intro-slot"><p class="mute intro-loading">Loading the schematic…</p></div>
+  <figcaption>The three outputs at the bottom follow from the three settings: the neuron's response curve, the learning rules, and the receptive fields the circuit learns on this page's datasets. Settings the lab has not certified say so instead of naming a result.</figcaption>
 </figure>
 
-<p class="ph"><span class="ph-tag">Placeholder</span>This section has the page's only long prose (about 400 words), in the essay's voice. Everything after it is figure-led.</p>
+<p>The sections that follow take this map apart. Section 1 shows the identity everything rests on: each neuron contributes one rank-one tile to the Gram matrix of the population's responses. Section 2 puts the circuit and its dials in one interactive. Section 3 sets the circuit beside the factorization algorithm it implements, sections 4 to 6 turn one dial each, and section 7 reads the answers back from the weights alone. All data are small and synthetic, and every claim carries its status: proved, verified numerically, measured on these runs, or heuristic.</p>

@@ -1,8 +1,218 @@
-// Section "intro" (Introduction). Owned by this section's author; contract: DESIGN.md section 2.
-// init(root, ctx) runs once, when the section first comes within about one viewport of the screen (or at once for a
-// deep link into it). root is <section id="intro">, already filled with content/intro.html.
-// Placeholder: nothing to build yet. Copy patterns from js/kit.js (the #kit page).
+// Section "intro" (Introduction). Contract: DESIGN.md section 2.
+// The schematic: one circuit with three dials. Each dial row reads  brain meaning — dial — circuit part — factorization
+// meaning; hovering a row lights its parts, clicking a dial turns it. Underneath, the three outputs (f-I curve,
+// learning rules, receptive fields) follow the settings; the receptive-field line names the certified result from the
+// lab's preset grid (data/presets.json) or gives the grid's reason when the combination is not certified.
+import * as ui from "./ui.js";
+import { svgEl, sized } from "./charts.js";
+import { P } from "./palette.js";
+
+// Rows top to bottom follow the circuit: lateral weights (top), neurons, inputs (bottom).
+const DIALS = [
+  {
+    id: "p", key: "penalty", num: 3, role: "M", part: "M", name: "the normalization",
+    brain: "Homeostatic terms of the plasticity rule", fact: "The regularizer or normalization",
+    settings: [
+      { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix (projection).", grid: "decay", g: "M" },
+      { id: "whiten", label: "target", brain: "Lateral weights chase a fixed target covariance.", fact: "The constraint $\\langle yy^\\top\\rangle = I$: whitening.", grid: "whiten", g: "I" },
+      { id: "power", label: "power", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\operatorname{tr}M^p$: output spectrum $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
+    ],
+  },
+  {
+    id: "c", key: "constraint", num: 2, role: "y", part: "y", name: "the factor constraint",
+    brain: "The neuron's nonlinearity and activity cost", fact: "The admissible factors",
+    settings: [
+      { id: "signed", label: "linear", brain: "Linear neurons: responses of either sign.", fact: "Signed factors, $Y$ unconstrained.", grid: "signed", fi: "$y_a = q_a/M_{aa}$" },
+      { id: "nonneg", label: "rectified", brain: "Rectifying neurons: no negative responses.", fact: "Nonnegative factors, $Y \\ge 0$.", grid: "nonneg", fi: "$y_a = [q_a]_+/M_{aa}$" },
+      { id: "l1", label: "soft threshold", brain: "A threshold on either sign: activity costs.", fact: "Sparse signed factors, $+\\lambda\\lVert y\\rVert_1$.", grid: "l1", fi: "$y_a = \\operatorname{sign}(q_a)\\,[|q_a|-\\lambda]_+/M_{aa}$" },
+      { id: "nonneg_l1", label: "threshold-linear", brain: "Rectified, with a firing threshold.", fact: "Sparse nonnegative factors, $Y\\ge0$, $+\\lambda\\mathbf 1^\\top y$.", grid: "nonneg_l1", fi: "$y_a = [q_a-\\lambda]_+/M_{aa}$" },
+    ],
+  },
+  {
+    id: "m", key: "matrix", num: 1, role: "x", part: "x", name: "the matrix",
+    brain: "Input statistics", fact: "The matrix being factorized",
+    settings: [
+      { id: "geometric", label: "geometric", brain: "Stimuli count as similar when they look alike.", fact: "$K = X^\\top X$", grid: "geometric" },
+      { id: "shifted", label: "shifted", brain: "The same, less a baseline held by an adaptive threshold.", fact: "$K_\\alpha = K - \\alpha\\mathbf 1\\mathbf 1^\\top$", grid: "shifted" },
+      { id: "predictive", label: "predictive", brain: "Stimuli count as similar when they predict alike.", fact: "$GG^\\top$, past against future (features fixed offline)", grid: "predictive" },
+    ],
+  },
+];
+const DEFAULT = { m: "geometric", c: "nonneg", p: "decay" };
+
+// What the certified states learn, in words (MATH.md 4.1-4.7; measured items carry their qualifier).
+const RESULT = {
+  "ring.geometric.signed.decay": "The principal subspace: neurons are an arbitrary rotation of the top principal components, with fields spread over the whole ring.",
+  "ring.geometric.signed.whiten": "Whitening: the same principal subspace with a flat output spectrum.",
+  "ring.geometric.signed.p1_5": "The $p$-family: the same subspace with output spectrum $\\sigma^{p-1}$ (here $p = 1.5$; the rule is not local).",
+  "ring.shifted.signed.decay": "Signed factors of the shifted similarity.",
+  "ring.geometric.nonneg.decay": "Seven evenly spaced bumps that tile the ring (in these runs; positivity alone does not guarantee even tiling).",
+  "ring.shifted.nonneg.decay": "Narrower bumps that tile the ring: the shift pushes distant pairs below zero (in these runs).",
+  "ring.geometric.l1.decay": "Single bumps of either sign; a unit can fall silent.",
+  "ring.geometric.nonneg_l1.decay": "Narrower nonnegative bumps (a chosen solution, started from the dense tiling).",
+  "ring.shifted.nonneg_l1.decay": "Narrower shifted bumps (a chosen solution, started from the dense tiling).",
+  "rotation.predictive.nonneg.decay": "Units that each cover an arc of a hidden rotation's phase (fixed predictive features; in this toy).",
+  "rotation.predictive.signed.decay": "Two signed units close to the cosine and sine of the rotation's phase (in this toy).",
+};
 
 export async function init(root, ctx) {
-  // const box = ctx.slot("schematic");   // [data-slot="intro-schematic"]
+  const slot = ctx.slot("schematic");
+  let grid = [];
+  try { grid = (await fetch("data/presets.json").then(r => r.json())).hero_grid || []; } catch (e) { console.warn("intro: presets.json not loaded", e); }
+
+  const st = {};
+  const read = q => DIALS.forEach(d => { const v = q.get(d.id); st[d.id] = d.settings.some(s => s.id === v) ? v : DEFAULT[d.id]; });
+  read(ctx.params);
+  const setting = d => d.settings.find(s => s.id === st[d.id]);
+  const write = () => ctx.setParams(Object.fromEntries(DIALS.map(d => [d.id, st[d.id] === DEFAULT[d.id] ? null : st[d.id]])));
+
+  // ---------------------------------------------------------------- layout
+  slot.replaceChildren();
+  const box = ui.h("div", { class: "is-grid" });
+  box.append(ui.h("div", { class: "is-head is-hb", text: "In the brain" }), ui.h("div", { class: "is-head is-hk", text: "Dial" }),
+    ui.h("div", { class: "is-head is-hc", text: "One circuit" }), ui.h("div", { class: "is-head is-hf", text: "In the factorization" }));
+  const circBox = ui.h("div", { class: "is-circuit", "aria-hidden": "true" });
+  box.append(circBox);
+  const rows = {};
+  for (const d of DIALS) {
+    const knob = ui.h("button", { type: "button", class: "is-knob-btn" });
+    const bText = ui.h("span", { class: "is-cur" }), fText = ui.h("span", { class: "is-cur" });
+    const brain = ui.h("div", { class: `is-brain is-b${d.num}`, "data-dial": d.id }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.brain }), bText));
+    const kcell = ui.h("div", { class: `is-knob is-k${d.num}`, "data-dial": d.id, style: { "--rc": `var(--c-${d.role})` } }, knob,
+      ui.h("span", { class: "is-dname", html: `<b>${d.num}</b> ${d.name}` }));
+    const fact = ui.h("div", { class: `is-fact is-f${d.num}`, "data-dial": d.id }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.fact }), fText));
+    box.append(brain, kcell, fact);
+    rows[d.id] = { brain, kcell, fact, knob, bText, fText };
+    knob.addEventListener("click", () => { const i = d.settings.findIndex(s => s.id === st[d.id]); st[d.id] = d.settings[(i + 1) % d.settings.length].id; write(); draw(); focusRow(d.id); });
+    for (const el of [brain, kcell, fact]) {
+      el.addEventListener("pointerenter", () => focusRow(d.id));
+      el.addEventListener("pointerleave", () => focusRow(null));
+    }
+    knob.addEventListener("focus", () => focusRow(d.id));
+    knob.addEventListener("blur", () => focusRow(null));
+  }
+  // outputs
+  const oFi = ui.h("div", { class: "is-oval" }), oRule = ui.h("div", { class: "is-oval" }), oField = ui.h("div", { class: "is-oval" });
+  const fiBox = ui.h("div", { class: "is-fi" });
+  const out = ui.h("div", { class: "is-out" },
+    ui.h("div", { class: "is-obox", "data-dial": "c" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Inference dynamics" }), ui.h("span", { class: "mute", text: "fast: the neuron's response curve" })), ui.h("div", { class: "is-orow" }, fiBox, oFi)),
+    ui.h("div", { class: "is-obox", "data-dial": "p" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Plasticity rule" }), ui.h("span", { class: "mute", text: "slow: Hebbian W, anti-Hebbian M" })), oRule),
+    ui.h("div", { class: "is-obox is-ofield" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Receptive fields" }), ui.h("span", { class: "mute", text: "what the circuit learns here" })), oField));
+  box.append(out);
+  slot.append(box);
+
+  // ---------------------------------------------------------------- the circuit (SVG, drawn to the rows' heights)
+  const svg = svgEl("svg", { class: "is-svg" }); circBox.append(svg);
+  const NI = 5, NO = 3;
+  function drawCircuit() {
+    const H = circBox.clientHeight, W = circBox.clientWidth; if (!H || !W) return;
+    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    // row centres from the layout: in the wide layout the three dial rows; else fixed thirds
+    const wide = getComputedStyle(box).getPropertyValue("--is-wide").trim() === "1";
+    const top = circBox.getBoundingClientRect().top;
+    const yOf = n => { if (!wide) return H * [0.82, 0.5, 0.2][n - 1]; const r = rows[DIALS.find(d => d.num === n).id].kcell.getBoundingClientRect(); return r.top + r.height / 2 - top; };
+    const yX = yOf(1), yY = yOf(2), yM = yOf(3);
+    const xs = Array.from({ length: NI }, (_, i) => W * (0.24 + 0.64 * i / (NI - 1))), ys = Array.from({ length: NO }, (_, a) => W * (0.32 + 0.48 * a / (NO - 1)));
+    const g = (part) => svgEl("g", { class: "is-part", "data-part": part }, svg);
+    // W edges
+    const gW = g("W");
+    for (const x of xs) for (const y of ys) svgEl("line", { x1: x, y1: yX - 9, x2: y, y2: yY + 15, stroke: P.role.W, "stroke-width": 1.1, "stroke-opacity": 0.55 }, gW);
+    svgEl("text", { x: W * 0.14, "text-anchor": "middle", y: (yX + yY) / 2 + 4, class: "is-sym", fill: P.roleText.W }, gW).textContent = "W";
+    // M arcs: from each neuron up to the M row and over to the others
+    const gM = g("M");
+    for (let a = 0; a < NO; a++) for (let b = a + 1; b < NO; b++) {
+      const x1 = ys[a], x2 = ys[b], h = (yY - 15 - yM) * (b - a === 1 ? 0.7 : 1);
+      svgEl("path", { d: `M${x1},${yY - 15} C${x1},${yY - 15 - h * 1.3} ${x2},${yY - 15 - h * 1.3} ${x2},${yY - 15}`, fill: "none", stroke: P.role.M, "stroke-width": 1.6, "stroke-dasharray": "4 3" }, gM);
+    }
+    svgEl("text", { x: W * 0.14, "text-anchor": "middle", y: yM + 4, class: "is-sym", fill: P.roleText.M }, gM).textContent = "−M";
+    // neurons with their response curve inside
+    const gY = g("y");
+    const c = st.c;
+    for (const y of ys) {
+      svgEl("circle", { cx: y, cy: yY, r: 15, fill: P.surface, stroke: P.role.y, "stroke-width": 2 }, gY);
+      svgEl("path", { d: fiPath(c, y, yY, 9), fill: "none", stroke: P.fg, "stroke-width": 1.4, "stroke-linejoin": "round" }, gY);
+    }
+    svgEl("text", { x: W * 0.14, "text-anchor": "middle", y: yY + 4, class: "is-sym", fill: P.roleText.y }, gY).textContent = "y";
+    // inputs, with the data arriving from below
+    const gX = g("x");
+    for (const x of xs) svgEl("rect", { x: x - 8, y: yX - 8, width: 16, height: 16, rx: 2, fill: P.surface, stroke: P.role.x, "stroke-width": 2 }, gX);
+    svgEl("text", { x: W * 0.14, "text-anchor": "middle", y: yX + 4, class: "is-sym", fill: P.roleText.x }, gX).textContent = "x";
+    if (wide) {   // connectors from the circuit's edges to its parts, one per row
+      for (const [n, y] of [[1, yX], [2, yY], [3, yM]]) {
+        const d = DIALS.find(q => q.num === n);
+        const gl = svgEl("g", { class: "is-part is-conn", "data-part": d.part }, svg);
+        svgEl("line", { x1: 0, y1: y, x2: W * 0.07, y2: y, stroke: P.role[d.role], "stroke-width": 1.2 }, gl);
+        svgEl("line", { x1: W * 0.92, y1: y, x2: W, y2: y, stroke: P.role[d.role], "stroke-width": 1.2 }, gl);
+      }
+    }
+    applyFocus();
+  }
+  let focus = null;
+  function focusRow(id) { focus = id; applyFocus(); }
+  function applyFocus() {
+    box.classList.toggle("has-focus", focus != null);
+    box.querySelectorAll("[data-dial]").forEach(el => el.classList.toggle("is-on", el.dataset.dial === focus));
+    const part = focus ? DIALS.find(d => d.id === focus).part : null;
+    svg.querySelectorAll(".is-part").forEach(el => el.classList.toggle("is-on", el.dataset.part === part || (part === "M" && el.dataset.part === "M")));
+  }
+
+  // ---------------------------------------------------------------- state -> text
+  function draw() {
+    for (const d of DIALS) {
+      const s = setting(d), r = rows[d.id], i = d.settings.indexOf(s);
+      r.bText.innerHTML = s.brain; r.fText.innerHTML = s.fact;
+      r.knob.replaceChildren(knobSvg(d, i));
+      r.knob.setAttribute("aria-label", `Dial ${d.num}, ${d.name}: ${s.label}. Click to turn it to ${d.settings[(i + 1) % d.settings.length].label}.`);
+      r.kcell.querySelector(".is-dname").innerHTML = `<b>${d.num}</b> ${d.name}<span class="is-set">${s.label}</span>`;
+    }
+    const c = setting(DIALS[1]), p = setting(DIALS[0]), m = setting(DIALS[2]);
+    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$ is the net drive: feedforward input less the threshold and lateral inhibition. The self-weight sets the gain, $1/M_{aa}$.</div>`;
+    fiBox.replaceChildren(fiIcon(c.id));
+    const xin = m.id === "predictive" ? "\\tilde x" : "x";
+    oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
+      + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term uses only the two neurons a synapse joins."}</div>`;
+    const cell = grid.find(g => g.matrix === m.grid && g.constraint === c.grid && g.penalty === p.grid);
+    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero">Run it in the circuit</a> (section 2).</div>`;
+    else if (cell) oField.innerHTML = `<span class="is-nc">Not certified.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
+    else oField.innerHTML = `<span class="is-nc">Not available.</span>`;
+    ctx.renderMath(box);
+    drawCircuit();
+  }
+
+  sized(circBox, drawCircuit);
+  new ResizeObserver(() => drawCircuit()).observe(box);
+  ctx.onParams(q => { read(q); draw(); });
+  draw();
+}
+
+// ---------------------------------------------------------------- glyphs
+// A small response curve y(q) inside a neuron: linear, rectified, soft threshold, threshold-linear.
+function fiPath(c, cx, cy, r, lift = true) {
+  const pts = [];
+  for (let i = 0; i <= 20; i++) {
+    const q = -1 + 2 * i / 20, l = 0.35;
+    const y = c === "signed" ? q : c === "nonneg" ? Math.max(0, q) : c === "l1" ? Math.sign(q) * Math.max(0, Math.abs(q) - l) : Math.max(0, q - l);
+    pts.push([cx + q * r, cy - y * r * (c === "signed" || c === "nonneg" ? 0.9 : 1.3) + (lift && (c === "nonneg" || c === "nonneg_l1") ? r * 0.45 : 0)]);
+  }
+  return "M" + pts.map(p => p.map(v => v.toFixed(1)).join(",")).join("L");
+}
+function fiIcon(c) {
+  const S = 56, svg = svgEl("svg", { width: S, height: S, viewBox: `0 0 ${S} ${S}`, class: "is-fisvg", "aria-hidden": "true" });
+  svgEl("line", { x1: 4, y1: S / 2, x2: S - 4, y2: S / 2, stroke: P.axis }, svg);
+  svgEl("line", { x1: S / 2, y1: 4, x2: S / 2, y2: S - 4, stroke: P.axis }, svg);
+  svgEl("path", { d: fiPath(c, S / 2, S / 2, S / 2 - 6, false), fill: "none", stroke: P.role.y, "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+  return svg;
+}
+// A knob: a disc with one tick per setting on an arc and a pointer at the current one.
+function knobSvg(d, i) {
+  const S = 52, c = S / 2, R = 17, n = d.settings.length, span = 240;
+  const ang = j => (-90 - span / 2 + span * (n === 1 ? 0.5 : j / (n - 1))) * Math.PI / 180;
+  const svg = svgEl("svg", { width: S, height: S, viewBox: `0 0 ${S} ${S}`, "aria-hidden": "true" });
+  for (let j = 0; j < n; j++) { const a = ang(j); svgEl("line", { x1: c + Math.cos(a) * (R + 3), y1: c + Math.sin(a) * (R + 3), x2: c + Math.cos(a) * (R + 7), y2: c + Math.sin(a) * (R + 7), class: j === i ? "is-tick on" : "is-tick", "stroke-width": j === i ? 2.4 : 1.4, "stroke-linecap": "round" }, svg); }
+  svgEl("circle", { cx: c, cy: c, r: R, class: "is-disc" }, svg);
+  const a = ang(i);
+  svgEl("line", { x1: c, y1: c, x2: c + Math.cos(a) * (R - 4), y2: c + Math.sin(a) * (R - 4), class: "is-ptr", "stroke-width": 2.6, "stroke-linecap": "round" }, svg);
+  svgEl("circle", { cx: c, cy: c, r: 2.6, class: "is-hub" }, svg);
+  return svg;
 }

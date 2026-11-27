@@ -1,13 +1,73 @@
-<!-- Section more: fragment owned by this section's author. Every id and data-slot starts with "more-". -->
+<!-- Section more: fragment owned by this section's author. Every id and data-slot starts with "more-". Static: no figure needs the module. -->
 <header class="sec-head">
+  <p class="sec-kicker">Beyond this page</p>
   <h2>What else fits</h2>
-  <p class="lede">Placeholder lead: three neighbours of this picture, one static diagram each.</p>
+  <p class="lede">Three neighbours of this circuit fit the same template by adding a population or changing the matrix. None of them is simulated on this page.</p>
 </header>
 
-<figure class="fig card wide" id="more-fig-strip">
-  <div class="fig-title">Strip: to be built.</div>
-  <div data-slot="more-strip" class="fig-placeholder" style="--ph-h: 220px"><div><b>Placeholder</b>Explicit E/I populations; error populations for reconstruction losses; generalized eigenproblems (CCA, slow feature analysis). One static diagram each, no interactive.</div></div>
-  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
-</figure>
+<div class="more-strip wide" id="more-strip">
+  <figure class="fig card more-card" id="more-fig-ei">
+    <svg class="more-svg" viewBox="0 0 240 150" role="img" aria-label="Excitatory neurons y receive input x through W and inhibit each other through interneurons z, which they excite through V and which inhibit them through V transposed.">
+      <g class="more-W"><line x1="50" y1="120" x2="70" y2="78"/><line x1="90" y1="120" x2="70" y2="78"/><line x1="90" y1="120" x2="130" y2="78"/><line x1="130" y1="120" x2="70" y2="78"/><line x1="130" y1="120" x2="130" y2="78"/><line x1="170" y1="120" x2="130" y2="78"/></g>
+      <g class="more-V"><path d="M76,58 L112,28"/><path d="M124,58 L118,30"/></g>
+      <g class="more-Vt"><path d="M122,24 L84,56"/><path d="M126,26 L132,56"/></g>
+      <rect class="more-x" x="42" y="120" width="16" height="16" rx="2"/><rect class="more-x" x="82" y="120" width="16" height="16" rx="2"/><rect class="more-x" x="122" y="120" width="16" height="16" rx="2"/><rect class="more-x" x="162" y="120" width="16" height="16" rx="2"/>
+      <circle class="more-y" cx="70" cy="66" r="12"/><circle class="more-y" cx="130" cy="66" r="12"/>
+      <circle class="more-z" cx="120" cy="18" r="10"/>
+      <text class="more-t more-tx" x="196" y="133">x</text><text class="more-t more-ty" x="152" y="70">y</text><text class="more-t more-tz" x="140" y="22">z</text>
+      <text class="more-t more-tW" x="20" y="102">W</text><text class="more-t more-tV" x="70" y="34">V, −Vᵀ</text>
+    </svg>
+    <div class="fig-title">Explicit excitatory and inhibitory populations</div>
+    <figcaption>The lateral term can run through interneurons: if $M = V^\top V$, then $\tfrac12 y^\top M y = \max_z \big(z^\top V y - \tfrac12\lVert z\rVert^2\big)$, so a population $z$ that settles at $z = Vy$ and inhibits back through $V^\top$ reproduces $-My$. Seung (2018) studies a related network with explicit Hebbian excitatory and anti-Hebbian inhibitory neurons; sign constraints on $V$ and a learning rule for it are extra requirements.</figcaption>
+  </figure>
 
-<p class="ph"><span class="ph-tag">Placeholder</span>References go here.</p>
+  <figure class="fig card more-card" id="more-fig-error">
+    <svg class="more-svg" viewBox="0 0 240 150" role="img" aria-label="Input x drives error neurons e, which also receive the prediction minus D y from code neurons y; the code neurons are driven by D transposed times e.">
+      <g class="more-W"><line x1="64" y1="118" x2="64" y2="88"/><line x1="112" y1="118" x2="112" y2="88"/><line x1="160" y1="118" x2="160" y2="88"/></g>
+      <g class="more-D"><path d="M88,30 L66,64"/><path d="M88,30 L112,64"/><path d="M152,30 L112,64"/><path d="M152,30 L160,64"/></g>
+      <g class="more-Dt"><path d="M72,64 L94,34"/><path d="M154,64 L146,34"/></g>
+      <rect class="more-x" x="56" y="118" width="16" height="16" rx="2"/><rect class="more-x" x="104" y="118" width="16" height="16" rx="2"/><rect class="more-x" x="152" y="118" width="16" height="16" rx="2"/>
+      <rect class="more-e" x="57" y="69" width="14" height="14" rx="2" transform="rotate(45 64 76)"/><rect class="more-e" x="105" y="69" width="14" height="14" rx="2" transform="rotate(45 112 76)"/><rect class="more-e" x="153" y="69" width="14" height="14" rx="2" transform="rotate(45 160 76)"/>
+      <circle class="more-y" cx="90" cy="22" r="11"/><circle class="more-y" cx="150" cy="22" r="11"/>
+      <text class="more-t more-tx" x="184" y="131">x</text><text class="more-t more-te" x="184" y="80">e = x − Dy</text><text class="more-t more-ty" x="170" y="26">y</text>
+      <text class="more-t more-tD" x="16" y="46">−D, Dᵀ</text>
+    </svg>
+    <div class="fig-title">Error populations for reconstruction losses</div>
+    <figcaption>A reconstruction loss factorizes the data matrix itself, $X \approx DY$, which is the generalized low-rank model template proper. Since $\tfrac12\lVert x - Dy\rVert^2 = \max_e \big(e^\top(x - Dy) - \tfrac12\lVert e\rVert^2\big)$, error neurons settle at $e = x - Dy$, drive the code through $D^\top e$, and the dictionary learns from $e\,y^\top$, as in predictive coding (Rao and Ballard 1999). Another loss changes only the error neurons' response: a Huber loss clips the error.</figcaption>
+  </figure>
+
+  <figure class="fig card more-card" id="more-fig-gep">
+    <svg class="more-svg" viewBox="0 0 240 150" role="img" aria-label="A neuron with two dendritic compartments: one receives the input stream x, the other a second stream (another modality, or the previous time step); lateral weights connect the output neurons.">
+      <g class="more-W"><line x1="40" y1="124" x2="76" y2="88"/><line x1="70" y1="124" x2="80" y2="90"/><line x1="40" y1="124" x2="146" y2="92"/><line x1="70" y1="124" x2="150" y2="94"/></g>
+      <g class="more-W2"><line x1="170" y1="124" x2="92" y2="44"/><line x1="200" y1="124" x2="96" y2="46"/><line x1="200" y1="124" x2="162" y2="48"/><line x1="170" y1="124" x2="158" y2="48"/></g>
+      <g class="more-M"><path d="M92,64 C100,52 140,52 148,64"/></g>
+      <path class="more-cell" d="M70,94 L86,64 L102,94 Z"/><line class="more-cell-l" x1="86" y1="64" x2="86" y2="50"/><circle class="more-cell" cx="86" cy="44" r="7"/>
+      <path class="more-cell" d="M138,94 L154,64 L170,94 Z"/><line class="more-cell-l" x1="154" y1="64" x2="154" y2="50"/><circle class="more-cell" cx="154" cy="44" r="7"/>
+      <rect class="more-x" x="32" y="124" width="16" height="16" rx="2"/><rect class="more-x" x="62" y="124" width="16" height="16" rx="2"/>
+      <rect class="more-x2" x="162" y="124" width="16" height="16" rx="2"/><rect class="more-x2" x="192" y="124" width="16" height="16" rx="2"/>
+      <text class="more-t more-tx" x="10" y="137">x</text><text class="more-t more-tx2" x="214" y="137">x′</text>
+      <text class="more-t more-small" x="120" y="16" text-anchor="middle">neurons with two compartments</text>
+    </svg>
+    <div class="fig-title">Generalized eigenproblems: CCA and slow features</div>
+    <figcaption>Lipshutz et al. (2023) write canonical correlation analysis, slow feature analysis and other tasks as $Av = \lambda Bv$ with $A = \langle \xi\xi^\top\rangle$ and $B$ built from the inputs; in similarity-matching form only the matrix changes, to $\xi_t^\top B^{\dagger}\xi_{t'}$. Their circuits have neurons with separate dendritic compartments and local but non-Hebbian rules, in which the update uses the output minus one compartment's current. Section 6's predictive similarity is a past-against-future relative of this matrix, with its features computed offline.</figcaption>
+  </figure>
+</div>
+
+<details class="deriv" id="more-deriv-aux">
+  <summary>The two auxiliary-variable identities</summary>
+  <p><span class="claim">elementary</span>For any vector $w$, $\max_z\big(z^\top w - \tfrac12\lVert z\rVert^2\big)=\tfrac12\lVert w\rVert^2$, attained at $z=w$ (complete the square). With $w = Vy$ this gives $\tfrac12\lVert Vy\rVert^2=\tfrac12 y^\top V^\top V y$, the lateral term for $M=V^\top V$; with $w = x - Dy$ it gives the squared reconstruction error. In both cases the maximiser is the steady state of a population with leak, $\dot z = w - z$. These two identities are standard and are not among the lab's numerical checks; neither circuit is simulated here.</p>
+  <p><span class="claim">cited</span>The generalized eigenproblem form, the compartment structure and the non-Hebbian rules are from Lipshutz et al. (2023), Sections IV to VII; the E/I network is from Seung (2018).</p>
+</details>
+
+<h3 id="more-references">References</h3>
+<ol class="more-refs" id="more-refs">
+  <li id="more-ref-psc">C. Pehlevan, A. M. Sengupta, D. B. Chklovskii (2018). Why do similarity matching objectives lead to Hebbian/anti-Hebbian networks? <i>Neural Computation</i>. <a href="https://arxiv.org/abs/1703.07914">arXiv:1703.07914</a>.</li>
+  <li id="more-ref-pc">C. Pehlevan, D. B. Chklovskii (2014). A Hebbian/anti-Hebbian network derived from online non-negative matrix factorization can cluster and discover sparse features. <i>48th Asilomar Conference on Signals, Systems and Computers</i>. <a href="https://arxiv.org/abs/1503.00680">arXiv:1503.00680</a>.</li>
+  <li id="more-ref-sengupta">A. M. Sengupta, M. Tepper, C. Pehlevan, A. Genkin, D. B. Chklovskii (2018). Manifold-tiling localized receptive fields are optimal in similarity-preserving neural networks. <i>Advances in Neural Information Processing Systems 31</i>.</li>
+  <li id="more-ref-glrm">M. Udell, C. Horn, R. Zadeh, S. Boyd (2016). Generalized low rank models. <i>Foundations and Trends in Machine Learning</i>. <a href="https://arxiv.org/abs/1410.0342">arXiv:1410.0342</a>.</li>
+  <li id="more-ref-lipshutz">D. Lipshutz, Y. Bahroun, S. Golkar, A. M. Sengupta, D. B. Chklovskii (2023). Normative framework for deriving neural networks with multicompartmental neurons and non-Hebbian plasticity. <i>PRX Life</i> 1, 013008. <a href="https://doi.org/10.1103/PRXLife.1.013008">doi:10.1103/PRXLife.1.013008</a>.</li>
+  <li id="more-ref-zenari">M. Zenari, X. Ding, D. Burnham, A. R. Ellis-Mohr, A. M. Sengupta, D. B. Chklovskii (2026). Self-supervised learning of local predictive directions as a neural computation. <a href="https://arxiv.org/abs/2611.07809">arXiv:2611.07809</a>.</li>
+  <li id="more-ref-seung">H. S. Seung (2018). Two "correlation games" for a nonlinear network with Hebbian excitatory neurons and anti-Hebbian inhibitory neurons. <a href="https://arxiv.org/abs/1812.11937">arXiv:1812.11937</a>.</li>
+  <li id="more-ref-rozell">C. J. Rozell, D. H. Johnson, R. G. Baraniuk, B. A. Olshausen (2008). Sparse coding via thresholding and local competition in neural circuits. <i>Neural Computation</i> 20(10).</li>
+  <li id="more-ref-rao">R. P. N. Rao, D. H. Ballard (1999). Predictive coding in the visual cortex: a functional interpretation of some extra-classical receptive-field effects. <i>Nature Neuroscience</i> 2(1).</li>
+</ol>

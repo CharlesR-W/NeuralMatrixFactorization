@@ -1,1 +1,31 @@
-/* Section "rankone": styles local to its figures. Owned by this section's author. Scope every rule under #rankone. */
+/* Section "rankone": layout local to its figure. Every rule scoped under #rankone. */
+#rankone .rankone-loading { font: 13px/1.5 var(--sans); margin: 0; min-height: 1040px; }
+#rankone .rankone-controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+#rankone .rankone-controls > .u-field { flex: 0 1 auto; }
+#rankone .rankone-controls > .u-slider { flex: 1 1 240px; max-width: 340px; }
+#rankone .rankone-controls > .u-stats { flex: 1 1 280px; max-width: 380px; }
+#rankone .rankone-rowA { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 340px) minmax(0, 1fr); gap: 18px 32px; align-items: start; }
+#rankone .rankone-side { align-self: center; }
+#rankone .rankone-note { font: 14px/1.55 var(--sans); color: var(--ink-2); margin: 0; padding-left: 14px; border-left: 2px solid var(--line); max-width: 34ch; }
+#rankone .rankone-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--sw); align-self: center; }
+#rankone .rankone-opcv { display: block; cursor: crosshair; }
+#rankone .rankone-strip { margin: 4px 0 26px; min-height: 120px; }
+#rankone .rankone-rowA + .chart-title { margin-top: 18px; }
+#rankone .rankone-strip .tile { cursor: pointer; }
+#rankone .rankone-strip .tile.rankone-off canvas { opacity: .45; outline: 1.5px dashed var(--mute-2); outline-offset: 1px; box-shadow: none; }
+#rankone .rankone-strip .tile.rankone-off .tile-sw { opacity: .35; }
+#rankone .rankone-maps { --chart-min: 230px; gap: 22px 26px; }
+#rankone .rankone-mag { margin-top: 8px; font-size: 12.5px; }
+@media (max-width: 980px) {
+  #rankone .rankone-rowA { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #rankone .rankone-side { grid-column: 1 / -1; }
+  #rankone .rankone-note { max-width: none; }
+}
+@media (max-width: 640px) {
+  #rankone .rankone-rowA { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  #rankone .rankone-rowA > * { width: 100%; max-width: 340px; }
+  #rankone .rankone-controls > .u-slider, #rankone .rankone-controls > .u-stats { max-width: none; flex-basis: 100%; }
+  #rankone .rankone-controls .seg { flex-wrap: wrap; }
+  #rankone .rankone-loading { min-height: 2100px; }
+  #rankone .rankone-maps { --chart-min: 140px; gap: 18px 14px; }
+}
