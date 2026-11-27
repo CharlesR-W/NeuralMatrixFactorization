@@ -223,7 +223,7 @@ export class Sim {
       const T = this.X.c, target = n === Infinity ? Infinity : this.n + n;
       let moved = false;
       for (let j = 0; ; j++) {
-        if (this.samples === 0 && (this.n >= target || (stopAtEnd && this.n >= this.budget))) break;
+        if ((this.samples === 0 && this.n >= target) || (stopAtEnd && this.n >= this.budget)) break;
         if (!this._onlineSampleSafe()) { moved = false; break; }
         moved = true;
         if ((j & 7) === 7 && now() - t0 >= timeBudgetMs) break;
@@ -248,12 +248,12 @@ export class Sim {
     if (this.reason === "epochs") this.reason = "running";
     let moved = false;
     for (let i = 0; i < m && !TERMINAL.has(this.reason); i++) {
-      if (stopAtEnd && this.samples === 0 && this.n >= this.budget) break;
+      if (stopAtEnd && this.n >= this.budget) break;
       if (!this._onlineSampleSafe()) { moved = false; break; }
       moved = true;
     }
     if (moved) this._refresh(this.Y);
-    if (this.reason === "running" && stopAtEnd && this.samples === 0 && this.n >= this.budget) this.reason = "epochs";
+    if (this.reason === "running" && stopAtEnd && this.n >= this.budget) this.reason = "epochs";
     return this.snapshot();
   }
 

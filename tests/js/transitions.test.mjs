@@ -113,6 +113,14 @@ test("snapshots report the live status; sample stepping stops at the certified e
   assert.equal(sn.reason, "epochs");
   assert.equal(o.step(1).n, 100);
   assert.equal(o.stepSamples(3, { stopAtEnd: false }).samples, 3);
+  // re-enabling the cap freezes the run wherever it is
+  const frozen = { W: o.state.W.toRows(), M: o.state.M.toRows(), theta: Array.from(o.state.theta) };
+  for (const sn2 of [o.stepSamples(1), o.step(1), o.stepFor(5)]) {
+    assert.equal(sn2.reason, "epochs");
+    assert.equal(sn2.n, 100);
+    assert.equal(sn2.samples, 3);
+  }
+  assert.equal(stateRel(o.state, frozen), 0);
   // rejected switch: online ring run -> a state without an online recipe on another dataset
   const r = await createSim(m, "ring.shifted.nonneg.decay", { seed: 0, mode: "online" });
   r.step(1);
