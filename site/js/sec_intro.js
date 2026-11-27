@@ -2,9 +2,10 @@
 // Figure 1 (intro-fig-template): a toy whose factors are exact. 16 images of 6 x 6 pixels, each the sum of two or
 // three of six bars (three horizontal, three vertical) in amounts 0.5-1.0 (steps of 0.1, so the sums are exact as
 // written), generated here from a fixed seed (no lab data). The factorization picture X = A Y on top; under it the
-// images, the patterns and the sentence "this image = 0.8 × ▮ + 1.0 × ▬". One selection is shared by all of them.
+// images, the patterns and the sentence "this image = 0.8 × ▮ + 1.0 × ▬". One selection is shared by all of them;
+// it opens on image 1. No layer panel (fixes round 3, C1): the layers are named in Details and the dropdown.
 // Figure 2 (intro-fig-gallery): five gallery rows (js/entries.js) drawn from the lab's files, each solved by its
-// textbook algorithm.
+// textbook algorithm. Each row loads its own file; a failed one shows a Retry in its place.
 import * as ui from "./ui.js";
 import { factorPic, hidpi, sized } from "./charts.js";
 import { P, lut } from "./palette.js";
@@ -73,7 +74,7 @@ function templateFigure(slot) {
     M: { values: X, label: "data X", sub: `${G * G} pixels × ${NIMG} images`, role: "x", map: "seq", range },
     L: { values: A, label: "patterns A", sub: `${G * G} × 6`, role: "W", map: "seq", range },
     R: { values: Y, label: "codes Y", sub: `6 × ${NIMG}`, role: "y", map: "seq", range: [0, 1] },
-    op: "=", maxPx: 190, layer: true, onSelect: s => choose(s, false),
+    op: "=", maxPx: 190, layer: false, onSelect: s => choose(s, false),
   });
   const mini = a => { const th = thumb(BARS[a], 16, range, "intro-inl"); return th.el; };
   function choose(s, push = true) {
@@ -87,7 +88,7 @@ function templateFigure(slot) {
       say.replaceChildren(`image ${t + 1} = `, ...parts);
     } else if (s?.factor != null) {
       const a = s.factor, n = Y[a].filter(v => v > 0).length;
-      say.replaceChildren(`pattern ${a + 1} `, mini(a), ` is used by ${n} of the ${NIMG} images; its layer is the pattern times its row of amounts`);
+      say.replaceChildren(`pattern ${a + 1} `, mini(a), ` is used by ${n} of the ${NIMG} images`);
     } else say.replaceChildren("");
   }
   window.addEventListener("palettechange", () => { draws.forEach(d => d()); choose(fp.selection, false); });
@@ -95,28 +96,37 @@ function templateFigure(slot) {
 }
 
 // ---------------------------------------------------------------- the gallery (figure 2)
-// Row texts: the blueprint's sentences (unmixing adjusted to what FastICA did on these data: matched r >= 0.999).
+// Row texts: the blueprint's sentences. FastICA is general ICA, run here on nonnegative sources (MATH.md 0.7).
 const ROWS = {
   compression: { algorithm: "PCA", sentence: "Keep the few patterns that explain most of the variation; each sample becomes a short list of coordinates." },
   grouping: { algorithm: "k-means", sentence: "Each code is a single 1 among zeros, naming the sample's group; the patterns are the group centres." },
   parts: { algorithm: "NMF", sentence: "Nothing may be negative, so samples are built by adding patterns; on data like these the patterns come out as parts." },
-  unmixing: { algorithm: "nonnegative ICA, by FastICA", sentence: "Each recording mixes independent nonnegative sources; here the codes recover them, up to order and scale." },
+  unmixing: { algorithm: "ICA (FastICA), on nonnegative sources", sentence: "Each recording mixes independent nonnegative sources; in these runs the codes recover them, up to order and scale." },
   dynamics: { algorithm: "CCA of past and future", sentence: "Pair each stretch of the movie's past with its future; the factors are the directions in which past and future are most correlated." },
 };
 
 async function gallery(slot, detailsEl, ctx) {
-  slot.replaceChildren(ui.h("p", { class: "mute intro-loading", text: "Loading the five examples…" }));
-  const all = await entries.loadAll();
   const head = ui.h("div", { class: "en-head-row", "aria-hidden": "true" },
-    ui.h("span", {}), ...["data", "the table", "its two factors", "what they mean"].flatMap((s, i) => [ui.h("span", { class: "en-arrow", text: i ? "→" : "" }), ui.h("span", { class: "en-hcol", text: s })]));
+    ui.h("span", {}), ...["data", "the table", "what comes out", "what it means"].flatMap((s, i) => [ui.h("span", { class: "en-arrow", text: i ? "→" : "" }), ui.h("span", { class: "en-hcol", text: s })]));
   const list = ui.h("div", { class: "en-rows" }, head);
   slot.replaceChildren(list);
-  for (const e of all) entries.row(list, e, { ...ROWS[e.id], name: e.task, id: ctx.idOf(`row-${e.id}`) });
-  if (detailsEl) {
-    detailsEl.innerHTML = "<summary>Details</summary>" + all.map(e => `<p>${entries.details(e)}</p>`).join("") +
-      "<p>Not drawn, for lack of data in the files: the mixing weights FastICA estimates (unmixing), the past and future directions of CCA, and the whitened past–future table itself (only its singular values, the canonical correlations, are stored). R² is for the cosine and sine of the ball's angle, in sample.</p><p>Drawing: each image or part on its own scale from 0 to its largest pixel; traces centred and scaled to unit variance (correlation ignores both); the first 150 samples of each signal and the first 60 images are shown, and scores use all the data. The movie plays at 8 frames a second. No circuit is used in this figure.</p>";
+  const got = {};
+  const writeDetails = () => {
+    if (!detailsEl) return;
+    const open = detailsEl.open;
+    detailsEl.innerHTML = "<summary>Details</summary>" + entries.ORDER.filter(id => got[id]).map(id => `<p>${entries.details(got[id])}</p>`).join("") +
+      "<p>Not drawn, for lack of data in the files: the mixing weights FastICA estimates (unmixing), the past and future directions of CCA, and the whitened past–future table itself (only its singular values, the canonical correlations, are stored). R² is for the cosine and sine of the ball's angle, in sample.</p><p>Drawing: each image or part on its own scale from 0 to its largest pixel; traces centred and scaled to unit variance (correlation ignores both); the first 150 samples of each signal and the first 60 images are shown, and scores use all the data. The movie plays at 8 frames a second, each noisy frame beside the same frame without noise. No circuit is used in this figure.</p>";
+    detailsEl.open = open;
     ctx.renderMath(detailsEl);
-  }
+  };
+  const jobs = entries.ORDER.map(id => {
+    const host = ui.h("div", { class: "en-slot" });
+    list.append(host);
+    host.addEventListener("entryload", writeDetails);
+    return entries.attempt(host, id, e => { entries.row(host, e, { ...ROWS[id], name: e.task, id: ctx.idOf(`row-${id}`) }); got[id] = e; }, `the ${id} example`);
+  });
+  await Promise.all(jobs);
+  writeDetails();
 }
 
 export async function init(root, ctx) {

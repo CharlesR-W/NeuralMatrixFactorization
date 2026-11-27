@@ -1,4 +1,5 @@
-/* Section "hero": the stepped figure "Where are the neurons, and where are the factors?". Every rule is scoped
+/* Section "hero": the bridge line K = XᵀX ≈ YᵀY and the stepped figure "Where are the neurons, and what do they
+   factor?". Every rule is scoped
    under #hero. Breakpoints inside the figure are container queries: simrail (the layout) and fig (the figure). */
 #hero .hero-slot { min-height: 420px; }
 #hero .hero-slot.hero-ready { min-height: 0; }
@@ -8,6 +9,16 @@
 #hero .hero-steps { margin: 2px 0 14px; }
 #hero .hero-steps .u-steps { display: grid; gap: 8px; }
 #hero .hero-steps .step-line { position: relative; }   /* its min-height (the longest sentence) is set in JS */
+#hero .hero-nw { white-space: nowrap; }   /* a sentence's last formula keeps its full stop */
+/* "Try the dials" is not step 5 of the build: set apart from chips 1-4 by a gap and a hairline */
+#hero .hero-steps .step-chip[data-step="all"] { margin-left: 13px; position: relative; overflow: visible; }
+#hero .hero-steps .step-chip[data-step="all"]::before { content: ""; position: absolute; left: -10px; top: 15%; bottom: 15%; border-left: 1px solid var(--line); }
+#hero .hero-steps .step-chip[data-step="all"]:not([aria-selected="true"]) { border-style: dashed; }
+
+/* the bridge from the template to what the circuit fits: one displayed line, then its gloss */
+#hero .hero-bridge .katex-display { margin: .4em 0 .2em; }
+#hero .hero-bridge-narrow { display: none; }   /* the condition on its own line where one line would not fit */
+@media (max-width: 600px) { #hero .hero-bridge-wide { display: none; } #hero .hero-bridge-narrow { display: block; } }
 
 /* the layout: rail | circuit | ring from a 1,030 px interior; rail | (circuit, ring, row) from 760 px; stacked below
    (circuit, rail, ring, row: a phone reader meets the network before its equations). Step 1 fills only the circuit's
@@ -42,13 +53,18 @@
 #hero .circuit text.hero-glab { font: 12px/1 var(--sans); fill: var(--ink-2); }
 #hero .sim-wrap[data-step="net"] .sim-below { display: none; }
 
-/* the row: the table Y, or K ≈ Yᵀ × Y with the tiles beside it, or the output covariance */
+/* the row: the table Y (with, at step 4, the tiles under it: each row times itself, summing to YᵀY ≈ K), or the
+   output second moment */
 #hero .hero-row { min-width: 0; }
-/* the stat tile ("All"): under the row, or in the free top-right corner beside K ≈ Yᵀ × Y or the covariance */
+/* the stat tile ("Try the dials"): under the row, beside the tile strip, or in the free corner beside the second moment */
 #hero .hero-rowwrap { position: relative; }
 #hero .hero-stat { width: 160px; margin-top: 10px; }
 @container fig (min-width: 900px) {
-  #hero .hero-rowwrap:has(> .hero-row:is([data-mode="fit"], [data-mode="cov"])) > .hero-stat { position: absolute; top: 0; right: 0; margin-top: 0; }
+  #hero .hero-rowwrap:has(> .hero-row[data-mode="cov"]) > .hero-stat { position: absolute; top: 0; right: 0; margin-top: 0; }
+}
+@container fig (min-width: 1000px) {
+  /* beside the tile strip, which ends short of the row's right edge when the row is at its full width */
+  #hero .hero-rowwrap:has(> .hero-row[data-mode="fit"]) > .hero-stat { position: absolute; bottom: 0; right: 0; margin-top: 0; }
 }
 #hero .hero-ytab { position: relative; padding-left: 24px; }
 #hero .hero-ymark { position: absolute; transform: translate(-100%, -50%); margin-left: -3px; font: 650 10.5px/1 var(--sans); color: var(--ink-2);
@@ -56,8 +72,10 @@
 #hero .hero-ymark::after { content: ""; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid var(--sw, var(--fg)); }
 #hero .hero-ymark[hidden] { display: none; }
 #hero .hero-fit { display: grid; gap: 10px; }
-#hero .hero-fp, #hero .hero-tiles { min-width: 0; }
+#hero .hero-tiles { min-width: 0; padding-left: 24px; }   /* under the table's own left edge (the row marker's gutter) */
 #hero .hero-tiles .tiles { gap: 8px 3px; }
+#hero .hero-pair { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#hero .hero-pairpic { width: 140px; }   /* a picture sizes itself to its box, so the box needs a width */
 #hero .hero-cov { max-width: 260px; }
 
 /* the rail: the transport slot (shown from step 3; absent at step 4 when the run has not started) and the playground */
@@ -82,7 +100,7 @@
 #hero .u-time { white-space: nowrap; }
 
 
-/* at "All": W, M and the learning curves, in a closed disclosure under the row */
+/* at "Try the dials": W, M and the learning curves, in a closed disclosure under the row */
 #hero .hero-inside { margin-top: 10px; }
 #hero .hero-inside[hidden] { display: none; }
 #hero .hero-inside[open] { border-top: 1px solid var(--line-2); padding-top: 10px; }

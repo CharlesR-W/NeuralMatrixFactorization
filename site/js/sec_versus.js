@@ -1,32 +1,35 @@
 // Section "versus" (Is the learning rule an algorithm, or only like one?). Contract: DESIGN.md; maths: MATH.md 3.
 // One stepped figure (versus-pair): a preset's circuit learning beside a factorization iterate started from the
 // circuit's own start (MATH.md 3.5). Steps, each a view of the same two-sided layout: 1 linear code with the exact
-// preconditioned iterate; 2 rectified code with the iterate and its memory term; 3 linear code with plain gradient
-// descent and a fitted step (MATH.md 3.4). The context rail holds the sketch, the equation box and the transport.
-// The correspondence table (versus-fig-table) is static HTML in the fragment.
+// preconditioned iterate; 2 rectified code with the iterate and its memory term. (A third step, plain gradient
+// descent with a fitted step, is retired: its result is one sentence after the figure; an old link to it lands on
+// step 1 through onInvalid.) The context rail holds the sketch, the equation box and the transport. The badge shows
+// the largest code difference over the steps so far. The correspondence table (versus-fig-table) is static HTML.
 import * as ui from "./ui.js";
-import { lineChart, heatmap } from "./charts.js";
+import { heatmap } from "./charts.js";
 import { ringPlot } from "./ring.js";
 import { catColor } from "./palette.js";
 import { sketch } from "./sketch.js";
 import { eqbox } from "./eqbox.js";
 import * as E from "./engine/index.js";
 
-// Ring codes with a measured plain-gradient fit (MATH.md 3.4: c fitted on seed 0 at the circuit's rate).
 const CODES = {
-  signed: { state: "ring.geometric.signed.decay", c: 4.18, horizon: 400 },
-  nonneg: { state: "ring.geometric.nonneg.decay", c: 12.5, horizon: 800 },
+  signed: { state: "ring.geometric.signed.decay", horizon: 400 },
+  nonneg: { state: "ring.geometric.nonneg.decay", horizon: 800 },
 };
+// the legend over the two panels: every symbol the panels use (E5: defined in the figure)
+const LEG_A = "$a$ is the learning rate; $G$, the gradient of the fit", LEG_N = " in the codes $Y$, times the number of stimuli";
+const LEG_YY = "$\\langle yy^\\top\\rangle_n$, the output second moment at step $n$.";
 const STEPS = [
-  { id: "linear", label: "Linear", code: "signed", plain: false, glyph: "linear", markLabel: "the preconditioner",
-    text: "Linear neurons: the two codes agree to rounding at every step." },
-  { id: "rectified", label: "Rectified", code: "nonneg", plain: false, glyph: "rectified", markLabel: "the preconditioner",
-    text: "Rectified neurons: with one extra term, a memory of how far each silent neuron's net drive fell short of firing at the previous step, the codes agree to rounding." },
-  { id: "plain", label: "Without <i>M</i>", code: "signed", plain: true, glyph: "linear", markLabel: "left out",
-    text: "Plain gradient descent without $M$, even with its step size fitted to the circuit: in this run the codes drift apart." },
+  { id: "linear", label: "Linear", code: "signed", glyph: "linear", markLabel: "the preconditioner",
+    text: "Linear neurons: the two codes agree to rounding at every step.",
+    legend: `${LEG_A}${LEG_N}; ${LEG_YY}` },
+  { id: "rectified", label: "Rectified", code: "nonneg", glyph: "rectified", markLabel: "the preconditioner",
+    text: "Rectified neurons: with one extra term, the memory $(1-a)h_n$, the codes agree to rounding.",
+    legend: `${LEG_A}'s smooth part${LEG_N}; $h_n$, how far each silent neuron's drive fell short of firing at step $n$; ${LEG_YY}` },
 ];
 const FIRST = STEPS[0].id;
-const EXACT = 1e-9;   // a relative code difference below this is rounding (inference is solved to 1e-12)
+const EXACT = 1e-9;   // a relative code difference below this is rounding (circuit solved to 1e-10, iterate to 1e-12)
 const SELECTED = 3;   // neuron 4 is selected on entry, as in the hero
 
 export async function init(root, ctx) {
@@ -34,12 +37,12 @@ export async function init(root, ctx) {
   const m = await E.loadManifest();
   const codes = Object.values(CODES);
   const [fixtures, ring] = await Promise.all([Promise.all(codes.map(c => m.fixture(c.state))), m.dataset("ring")]);
-  const ref = {};   // per state: converged seed-0 reference (Gram norm for the gap, colour ranges)
+  const ref = {};   // per state: converged seed-0 reference (colour ranges)
   codes.forEach((c, i) => {
     const f = fixtures[i].batch.final, Y = E.Mat.from(f.Y), M = E.Mat.from(f.M);
     let ymax = 0; for (const v of Y.a) ymax = Math.max(ymax, Math.abs(v));
     let mall = 0; for (const v of M.a) mall = Math.max(mall, Math.abs(v));
-    ref[c.state] = { gramNorm: E.linalg.frob(E.linalg.matmulABt(Y, Y)), ymax, mall };
+    ref[c.state] = { ymax, mall };
   });
 
   // ------------------------------------------------------------------ layout: chips, then the rail and the view
@@ -59,7 +62,7 @@ export async function init(root, ctx) {
     timeFmt: t => `step ${ui.fmtInt(t)}`,
     onTick: speed => tick(speed),
     onReset: () => resetRun(),
-    onSeek: f => { drawFrame(f); if (run?.chartStale) drawChart(); },
+    onSeek: f => drawFrame(f),
   });
 
   const mkPanel = side => {
@@ -78,17 +81,11 @@ export async function init(root, ctx) {
   };
   const Lp = mkPanel("left"), Rp = mkPanel("right");
   const badgeSym = ui.h("span", { class: "versus-badge-sym" }), badgeVal = ui.h("span", { class: "versus-badge-val" }), badgeK = ui.h("span", { class: "versus-badge-k" });
-  const badge = ui.h("div", { class: "versus-badge", title: "max |Y_c − Y_i| over all entries, relative to the largest circuit response at this step" }, badgeSym, badgeVal, badgeK);
+  const badge = ui.h("div", { class: "versus-badge", title: "the largest, over the steps so far, of max |Y_c − Y_i| over all entries, relative to the largest circuit response at that step" }, badgeSym, badgeVal, badgeK);
   const pair = ui.h("div", { class: "versus-pair" }, Lp.el, badge, Rp.el);
-  const scope = ui.h("p", { class: "versus-scope", html: "$G$ is the gradient of the fit with respect to the codes $Y$, times the number of stimuli $T$." });
-
-  const cGap = ui.h("div");
-  const chartBox = ui.h("div", { class: "versus-chart" }, ui.h("div", { class: "chart-title" }, ui.h("span", { html: "Gap between the codes' $Y^\\top Y$" }), ui.h("span", { class: "mute", text: "log scale" })), cGap);
-  L.view.append(ui.h("div", { class: "versus-view" }, scope, pair, chartBox));
+  const scope = ui.h("p", { class: "versus-scope" });
+  L.view.append(ui.h("div", { class: "versus-view" }, scope, pair));
   ctx.renderMath(slot);
-
-  const gapChart = lineChart(cGap, { series: [], ylog: true, yrange: [1e-17, 10], tickValues: [1, 1e-5, 1e-10, 1e-15], xTickValues: [0, 200, 400, 600, 800], xlabel: "step", ylabel: "gap", height: 124, legend: false, yfmt: pow10,
-    refs: [{ y: 1e-13, label: "rounding level", color: "--mute-2" }] });
 
   // ------------------------------------------------------------------ selection: hover follows, a tap or click stays
   let run = null, views = null, gen = 0, started = false;
@@ -107,7 +104,7 @@ export async function init(root, ctx) {
   function config() {
     const s = stepOf(chips.get()), code = CODES[s.code], e = m.state(code.state), signed = e.spec.psi === "signed";
     const eta = e.rates.eta_W;
-    return { step: s, code, e, signed, eta, plain: s.plain, precond: s.plain ? "none" : signed ? "ema" : "ema_memory", s: s.plain ? code.c * eta : eta, horizon: code.horizon };
+    return { step: s, code, e, signed, eta, precond: signed ? "ema" : "ema_memory", s: eta, horizon: code.horizon };
   }
 
   async function rebuild() {
@@ -117,7 +114,7 @@ export async function init(root, ctx) {
     box.set({ state: cfg.code.state, mark: cfg.signed ? ["learning"] : ["learning", 2] });
     const sim = await E.createSim(m, cfg.e.id, { seed: 0, mode: "batch" });
     if (my !== gen) return;
-    run = { cfg, sim, it: null, xs: [], gap: [] };
+    run = { cfg, sim, it: null, cmax: [] };
     buildViews(cfg);
     describe(cfg);
     tr.reset();
@@ -130,19 +127,19 @@ export async function init(root, ctx) {
     const { sim, cfg } = run;
     sim.reset({ seed: 0 });
     run.it = E.iterateFromState(sim.state, sim.X, sim.spec, { s: cfg.s, precond: cfg.precond, etaP: cfg.eta });
-    run.xs = []; run.gap = [];
+    run.cmax = [];
     const s0 = sim.snapshot({ gram: false });
     record(s0, run.it.snapshot({ gram: false }));
     let m0 = 0; for (const v of s0.Y.a) m0 = Math.max(m0, Math.abs(v));
     const rg = 1.05 * Math.max(ref[cfg.e.id].ymax, m0);   // covers the start and the converged code, so nothing is clipped
     views.lCode.update({ range: rg }); views.rCode.update({ range: rg });
-    const f = frameOf();
-    drawChart();
-    return f;
+    return frameOf();
   }
 
+  // the running maximum of the relative code difference, one entry per recorded step (the badge's value)
   function record(a, b) {
-    run.xs.push(a.n); run.gap.push(gramGap(a.Y, b.Y) / ref[run.cfg.e.id].gramNorm);
+    const n = run.cmax.length;
+    run.cmax.push(Math.max(n ? run.cmax[n - 1] : 0, codeDiff(a.Y, b.Y)));
   }
 
   function tick(speed) {
@@ -160,20 +157,18 @@ export async function init(root, ctx) {
     }
     const end = !!stop || sim.n >= cfg.horizon;
     const dom = end || domDue();
-    if (end || (dom && chartDue())) drawChart(); else run.chartStale = true;
     const f = frameOf(!end && !dom);
     if (end) { f.done = true; f.doneLabel = stop && stop !== "horizon" ? `stopped: ${stop}` : `end (${ui.fmtInt(cfg.horizon)} steps)`; }
     return f;
   }
 
   // while playing: the two matrices (canvas) every frame, the two codes (canvas) every other frame, the badge at most
-  // every 100 ms and the chart every 300 ms (ui.every aligns these with the transport readout); everything on reset,
-  // seek, pause and at the end
-  const domDue = ui.every(100), chartDue = ui.every(300);
+  // every 100 ms (ui.every aligns this with the transport readout); everything on reset, seek, pause and at the end
+  const domDue = ui.every(100);
   function frameOf(canvasOnly = false) {
     const a = run.sim.snapshot({ gram: false }), b = run.it.snapshot({ gram: false });
-    const i = run.xs.length - 1;
-    const f = { t: a.n, i, Yc: a.Y.copy(), Yi: b.Y.copy(), M: a.M.copy(), P: b.P ? b.P.copy() : covOf(b.Y), code: codeDiff(a.Y, b.Y) };
+    const i = run.cmax.length - 1;
+    const f = { t: a.n, i, Yc: a.Y.copy(), Yi: b.Y.copy(), M: a.M.copy(), P: b.P.copy(), code: run.cmax[i] };
     drawFrame(f, canvasOnly);
     return f;
   }
@@ -191,12 +186,11 @@ export async function init(root, ctx) {
     views = {
       lCode: codeView(Lp.code, "l"), rCode: codeView(Rp.code, "r"),
       lMat: heatmap(Lp.matBox, { values: new Float64Array(k * k), rows: k, cols: k, map: "div", range: mrange, size: 118, colorbar: false, role: "M", tooltip: matTip("M") }),
-      rMat: heatmap(Rp.matBox, { values: new Float64Array(k * k), rows: k, cols: k, map: "div", range: mrange, size: 118, colorbar: false, role: cfg.plain ? null : "M",
-        tooltip: matTip(cfg.plain ? "⟨yyᵀ⟩" : "preconditioner") }),
+      rMat: heatmap(Rp.matBox, { values: new Float64Array(k * k), rows: k, cols: k, map: "div", range: mrange, size: 118, colorbar: false, role: "M",
+        tooltip: matTip("preconditioner") }),
     };
     Lp.matTitle.replaceChildren(ui.roleTag("M"), ui.h("span", { class: "mute", text: "lateral weights" }));
-    Rp.matTitle.replaceChildren(...(cfg.plain ? [ui.h("span", { class: "versus-mt", text: "⟨yyᵀ⟩, in the gradient only" })]
-      : [ui.roleTag("M"), ui.h("span", { class: "mute", text: "preconditioner" })]));
+    Rp.matTitle.replaceChildren(ui.roleTag("M"), ui.h("span", { class: "mute", text: "preconditioner" }));
     syncSel();
   }
 
@@ -205,16 +199,15 @@ export async function init(root, ctx) {
     Lp.eq.innerHTML = `<div class="versus-pars">$\\eta_W=\\eta_M=a=${eta}$</div>`;
     const ema = `<div>$${Mn}=(1-a)\\cM{M}_n+a\\,\\langle \\cy{y}\\cy{y}^\\top\\rangle_n$</div>`;
     let req;
-    if (cfg.plain) {
-      req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-s\\,${G}$</div><div>$s=c\\,a=${num(cfg.code.c)}\\times${eta}=${num(cfg.s)}$ <span class="versus-fitbadge">fitted</span></div>`;
-    } else if (cfg.signed) {
+    if (cfg.signed) {
       req = `<div>$\\cy{Y}_{n+1}=\\cy{Y}_n-a\\,${Mn}^{-1}\\,${G}$</div>${ema}`;
     } else {
       req = `<div>$\\cy{y}_{n+1}=\\arg\\min_{\\cy{y}\\ge0}\\tfrac12\\cy{y}^\\top ${Mn}\\cy{y}-\\cy{y}^\\top b_n$</div>` +
         `<div>$b_n=${Mn}\\cy{y}_n-a\\,G_n+\\underbrace{(1-a)\\,h_n}_{\\text{memory}}$</div>${ema}`;
     }
     Rp.eq.innerHTML = req;
-    ctx.renderMath(Lp.eq); ctx.renderMath(Rp.eq);
+    scope.innerHTML = cfg.step.legend;
+    ctx.renderMath(Lp.eq); ctx.renderMath(Rp.eq); ctx.renderMath(scope);
   }
 
   function drawFrame(f, canvasOnly = false) {
@@ -228,12 +221,6 @@ export async function init(root, ctx) {
     setText(badgeSym, f.i === 0 ? "=" : exact ? "≈" : "≠");
     setText(badgeVal, f.i === 0 ? "same start" : fmtSci(f.code));
     setText(badgeK, f.i === 0 ? "" : exact ? "agree to rounding" : "largest difference");
-    gapChart.setCursor(f.t);
-  }
-
-  function drawChart() {
-    run.chartStale = false;
-    gapChart.update({ series: [{ name: "gap", x: run.xs.slice(1), y: run.gap.slice(1).map(v => Math.max(v, 1e-17)), color: "--fg", width: 1.8 }], xrange: [0, run.cfg.horizon] });
   }
 
   ctx.onParams(q => { const before = chips.get(); chips.set(q.get("step") ?? FIRST); if (chips.get() !== before) rebuild(); });
@@ -242,25 +229,7 @@ export async function init(root, ctx) {
 
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 
-// ‖Y_cᵀY_c − Y_iᵀY_i‖_F computed as ‖DᵀY_c + Y_iᵀD‖_F (D = Y_c − Y_i) through k × k products, so that a gap at
-// rounding level is not lost to cancellation between two large Gram norms.
-function gramGap(Yc, Yi) {
-  const k = Yc.r, T = Yc.c;
-  const D = new Float64Array(k * T);
-  for (let i = 0; i < D.length; i++) D[i] = Yc.a[i] - Yi.a[i];
-  const dot = (A, a, B, b) => { let s = 0; const oa = a * T, ob = b * T; for (let t = 0; t < T; t++) s += A[oa + t] * B[ob + t]; return s; };
-  let pp = 0, qq = 0, pq = 0;
-  const DD = new Float64Array(k * k), Bc = new Float64Array(k * k), Bi = new Float64Array(k * k);
-  for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { DD[a * k + b] = dot(D, a, D, b); Bc[a * k + b] = dot(D, a, Yc.a, b); Bi[a * k + b] = dot(D, a, Yi.a, b); }
-  for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) {
-    pp += DD[a * k + b] * dot(Yc.a, a, Yc.a, b);
-    qq += DD[a * k + b] * dot(Yi.a, a, Yi.a, b);
-    pq += Bc[a * k + b] * Bi[b * k + a];
-  }
-  return Math.sqrt(Math.max(0, pp + 2 * pq + qq));
-}
 function codeDiff(A, B) { let d = 0, m = 0; for (let i = 0; i < A.a.length; i++) { d = Math.max(d, Math.abs(A.a[i] - B.a[i])); m = Math.max(m, Math.abs(A.a[i])); } return m ? d / m : 0; }
-function covOf(Y) { const C = E.linalg.matmulABt(Y, Y); for (let i = 0; i < C.a.length; i++) C.a[i] /= Y.c; return C; }
 function num(v) { return +(+v).toPrecision(3) + ""; }
 function fmtSci(v, d = 1) {
   if (!Number.isFinite(v)) return "n/a";
@@ -270,4 +239,3 @@ function fmtSci(v, d = 1) {
   const sup = String(e).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
   return d === 0 ? `10${sup}` : `${mnt.toFixed(d)}×10${sup}`;
 }
-function pow10(v) { const e = Math.round(Math.log10(v)); return "10" + String(e).replace("-", "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }

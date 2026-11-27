@@ -1,6 +1,10 @@
-/* Section close: the claim, then the "Next" paragraph set off by a hairline. Static; every rule is scoped under #close. */
+/* Section close: the claim, then the "Next" paragraph set off by a hairline, with a Details line for its conditions.
+   Static; every rule is scoped under #close. */
 #close #close-compose { margin: 0; }
 #close .close-next { margin-top: 1.1em; padding-top: 10px; border-top: 1px solid var(--line); }
 #close .close-next-k { font: 650 11px/1 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); margin-right: .7em; }
-#close .close-next p { margin: 0; color: var(--ink-2); }
-#close .close-next .katex { white-space: nowrap; }   /* keep each short formula on one line */
+#close .close-next > p { margin: 0; color: var(--ink-2); }
+#close .close-details { font: 12.5px/1.5 var(--sans); color: var(--mute); margin-top: 6px; }
+#close .close-details summary { cursor: pointer; }
+#close .close-details p { margin: .4em 0 0; color: var(--mute); }
+#close .close-details .katex { white-space: nowrap; }   /* keep each short formula on one line */

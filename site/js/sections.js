@@ -26,14 +26,19 @@ export const PARTS = [
 //   key:      the manifest's dial key (data/presets.json `dials` and `states[].dials`) and the hero catalog's
 //   sec:      the section that explains it ("dials" for all three); anchor: its figure there
 //   role:     the circuit object it acts on, whose role colour the badge takes (--c-dial-n aliases --c-<role>)
-//   name:     its name in the factorization; brain: its name in the brain; sym: its TeX symbol
+//   name:     the dial's one name, everywhere a reader sees the dial (always with its badge): normalization, factor
+//             shape, the similarity table. No other names ("homeostasis", "nonlinearity", "the matrix", "input
+//             statistics", "target similarity" are not names).
+//   brain:    the physiological description, for the `dials` section only (once per card); never printed beside
+//             the name elsewhere (the hero's dial labels show the name alone)
+//   sym:      its TeX symbol
 //   settings: the page's setting names, in order, each with the manifest value(s) it stands for
 export const DIALS = [
-  { n: 1, key: "penalty", sec: "dials", anchor: "dials-fig-norm", role: "M", name: "normalization", brain: "homeostasis", sym: "$S(M)$",
+  { n: 1, key: "penalty", sec: "dials", anchor: "dials-fig-norm", role: "M", name: "normalization", brain: "the lateral rule's homeostatic term", sym: "$S(M)$",
     settings: [{ name: "decay", value: "decay" }, { name: "whitening", value: "whiten" }, { name: "$p=1.5$", value: "p=1.5" }, { name: "$p=3$", value: "p=3" }] },
-  { n: 2, key: "constraint", sec: "dials", anchor: "dials-fig-shape", role: "y", name: "factor shape", brain: "nonlinearity", sym: "$\\psi$",
+  { n: 2, key: "constraint", sec: "dials", anchor: "dials-fig-shape", role: "y", name: "factor shape", brain: "the neuron's response curve", sym: "$\\psi$",
     settings: [{ name: "linear", value: "signed" }, { name: "rectified", value: "nonneg" }, { name: "sparse", value: "l1" }, { name: "rectified sparse", value: "nonneg_l1" }] },
-  { n: 3, key: "matrix", sec: "dials", anchor: "dials-fig-matrix", role: "x", name: "the matrix", brain: "input statistics", sym: "$K$",
+  { n: 3, key: "matrix", sec: "dials", anchor: "dials-fig-matrix", role: "x", name: "the similarity table", brain: "an adaptive threshold or different input features", sym: "$K$",
     settings: [{ name: "geometric", value: "geometric" }, { name: "shifted", value: "shifted" }, { name: "predictive", value: "predictive" }] },
 ];
 
@@ -54,9 +59,16 @@ export const TITLE = "Neurons as Matrix Factorization Machines";
 // The pages of the site. There is one now; a second page later adds an entry here (its own file, title, sections
 // and parts; section ids stay unique across pages) and an HTML file whose <body data-page="<id>"> names it. The rail
 // and the phone sheet list the pages above the parts once there are two or more.
+//   case: the page's case in a few numbered points under the subtitle, each a link to the part that supports it
+//         (DESIGN.md, decision E1: the case is stated up front and the sections are its evidence)
 export const PAGES = [
   { id: "learning", file: "index.html", nav: "What the synapses learn", title: TITLE,
-    subtitle: "Matrix factorization as the basic abstraction for what neurons learn: the template, a circuit that computes it with local rules, and recipes for known factorizations.",
+    subtitle: "Matrix factorization as the basic abstraction for what neurons learn.",
+    case: [
+      { href: "#intro", text: "One template, approximating a table by a product of two, covers compression, grouping, finding parts, unmixing and prediction." },
+      { href: "#hero", text: "A circuit with only local rules takes that template's two steps: activity settling is inference, synaptic change is learning. No loss function is stored anywhere." },
+      { href: "#cookbook", text: "Its physiological settings are an algorithm's parameters, and circuits compose into pipelines for several known factorizations." },
+    ],
     byline: "Every example is small and synthetic; how far to trust them is said at the end.",
     sections: SECTIONS, parts: PARTS },
 ];

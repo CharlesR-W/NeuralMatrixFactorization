@@ -1,19 +1,23 @@
 // Section "hero" (Can neurons take these two steps?). Contract: site/DESIGN.md (5.1 the rail, 5.3 the equation box,
-// 5.4 the step chips and the hero's two state models); design: blueprint 3, section 4 `hero`. Maths: docs/MATH.md 0.3,
-// 2, 4.
-// One wide stepped figure: 1 Network · 2 Inference · 3 Learning · 4 What it fits · All. It grows as steps are reached:
-// step 1 is the circuit drawing alone (its parts named in words); the rail gains the equation box at step 2 (one tier
-// more per step), the transport at step 3, and at "All" the three dials and "More controls"; the one stat tile sits
-// beside the row it measures. The main area holds the circuit drawing (it is the figure's network sketch: tier labels and mark)
-// beside the ring plot, and under them one row: the table Y (steps 2 and 3) or the factorization picture K ≈ YᵀY
-// with the rank-one tiles (step 4 and "All").
+// 5.4 the step chips and the hero's two state models); design: blueprint 3, section 4 `hero`, and the fix list
+// FIXES3 (H1-H7). Maths: docs/MATH.md 0.1, 0.3, 2, 4.
+// One wide stepped figure: 1 Network · 2 Inference · 3 Learning · 4 What it fits, then, set apart, "Try the dials"
+// (step id "all"). It grows as steps are reached: step 1 is the circuit drawing alone (its parts named in words); the
+// rail gains the equation box at step 2 (one tier more per step), the transport at step 3, and at "Try the dials" the
+// three dials and "More controls"; the one stat tile sits beside the row it measures. The main area holds the circuit
+// drawing (it is the figure's network sketch: tier labels and mark) beside the ring plot, and under them one row: the
+// table Y (steps 2-4), with, at step 4, the rank-one tiles under it, each neuron's row of Y times itself, summing to
+// YᵀY ≈ K (the tiles are what step 4 factors: a K ≈ Yᵀ × Y picture at one scale drew Y as a hairline).
 // Two state models (binding, DESIGN.md 5.4). The tutorial (steps 1-4) is pinned to ring.geometric.nonneg.decay, seed
 // 0, batch: steps 1 and 2 show the saved final weights of its fixture; step 3 owns a live run from its random start;
-// step 4 shows that run if it has started, else the saved state. The playground ("All") is the former interactive with
-// its own run, preset, seed, mode and dials. Leaving a step pauses the run it showed; neither model changes the other.
+// step 4 shows that run if it has started, else the saved state. The playground ("Try the dials") is the former
+// interactive with its own run, preset, seed, mode and dials. Leaving a step pauses the run it showed; neither model
+// changes the other. Each model keeps its own stimulus, sweep and hover state, and Space toggles only the transport
+// the step shows (none on a step without one).
 // One neuron selection (neuron 4 on entry) is shared by the circuit, the ring, the table Y and the tiles.
 // URL keys: step (net | infer | learn | fit | all; none = net, or all when a playground key is present), and the
-// playground's preset (state id; none = DEFAULT), seed (0-4; online 0-2), mode ("online").
+// playground's preset (state id; none = DEFAULT), seed (0-4; online 0-2), mode ("online"). The steps own `step`; a
+// preset load writes only the playground's keys (and the current step, explicitly, when a playground key appears).
 import * as ui from "./ui.js";
 import { heatmap, lineChart, tiles, factorPic } from "./charts.js";
 import { ringPlot } from "./ring.js";
@@ -27,24 +31,25 @@ import * as C from "./sec_hero_catalog.js";
 const TAU = 2 * Math.PI;
 const SPEEDS = [1, 4, 16];
 const SEEDS = [0, 1, 2, 3, 4], ONLINE_SEEDS = 3;   // online runs were validated for seeds 0-2 only
-const DEFAULT = "ring.geometric.nonneg.decay";       // the tutorial's preset, and what "All" opens on
+const DEFAULT = "ring.geometric.nonneg.decay";       // the tutorial's preset, and what "Try the dials" opens on
 const PLAY_KEYS = ["preset", "seed", "mode"];
 const NEURON0 = 3;                                   // neuron 4 is selected on entry
-const STEPS = [   // one sentence each, at most 25 words
+const STEPS = [   // one sentence each, at most 25 words; no constant or stage variable (FIXES3 E5)
   { id: "net", label: "Network", text: "Sixteen inputs drive seven neurons through feedforward weights $\\cW{W}$; through the lateral weights $\\cM{M}$ the neurons inhibit each other." },
-  { id: "infer", label: "Inference", text: "Each stimulus is an angle on a ring. With the weights fixed, the activity settles to one response per stimulus: a column of $\\cy{Y}$." },
-  { id: "learn", label: "Learning", text: "From a random start, Hebbian $\\cW{W}$ tracks the average of activity times input, and anti-Hebbian $\\cM{M}$ that of activity times activity." },
-  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$ adds one rank-one tile; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which learning fits to the inputs' similarity $\\cK{K}$." },
-  { id: "all", label: "All", text: 'Each dial changes one term; the box names what the circuit then computes. <a href="#dials">The next section</a> takes the dials one at a time.' },
+  { id: "infer", label: "Inference", text: "For each stimulus the activity settles to a column of $\\cy{Y}$, solving a problem of least squares' form: $\\cW{W}$ in place of $A^\\top$, $\\cM{M}$ of <span class='hero-nw'>$A^\\top A$.</span>" },
+  { id: "learn", label: "Learning", text: "From a random start, $\\cW{W}$ tracks the average of activity times input, $\\cM{M}$ of activity times activity: least squares' averages, never solved for <span class='hero-nw'>$A$.</span>" },
+  { id: "fit", label: "What it fits", text: "Each neuron's row of $\\cy{Y}$, times itself, is one rank-one tile; the tiles sum to $\\cy{Y}^\\top\\cy{Y}$, which the two steps fit to <span class='hero-nw'>$\\cK{K}$.</span>" },
+  { id: "all", label: "Try the dials", text: 'Each dial sets one ingredient; the box names what the circuit then computes. <a href="#dials">The next section</a> takes each dial alone.' },
 ];
 // the drawing's words, once each, beside the circuit's role symbols (they replace its tier labels)
 const GROUP_WORDS = { x: ["inputs"], y: ["neurons"], W: ["feedforward", "weights"], M: ["lateral", "weights"] };
 const STEP_IDS = STEPS.map(s => s.id);
 const ALL_TIERS = ["tiers", "inference", "learning", "fit", "name"];
-const EQ = {   // the equation box per tutorial step: one tier more each time
-  net: { mode: "compare", reveal: ["tiers"], mark: [] },
-  infer: { mode: "compare", reveal: ["tiers", "inference"], mark: ["inference"] },
-  learn: { mode: "compare", reveal: ["tiers", "inference", "learning"], mark: ["learning"] },
+const EQ = {   // the equation box per tutorial step: one tier more each time (the comparison with least squares is in
+  // the step sentences and the dropdown, not in the box: FIXES3 H4)
+  net: { mode: "circuit", reveal: ["tiers"], mark: [] },
+  infer: { mode: "circuit", reveal: ["tiers", "inference"], mark: ["inference"] },
+  learn: { mode: "circuit", reveal: ["tiers", "inference", "learning"], mark: ["learning"] },
   fit: { mode: "circuit", reveal: ALL_TIERS, mark: ["fit"] },
 };
 const MARK = { net: ["y", ""], infer: ["y", "settles"], learn: [["M", "W"], "change"], fit: [null, ""], all: [null, ""] };
@@ -63,6 +68,7 @@ export async function init(root, ctx) {
   const slot = ctx.slot("main");
   const fig = ctx.$("#hero-fig-main");
   const capB = ctx.slot("cap"), capB0 = capB.innerHTML, capEl = capB.closest("figcaption");
+  const capA = ctx.slot("capa"), capA0 = capA.innerHTML, subEl = ctx.slot("sub"), sub0 = subEl.innerHTML;
   const m = await E.loadManifest();
 
   // ------------------------------------------------------------------ static per dataset / per state
@@ -148,7 +154,7 @@ export async function init(root, ctx) {
   const fieldBox = ui.h("div"), fieldTitle = title(), fieldNote = ui.h("div", { class: "hero-fnote" }), stimCtl = ui.h("div", { class: "hero-stimctl" });
   const fieldPanel = panel("hero-fields", fieldTitle, fieldBox, stimCtl, fieldNote);
   L.view.append(fieldPanel);
-  // the row (below): the table Y, the factorization picture and tiles, or the output covariance; then, at "All", the
+  // the row (below): the table Y, the factorization picture and tiles, or the output covariance; then, at "Try the dials", the
   // closed "Weights and learning curves" disclosure
   const rowBox = ui.h("div", { class: "hero-row" });
   const wBox = ui.h("div"), mBox = ui.h("div"), jBox = ui.h("div"), rBox = ui.h("div"), jTitle = title();
@@ -166,17 +172,18 @@ export async function init(root, ctx) {
   const switchBox = ui.h("div", { class: "hero-switch", "aria-live": "polite" });
   const playBox = ui.h("div", { class: "hero-play" }, dialBox, switchBox);
   L.side.append(eqHost, trSlot, playBox);
-  // the stat tile ("All") sits beside the row it measures (how well YᵀY fits K, or its stand-in), not in the rail
+  // the stat tile ("Try the dials") sits beside the row it measures (how well YᵀY fits K, or its stand-in), not in the rail
   const statBox = ui.h("div", { class: "hero-stat" });
   L.below.append(ui.h("div", { class: "hero-rowwrap" }, rowBox, statBox), insideEl);
   const eq = eqbox(eqHost, { state: DEFAULT, ...EQ.net });
 
   // ------------------------------------------------------------------ the two state models
+  // stim (index in display order), hover (a pointer is choosing the stimulus) and sweep (the stimulus moves around the
+  // data by itself) belong to each model: the playground's sweep toggle never stops the tutorial's sweep
   const model = name => ({ name, id: null, info: null, kind: "live", sim: null, rp: null, ri: 0, seed: 0, mode: "batch", tr: null,
-    last: null, segs: [], switches: [], offset: 0, tick: 0, played: false });
+    last: null, segs: [], switches: [], offset: 0, tick: 0, played: false, keptFrom: null, stim: 0, hover: false, sweep: !ui.reducedMotion() });
   const tut = model("tut"), play = model("play");
   let step = null, saved = null, wantMode = "batch", token = 0;
-  let stim = 0, stimHover = false, sweepOn = !ui.reducedMotion();
   // which frame the views show, and whether a model's run is what they show
   const showing = md => md === play ? step === "all" : step === "learn" || (step === "fit" && tut.fitRun);
   const current = () => step === "all" ? play : tut;
@@ -188,7 +195,7 @@ export async function init(root, ctx) {
   const DIAL_OPTS = { penalty: bare(C.PENALTY.filter(o => o.main)), constraint: bare(C.CONSTRAINT), matrix: bare(C.MATRIX.filter(o => o.hero)) };
   const dials = {};
   for (const D of DIALS) {
-    dials[D.key] = ui.dial({ parent: dialBox, symbol: ui.dialBadgeHtml(D.n), label: `${D.name} <span class="mute">· ${D.brain}</span>`,
+    dials[D.key] = ui.dial({ parent: dialBox, symbol: ui.dialBadgeHtml(D.n), label: D.name,   // the dial's one name (FIXES3 E2)
       options: DIAL_OPTS[D.key], value: null, onChange: v => pick({ [D.key]: v }) });
   }
   function pick(change) {
@@ -204,12 +211,22 @@ export async function init(root, ctx) {
     if (play.kind === "live" && play.mode === "batch" && m.warmTransition(play.id, toId)) return "Keeps W, M and θ if this run has converged";
     return `Restarts from ${restartFrom(toId)}`;
   }
+  // a dial whose current settings strike some of its options through says why beside it, as the selected option's
+  // note (the full reason still shows on pointing at or focusing a struck option)
+  const optName = (dial, v) => (dial === "constraint" ? C.CONSTRAINT_BY : dial === "penalty" ? C.PENALTY_BY : C.MATRIX_BY)[v]?.[dial === "constraint" ? "short" : "label"] ?? v;
+  function whyStruck(dial, list, now) {
+    const value = now[dial], groups = new Map();
+    for (const o of list) if (o.disabled) { const r = C.shortReason(o.reason, dial, now); groups.set(r, [...(groups.get(r) || []), optName(dial, o.value)]); }
+    if (!groups.size || !list.some(o => o.value === value)) return list;
+    const why = `Struck through: ${[...groups].map(([r, names]) => `${names.join(", ")} (${r})`).join("; ")}.`;
+    return list.map(o => (o.value === value ? { ...o, note: o.note ? `${o.note} ${why}` : why } : o));
+  }
   function refreshDials() {
     const d = { ...currentDials() }, dd = { ...d, penalty: d.penalty ?? "decay" };
-    const opts = (dial, list) => list.map(o => {
+    const opts = (dial, list) => whyStruck(dial, list.map(o => {
       const c = C.cellOf(m, { ...dd, [dial]: o.value });
       return { ...o, disabled: !c.state, reason: C.prettyReason(c.reason), title: c.state ? transitionHint(c.state) : "" };
-    });
+    }), d);
     const heroM = C.MATRIX_BY[d.matrix]?.hero, mainP = C.PENALTY_BY[d.penalty]?.main;
     dials.matrix.setOptions(opts("matrix", DIAL_OPTS.matrix), heroM ? d.matrix : null); if (!heroM) dials.matrix.set(null);
     dials.mextra.setOptions(opts("matrix", C.MATRIX.filter(o => !o.hero)), heroM ? null : d.matrix); if (heroM) dials.mextra.set(null);
@@ -224,9 +241,9 @@ export async function init(root, ctx) {
   const modeSeg = ui.segmented({ label: "learning", options: [{ value: "batch", label: "batch" }, { value: "online", label: "online" }], value: "batch",
     onChange: v => { wantMode = v; load(play.id, { via: "mode", force: true }); } });
   const modeHelp = ui.h("div", { class: "u-help" });
-  const sweepT = ui.toggle({ label: "sweep the stimulus around the data", value: sweepOn, onChange: v => { sweepOn = v; syncStimCtl(); } });
-  dials.pextra = ui.dial({ symbol: ui.dialBadgeHtml(1), label: "normalization, not local", options: C.PENALTY.filter(o => !o.main), value: null, onChange: v => pick({ penalty: v }) });
-  dials.mextra = ui.dial({ symbol: ui.dialBadgeHtml(3), label: "controls, a Gaussian set", options: C.MATRIX.filter(o => !o.hero), value: null, onChange: v => pick({ matrix: v }) });
+  const sweepT = ui.toggle({ label: "sweep the stimulus around the data", value: play.sweep, onChange: v => { play.sweep = v; syncStimCtl(); } });
+  dials.pextra = ui.dial({ symbol: ui.dialBadgeHtml(1), label: `${DIALS[0].name}: settings that are not local`, options: C.PENALTY.filter(o => !o.main), value: null, onChange: v => pick({ penalty: v }) });
+  dials.mextra = ui.dial({ symbol: ui.dialBadgeHtml(3), label: `${DIALS[2].name}: controls and a Gaussian cloud`, options: C.MATRIX.filter(o => !o.hero), value: null, onChange: v => pick({ matrix: v }) });
   dials.pextra.el.classList.add("hero-extra"); dials.mextra.el.classList.add("hero-extra");
   const more = ui.controls({ parent: playBox, advanced: [seedSel, modeSeg, modeHelp, sweepT, dials.pextra, dials.mextra], advancedLabel: "More controls" });
   const moreEl = more.el.querySelector("details.u-adv");
@@ -236,7 +253,7 @@ export async function init(root, ctx) {
   const circTip = hit => {
     const f = frameNow(), S = current().info;
     if (!f || !S) return null;
-    const D = S.D, k = S.k, s0 = D.order[Math.min(stim, D.T - 1)], on = step !== "net";
+    const D = S.D, k = S.k, s0 = D.order[Math.min(current().stim, D.T - 1)], on = step !== "net";
     if (hit.kind === "x") return ui.tipRows(`input ${hit.i + 1}`, [{ name: "value for this stimulus", value: on ? ui.fmt(D.X.a[hit.i * D.T + s0]) : "–", color: "--c-x", shape: "square" }]);
     let bj = 0, bv = 0; for (let j = 0; j < D.d; j++) { const v = f.W[hit.i * D.d + j]; if (Math.abs(v) > Math.abs(bv)) { bv = v; bj = j; } }
     return ui.tipRows(`neuron ${hit.i + 1}`, [{ name: "response to this stimulus", value: on && f.Y ? ui.fmt(f.Y[hit.i * D.T + s0]) : "–", color: "--c-y", shape: "dot" },
@@ -263,10 +280,11 @@ export async function init(root, ctx) {
   };
   new MutationObserver(labelGroups).observe(circBox, { childList: true, subtree: true });
   labelGroups();
-  legendBox.append(ui.legend({ items: [{ label: "weight > 0", color: "--c-div-7", shape: "line" }, { label: "weight < 0", color: "--c-div-1", shape: "line" }] }).el);
+  // the edges' colour is the sign of the stored entry of W or M (the lateral connection itself is −M)
+  legendBox.append(ui.legend({ items: [{ label: "W, M > 0", color: "--c-div-7", shape: "line" }, { label: "W, M < 0", color: "--c-div-1", shape: "line" }] }).el);
 
   let views = null;   // the per-state charts: {key, S, fields, binned, dataColors, cols}
-  let row = null;     // the row's charts: {key, mode, fpY, fpK, tl, cov, mark}
+  let row = null;     // the row's charts: {key, mode, fpY, tl, fpG, fpT, cov, mark}
   let ins = null;     // the disclosure's charts {wmap, mmap, jc, rc}; null until opened and after a state change
   sel.on(a => {
     circ.highlight(a == null ? null : { kind: "y", i: a });
@@ -283,7 +301,7 @@ export async function init(root, ctx) {
     views?.fields?.destroy?.();
     dropInside();
     circ.update({ height: 260, nIn: D.d, nOut: k, W: new Float64Array(k * D.d), M: new Float64Array(k * k), nodeColors: cols, xmax: D.xmax, ymax: S.ymax,
-      inLabels: D.kind === "ring" ? Array(D.d).fill("") : Array.from({ length: D.d }, (_, i) => (D.kind === "rotation" ? "x̃" : "x") + ui.sub(i + 1)) });
+      inLabels: D.kind === "ring" ? Array(D.d).fill("") : Array.from({ length: D.d }, (_, i) => (D.kind !== "rotation" ? "x" : D.name === "rotation_geom" ? "p" : "x̃") + ui.sub(i + 1)) });
     const v = { key, S, k, cols, groups: { rows: cols.map((c, a) => ({ start: a, end: a + 1, color: c })) } };
     fieldBox.replaceChildren(); fieldBox.className = ""; fieldTitle.replaceChildren();   // a ring plot leaves its classes
     if (D.kind === "gauss") {
@@ -306,7 +324,7 @@ export async function init(root, ctx) {
           const f = frameNow();
           if (!ring) { setStim(D.order.findIndex(t => D.bins.of[t] === i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: "rotation phase", value: `${Math.round(D.bins.angles[i] * 180 / Math.PI - 5)}–${Math.round(D.bins.angles[i] * 180 / Math.PI + 5)}°` }, { name: `mean response (${D.bins.count[i]} steps)`, value: ui.fmt(v.binned[a][i]), color: cols[a], shape: "line" }]); }
           setStim(D.order.indexOf(i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(D.angles[i] * 180 / Math.PI)}°` }, { name: "response", value: ui.fmt(f?.Y ? f.Y[a * D.T + i] : NaN), color: cols[a], shape: "line" }]); },
-        onHover: a => { if (a != null) sel.set(a); else stimHover = false; }, onClick: a => { if (a != null) sel.set(a); } });
+        onHover: a => { if (a != null) sel.set(a); else current().hover = false; }, onClick: a => { if (a != null) sel.set(a); } });
     }
     views = v;
     if (sel.get() == null || sel.get() >= k) sel.set(Math.min(NEURON0, k - 1));
@@ -319,15 +337,17 @@ export async function init(root, ctx) {
   function buildStimCtl(S) {
     stimCtl.replaceChildren(); stimSlider = null;
     if (S.D.kind === "gauss") return;
-    stimSlider = ui.slider({ parent: stimCtl, label: S.D.kind === "ring" ? "stimulus" : "time step", min: 0, max: S.D.T - 1, step: 1, value: stim,
+    stimSlider = ui.slider({ parent: stimCtl, label: S.D.kind === "ring" ? "stimulus" : "time step", min: 0, max: S.D.T - 1, step: 1, value: Math.min(current().stim, S.D.T - 1),
       fmt: i => S.D.kind === "ring" ? `${Math.round(S.D.angles[S.D.order[i]] * 180 / Math.PI)}°` : String(S.D.order[i]), onInput: v => setStim(Math.round(v), false) });
     syncStimCtl();
   }
-  function syncStimCtl() { stimCtl.hidden = !stimSlider || sweepOn || step === "net"; }
+  function syncStimCtl() { stimCtl.hidden = !stimSlider || current().sweep || step === "net"; }
 
   // ------------------------------------------------------------------ the row under the views
   // mode "Y": the table Y with the current stimulus's column outlined and a marker at the selected neuron's row;
-  // "fit": K ≈ Yᵀ × Y with the rank-one tiles beside it; "cov": the Gaussian set's output covariance; "none".
+  // "fit": the same table, and under it what it factors: each neuron's row times itself (its rank-one tile), the
+  // tiles summing to YᵀY ≈ K (on data with more than TILE_MAX_T samples, YᵀY ≈ K as two small pictures); "cov": the
+  // Gaussian set's output second moment; "none".
   function rowModeFor(S) {
     if (step === "net") return "none";
     if (step === "infer" || step === "learn") return "Y";
@@ -335,8 +355,21 @@ export async function init(root, ctx) {
     return S.spec.p === 2 ? "fit" : "Y";   // at p ≠ 2 the fitted table is not K ≈ YᵀY, so it is not drawn
   }
   const yRange = S => signedOf(S) ? { map: "div", range: [-S.ymax, S.ymax] } : { map: "seq", range: [0, S.ymax] };
-  const targetLabel = S => S.spec.alpha ? "K − α𝟏𝟏ᵀ" : S.D.kind === "rotation" && S.D.name !== "rotation_geom" ? "cGGᵀ" : "K";
+  // the table the fit targets, named in words (no shift constant or prefactor in a label: FIXES3 E5)
+  const targetLabel = S => S.spec.alpha ? "K, shifted" : S.D.kind !== "rotation" || S.D.name === "rotation_geom" ? "K"
+    : /shuffl/.test(S.id) ? "K, shuffled" : "K, predictive";
   const sampleWord = D => D.kind === "ring" ? "stimuli" : "time steps";
+  function buildYTable(S, parent) {
+    const D = S.D, k = S.k, T = D.T;
+    const host = ui.h("div", { class: "hero-ytab" }), fpEl = ui.h("div"), mark = ui.h("div", { class: "hero-ymark", "aria-hidden": "true" });
+    host.append(fpEl, mark); parent.append(host);
+    row.fpY = factorPic(fpEl, { R: { values: row.ybuf, rows: k, cols: T, label: "Y", sub: `${k} neurons × ${T} ${sampleWord(D)}${D.kind === "rotation" ? ", by phase" : ""}`, role: "y", ...yRange(S) },
+      show: ["R"], maxPx: 720, layer: false, onSelect: s => { if (s?.factor != null) sel.set(s.factor); } });
+    row.mark = mark; row.fpEl = fpEl;
+    fpEl.addEventListener("pointermove", ev => { const cv = fpEl.querySelector(".fp-cv"); if (!cv) return; const r = cv.getBoundingClientRect(), j = Math.floor((ev.clientX - r.left) / r.width * T); if (j >= 0 && j < T) setStim(j, true); });
+    fpEl.addEventListener("pointerleave", () => { current().hover = false; });
+    row.ro = new ResizeObserver(() => placeMark()); row.ro.observe(fpEl);
+  }
   function buildRow(S) {
     const mode = rowModeFor(S), key = `${S.id}|${mode}`;
     if (row?.key === key) return;
@@ -344,33 +377,28 @@ export async function init(root, ctx) {
     const D = S.D, k = S.k, T = D.T;
     row = { key, mode, S, ybuf: new Float64Array(k * T) };
     rowBox.dataset.mode = mode;
-    if (mode === "Y") {
-      const host = ui.h("div", { class: "hero-ytab" }), fpEl = ui.h("div"), mark = ui.h("div", { class: "hero-ymark", "aria-hidden": "true" });
-      host.append(fpEl, mark); rowBox.append(host);
-      row.fpY = factorPic(fpEl, { R: { values: row.ybuf, rows: k, cols: T, label: "Y", sub: `${k} neurons × ${T} ${sampleWord(D)}${D.kind === "rotation" ? ", by phase" : ""}`, role: "y", ...yRange(S) },
-        show: ["R"], maxPx: 720, layer: false, onSelect: s => { if (s?.factor != null) sel.set(s.factor); } });
-      row.mark = mark; row.fpEl = fpEl;
-      fpEl.addEventListener("pointermove", ev => { const cv = fpEl.querySelector(".fp-cv"); if (!cv) return; const r = cv.getBoundingClientRect(), j = Math.floor((ev.clientX - r.left) / r.width * T); if (j >= 0 && j < T) setStim(j, true); });
-      fpEl.addEventListener("pointerleave", () => { stimHover = false; });
-      new ResizeObserver(() => placeMark()).observe(fpEl);
-    } else if (mode === "fit") {
-      const host = ui.h("div", { class: "hero-fit" }), fpEl = ui.h("div", { class: "hero-fp" }), tlEl = ui.h("div", { class: "hero-tiles" });
-      host.append(fpEl, tlEl); rowBox.append(host);
-      const yr = yRange(S);
-      row.fpK = factorPic(fpEl, { M: { values: S.target, rows: T, cols: T, label: targetLabel(S), sub: `${T} × ${T}`, role: "K", map: "div", range: [-S.gmax, S.gmax] },
-        L: { label: "Yᵀ", sub: `${T} × ${k}`, role: "y" }, R: { values: row.ybuf, rows: k, cols: T, label: "Y", sub: `${k} × ${T}`, role: "y", ...yr },
-        sym: true, maxPx: 150, layer: false,
-        onSelect: s => { if (s?.factor != null) sel.set(s.factor); else if (s?.sample != null) { setStim(s.sample, true); row.fpK.select({ factor: sel.get() }); } } });
-      fpEl.addEventListener("pointerleave", () => { stimHover = false; });
+    if (mode === "Y") buildYTable(S, rowBox);
+    else if (mode === "fit") {
+      const host = ui.h("div", { class: "hero-fit" }), tlEl = ui.h("div", { class: "hero-tiles" });
+      rowBox.append(host);
+      buildYTable(S, host);
+      host.append(tlEl);
       if (T <= TILE_MAX_T) {
         row.facs = Array.from({ length: k }, () => new Float64Array(T));
-        row.tl = tiles(tlEl, { factors: row.facs, tile: 50, map: "div", range: [-S.gmax, S.gmax], sum: true, labels: row.facs.map((_, a) => String(a + 1)), colors: views.cols,
+        row.tl = tiles(tlEl, { factors: row.facs, tile: 44, map: "div", range: [-S.gmax, S.gmax], sum: true, target: S.target, targetLabel: targetLabel(S),
+          labels: row.facs.map((_, a) => String(a + 1)), colors: views.cols,
           onHover: a => { if (a != null) sel.set(a); }, onClick: a => { if (a != null) sel.set(a); },
-          tooltip: a => ui.tipRows(`neuron ${a + 1}'s tile`, [{ name: "share of the trace of YᵀY", value: tileShare(a) }]) });
-      } else tlEl.remove();
+          tooltip: a => ui.tipRows(`neuron ${a + 1}'s tile: its row of Y times itself`, [{ name: "share of the trace of YᵀY", value: tileShare(a) }]) });
+      } else {
+        row.gram = new Float32Array(T * T);
+        const gEl = ui.h("div", { class: "hero-pairpic" }), kEl = ui.h("div", { class: "hero-pairpic" }), pic = (el, values, label, role) => factorPic(el, { M: { values, rows: T, cols: T, label, sub: `${T} × ${T}`, role, map: "div", range: [-S.gmax, S.gmax] }, show: ["M"], maxPx: 120, layer: false });
+        tlEl.classList.add("hero-pair");
+        tlEl.append(gEl, ui.h("span", { class: "tile-op", text: "≈" }), kEl);
+        row.fpG = pic(gEl, row.gram, "YᵀY", "G"); row.fpT = pic(kEl, S.target, targetLabel(S), "K");
+      }
     } else if (mode === "cov") {
       const tv = S.theory ? Math.max(...S.theory.output_variance) : 1, box = ui.h("div");
-      rowBox.append(ui.h("div", { class: "hero-cov" }, title(ui.roleTag("G", "⟨yyᵀ⟩"), ui.h("span", { text: "output covariance" })), box));
+      rowBox.append(ui.h("div", { class: "hero-cov" }, title(ui.roleTag("G", "⟨yyᵀ⟩"), ui.h("span", { text: "output second moment" })), box));
       row.cov = heatmap(box, { values: new Float64Array(k * k), rows: k, cols: k, map: "div", range: [-tv * 1.1, tv * 1.1], size: 180, groups: views.groups, xlabel: "neuron", ylabel: "neuron", zlabel: "$\\langle y_ay_b\\rangle$",
         onHover: a => { if (a != null) sel.set(a); } });
     }
@@ -378,7 +406,8 @@ export async function init(root, ctx) {
   }
   function dropRow() {
     if (!row) return;
-    [row.fpY, row.fpK, row.tl, row.cov].forEach(c => c?.destroy?.());
+    [row.fpY, row.tl, row.fpG, row.fpT, row.cov].forEach(c => c?.destroy?.());
+    row.ro?.disconnect();
     rowBox.replaceChildren(); row = null;
   }
   function tileShare(a) {
@@ -388,7 +417,6 @@ export async function init(root, ctx) {
   }
   function rowSelect(a) {
     if (!row) return;
-    if (row.fpK) row.fpK.select(a == null ? null : { factor: a });
     row.tl?.highlight(a);
     if (row.cov) row.cov.mark(a == null ? null : a, null);
     if (row.mark) placeMark();
@@ -409,8 +437,13 @@ export async function init(root, ctx) {
     for (let a = 0; a < k; a++) for (let t = 0; t < T; t++) b[a * T + t] = f.Y[a * T + o[t]];
     if (row.facs) row.facs.forEach((r, a) => r.set(b.subarray(a * T, (a + 1) * T)));
   }
+  // YᵀY in display order, for the pair of pictures (data with more samples than the tile strip draws)
+  function fillGram() {
+    const T = row.S.D.T, k = row.S.k, b = row.ybuf, g = row.gram;
+    for (let s = 0; s < T; s++) for (let t = s; t < T; t++) { let v = 0; for (let a = 0; a < k; a++) v += b[a * T + s] * b[a * T + t]; g[s * T + t] = v; g[t * T + s] = v; }
+  }
 
-  // ------------------------------------------------------------------ the disclosure: W, M and the learning curves ("All")
+  // ------------------------------------------------------------------ the disclosure: W, M and the learning curves ("Try the dials")
   function dropInside() {
     if (ins) [ins.wmap, ins.mmap, ins.jc, ins.rc].forEach(c => c.destroy?.());
     ins = null;
@@ -470,7 +503,7 @@ export async function init(root, ctx) {
     if (!f || !views) return;
     const S = views.S, D = S.D, k = S.k;
     if (f.id !== S.id) return;
-    const s = D.order[Math.min(stim, D.T - 1)], on = step !== "net";
+    const stim = Math.min(current().stim, D.T - 1), s = D.order[stim], on = step !== "net";
     if (circuitToo) {
       let x = null, y = null;
       if (on) {
@@ -499,26 +532,27 @@ export async function init(root, ctx) {
     // the row's canvases
     if (row && f.Y && row.S.id === f.id) {
       if (row.fpY) { fillY(f); row.fpY.update({ R: { values: row.ybuf } }); row.fpY.select({ sample: stim }); }
-      else if (row.fpK) { fillY(f); row.fpK.update({ R: { values: row.ybuf } }); }
     }
   }
   function drawHeavy(f) {
     if (!f || !views || f.id !== views.S.id) return;
     const S = views.S, D = S.D, k = S.k;
-    if (row?.tl && f.Y) { if (!row.fpK) fillY(f); row.tl.update({ factors: row.facs }); }
+    if (row?.tl && f.Y && row.S.id === f.id) { fillY(f); row.tl.update({ factors: row.facs }); }
+    if (row?.fpG && f.Y && row.S.id === f.id) { fillY(f); fillGram(); row.fpG.update({ M: { values: row.gram } }); }
     if (row?.cov && f.Y) { const Cyy = E.linalg.matmulABt(matOf(f.Y, k, D.T), matOf(f.Y, k, D.T)); for (let i = 0; i < Cyy.a.length; i++) Cyy.a[i] /= D.T; row.cov.update({ values: Cyy.a }); }
     if (step === "all") { stats?.update({ second: secondValue(S, f) }); drawMats(f); drawCurves(f); }
   }
   const draw = f => { if (!f) return; drawLight(f); drawHeavy(f); };
 
-  // ------------------------------------------------------------------ one stat tile ("All"): the first that applies of
+  // ------------------------------------------------------------------ one stat tile ("Try the dials"): the first that applies of
   // whiteness (p = 1), the spectrum against its prediction (the Gaussian set and the ring's
   // p = 1.5 and p = 3), phase lock (rotation, rectified) and the relative Gram mismatch (everything else, all at p = 2)
   function secondStat(S) {
-    if (S.spec.p === 1) return { key: "wv", label: "‖⟨yyᵀ⟩ − γI‖", fmt: v => ui.fmt(v, 2), help: "how far the outputs are from white: zero when ⟨yyᵀ⟩ = γI" };
-    if (S.theory && (S.D.kind === "gauss" || S.spec.p !== 2)) return { key: "spec", label: "spectrum vs prediction", fmt: v => ui.fmtPct(v, 1), help: "largest relative gap between a learned output variance and its prediction γ(σ/β)^(p−1) at the principal solution" };
+    // labels and help use unit gains, like the equation box, and no constant (FIXES3 E5)
+    if (S.spec.p === 1) return { key: "wv", label: "‖⟨yyᵀ⟩ − I‖", fmt: v => ui.fmt(v, 2), help: "how far the outputs are from white: zero when ⟨yyᵀ⟩ = I" };
+    if (S.theory && (S.D.kind === "gauss" || S.spec.p !== 2)) return { key: "spec", label: "spectrum vs prediction", fmt: v => ui.fmtPct(v, 1), help: "largest relative gap between a learned output variance and its predicted value at the principal solution" };
     if (S.D.kind === "rotation" && S.spec.psi !== "signed") return { key: "lock", label: "phase lock (mean)", fmt: v => ui.fmt(v, 3), help: "how strongly each unit's response is concentrated at one phase of the rotation, averaged over units (0: no net preferred phase, 1: a single phase)" };
-    return { key: "gram", label: "relative Gram mismatch", fmt: v => ui.fmtPct(v, 1), help: "e = ‖A − YᵀY‖ / ‖A‖ with A = (γ/β)K_α. At p = 2 the objective's fitting term is ‖A‖²e²/(4γT²), plus a constant; sparse settings add the activity cost" };
+    return { key: "gram", label: "relative Gram mismatch", fmt: v => ui.fmtPct(v, 1), help: "‖K − YᵀY‖ / ‖K‖, with the setting's table (shifted or predictive) in place of K: zero for an exact fit. The fit term of the objective grows with its square; sparse settings add the activity cost" };
   }
   function secondValue(S, f) {
     switch (S.second.key) {
@@ -544,23 +578,25 @@ export async function init(root, ctx) {
     return `Online: one stimulus per update in a shuffled order, at a constant rate for ${e.online.epochs} epochs; the weights keep fluctuating and never settle exactly. In the reference runs (seeds 0-2) the final objective was ${q ? `within ${q} of` : "within $5\\times10^{-4}$ (relative) of"} the batch run's of the same seed${q ? `${S.spec.p === 1 ? " (its smooth part)" : ""}, and the output spectrum within ${{ 1: "4.0-6.2%", 2: "4.7-7.1%", 3: "5.5-23.7%" }[S.spec.p]} of the batch spectrum` : ""}.`;
   }
   function setSwitch(html) { switchBox.innerHTML = html; ui.renderMath(switchBox); switchBox.hidden = !html; }
-  function stateNotes(S, saidStart) {
+  // start: "restarted" (the note has just named the start), "kept" (a warm switch kept the previous weights), or ""
+  // (a first load: the run starts from the setting's own start). Each describes the run now shown, not a default.
+  function stateNotes(S, start) {
     const e = S.entry, out = [];
-    if (e.init.kind === "warm") out.push(`${saidStart ? "That start is" : `It starts from the converged ${C.describe(e.init.source).short},`} a chosen solution: from random starts most seeds lost units, and some fewer-unit solutions reach a lower objective.`);
+    if (e.init.kind === "warm") out.push(`${start === "restarted" ? "That start is a chosen solution" : start === "kept" ? "Starting from a converged solution is a choice" : `It starts from the converged ${C.describe(e.init.source).short}, a chosen solution`}: from random starts most seeds lost units, and some fewer-unit solutions reach a lower objective.`);
     if (e.id === "ring.geometric.signed.whiten") out.push("Whitening this code is stiff: this setting uses $\\eta_W=0.005$; from random starts 4 of 5 runs converged at 0.01 and none at 0.02.");
     else if (e.note && play.kind !== "replay") out.push(C.prettyReason(e.note, true));
-    if (S.D.name === "rotation_geom") out.push("The inputs are the raw increments $p_t$, rescaled to unit mean squared norm; no predictive features are involved.");
-    else if (S.D.kind === "rotation") out.push("The features $\\tilde x=Bp$ were computed offline from inverse covariances of the whole run: that step is not local, and this is not the learning rule of Zenari and colleagues.");
+    if (S.D.name === "rotation_geom") out.push("The inputs are the raw increments of the rotation's state, rescaled to unit mean squared norm; no predictive features are involved.");
+    else if (S.D.kind === "rotation") out.push("The inputs are predictive features, a fixed linear map of the past increments computed offline from the whole run's uncentred moments: that step is not local, and this is not the learning rule of Zenari and colleagues.");
     return out.join(" ");
   }
-  // the gist of the reference runs, one muted line under the ring ("All"), and the caption's dataset sentence
+  // the gist of the reference runs, one muted line under the ring ("Try the dials"), and the caption's dataset sentence
   function gistText(S) {
     const g = S.desc.gist;
-    return g ? `${play.mode === "online" ? "Batch runs, for comparison:" : "In these runs:"} ${g}` : "";
+    return g ? `${play.mode === "online" ? "At the end of the batch reference runs:" : "At the end of the reference runs:"} ${g}` : "";
   }
   function captionFor(S) {
     if (!S || S.D.kind === "ring") return capB0;
-    if (S.D.kind === "gauss") return "The filters have no stimulus-by-stimulus view: the 400 samples have no order. At the principal fixed point all the filters' weight sits on the first four eigendirections, in an arbitrary rotation.";
+    if (S.D.kind === "gauss") return "The filters have no stimulus-by-stimulus view: the 400 samples have no order. At the principal fixed point all the filters' weight sits on the first four eigendirections, up to a scaling that depends on the setting and a rotation of the outputs.";
     return "Each curve averages a unit's responses over the time steps in each 10° bin of the rotation phase; the units never see the phase, only their inputs.";
   }
 
@@ -602,6 +638,10 @@ export async function init(root, ctx) {
         md.segs = [{ id: md.id, x: [], J: [], lr: [] }]; md.switches = []; md.offset = 0;
         const f = md.kind === "replay" ? (md.ri = 0, frameOf(md.rp.frame(0), md.id, md)) : frameOf(md.sim.reset({ seed: md.seed }), md.id, md);
         pushTrace(md, f); md.last = f;
+        if (md.keptFrom && md.info) {   // the reset button after a warm switch: the run no longer starts from kept weights
+          md.keptFrom = null; renderDetails(md.info);
+          setSwitch([`<b>Restarted</b> from ${restartFrom(md.id)} (seed ${md.seed}).`, stateNotes(md.info, "restarted")].filter(Boolean).join(" "));
+        }
         if (showing(md)) draw(f);
         return f;
       } });
@@ -676,14 +716,19 @@ export async function init(root, ctx) {
     // the transition message
     const prevName = prev ? C.describe(prev).short : "";
     let msg = "";
-    if (kind === "warm") msg = `<b>Kept</b> $W$, $M$ and $\\theta$ from the converged ${prevName}; steps count on from the switch.`;
+    play.keptFrom = kind === "warm" ? prev : null;
+    if (kind === "warm") {
+      msg = `<b>Kept</b> $W$, $M$ and $\\theta$ from the converged ${prevName}; steps count on from the switch.`;
+      // the run keeps the shifted run's threshold and lets it decay (MATH.md 2.5); the box shows the new setting only
+      if (prevInfo?.spec.alpha > 0 && !S.spec.alpha) msg += " The kept threshold $\\theta$ still acts and decays to zero; the box, which shows the new setting, leaves it out.";
+    }
     else if (play.kind === "replay") msg = "<b>Replay</b> of a recorded run, not computed in your browser.";
     else if (prev && via !== "init") {
       const why = reason === "the source has not met its criterion (switching mid-learning resets)" ? ": the previous run had not converged" : "";
       msg = `<b>Restarted</b> from ${restartFrom(id)} (seed ${play.seed})${why}.`;
     }
-    setSwitch([notice, seedNote, modeNote, msg, stateNotes(S, msg.startsWith("<b>Restarted"))].filter(Boolean).join(" "));
-    // the views, if "All" is showing, before the transport draws into them
+    setSwitch([notice, seedNote, modeNote, msg, stateNotes(S, kind === "warm" ? "kept" : msg.startsWith("<b>Restarted") ? "restarted" : "")].filter(Boolean).join(" "));
+    // the views, if "Try the dials" is showing, before the transport draws into them
     if (step === "all") present();
     // transport
     if (!play.tr || (play.kind === "replay") !== !!play.tr._replay) { makeTransport(play, play.kind === "replay"); play.tr.reset(); }
@@ -695,8 +740,15 @@ export async function init(root, ctx) {
     } else play.tr.reset();
     ensureInside();
     renderDetails(S);
-    // a reader's change takes the anchor to #hero; a correction of a link's own keys leaves the anchor where it is
-    if (!quiet || notice || seedNote || modeNote) ctx.setParams({ preset: id === DEFAULT ? null : id, seed: play.seed ? play.seed : null, mode: play.mode === "online" ? "online" : null, ...(quiet ? {} : { step: "all" }) }, { keepAnchor: quiet });
+    // a reader's change takes the anchor to #hero; a correction of a link's own keys leaves the anchor where it is.
+    // A load writes only the playground's keys: the step belongs to the step chips, and a reader may have chosen
+    // another step while this load was pending. While a playground key is set the step is written explicitly (a
+    // playground key without a step means "Try the dials"), so the current step is written if the URL has none.
+    if (!quiet || notice || seedNote || modeNote) {
+      const keys = { preset: id === DEFAULT ? null : id, seed: play.seed ? play.seed : null, mode: play.mode === "online" ? "online" : null };
+      if (step && Object.values(keys).some(v => v != null) && !ctx.params.has("step")) keys.step = step;
+      ctx.setParams(keys, { keepAnchor: quiet });
+    }
     if (via !== "init" && step === "all" && !ui.reducedMotion()) { play.tr.play(); play.played = true; }
   }
 
@@ -704,9 +756,10 @@ export async function init(root, ctx) {
     const e = S.entry, r = e.rates, sp = S.spec, ex = e.expected?.["steps_to_1e-04"];
     const ar = play.mode === "online" ? { eta_W: e.online.eta, eta_M: e.online.eta * r.eta_M / r.eta_W, eta_theta: e.online.eta * r.eta_theta / r.eta_W } : r;
     const box = ctx.slot("details");
-    box.innerHTML = `<p>"All": in batch mode each step infers $Y$ for all ${S.D.T} stimuli, then updates $W$, $M$ and $\\theta$ together from the batch averages. "Converged" means a learning residual below $10^{-4}$. A dial change keeps the weights only from a converged run, and only between settings where that was tested; otherwise the circuit restarts, and the note under the dials says which happened.
+    const dflt = e.init.kind === "random" ? `random $W$ (scale ${e.init.w_scale}), $M=${e.init.m0}I$, $\\theta=0$` : `the converged ${C.describe(e.init.source).short}`;
+    box.innerHTML = `<p>"Try the dials": in batch mode each step infers $Y$ for all ${S.D.T} stimuli, then updates $W$, $M$ and $\\theta$ together from the batch averages. "Converged" means a learning residual below $10^{-4}$. A dial change keeps the weights only from a converged run, and only between settings where that was tested; otherwise the circuit restarts, and the note under the dials says which happened.
       <b>Now:</b> <code>${e.id}</code> on ${S.D.ds.label || S.D.name}; $k=${e.k}$ neurons, $\\lambda=${sp.lam}$, $\\alpha=${sp.alpha}$, $p=${sp.p}$, $\\beta=${sp.beta}$, $\\gamma=${sp.gamma}$; ${play.mode === "online" ? "online" : "batch"} rates $\\eta_W=${+ar.eta_W.toPrecision(3)}$, $\\eta_M=${+ar.eta_M.toPrecision(3)}$, $\\eta_\\theta=${+ar.eta_theta.toPrecision(3)}$ ($\\rho=${+(r.eta_M / r.eta_W).toPrecision(3)}$), seed ${play.seed}.
-      Start: ${e.init.kind === "random" ? `random $W$ (scale ${e.init.w_scale}), $M=${e.init.m0}I$, $\\theta=0$` : `the converged ${C.describe(e.init.source).short}`}.
+      Start: ${play.keptFrom ? `the weights of the converged ${C.describe(play.keptFrom).short}, kept by a warm switch (the reset button restarts from ${dflt})` : dflt}.
       ${play.kind === "replay" ? "A replay of seed 0's run, which stopped at the step cap; none of the five seeds converged." : ex && ex.min >= 0 ? `Reference runs (batch, seeds 0-4): ${ex.min === ex.max ? ex.min : `${ex.min}-${ex.max}`} steps to converge.` : ""}
       ${e.online ? `Online: rate ${e.online.eta} for ${e.online.epochs} epochs.` : ""}
       The circuit shows the ${S.D.d} input coordinates; feedforward and off-diagonal lateral edges are drawn when above 3% of a fixed reference scale for each edge type, and self-weights are not drawn.</p>`;
@@ -726,6 +779,9 @@ export async function init(root, ctx) {
     fieldNote.innerHTML = all ? gistText(S) : ""; ui.renderMath(fieldNote);
     fieldNote.hidden = !all || !fieldNote.innerHTML;
     capB.innerHTML = captionFor(all ? S : null); ui.renderMath(capB);
+    const ringNow = !all || S.D.kind === "ring";   // the tutorial is always the ring
+    capA.innerHTML = ringNow ? capA0 : "A node's fill shows its value for the current sample."; ui.renderMath(capA);
+    subEl.innerHTML = ringNow ? sub0 : "Point at a neuron to follow it.";
     draw(frameNow());
     placeMark(); requestAnimationFrame(() => requestAnimationFrame(placeMark));   // after the picture's own layout
   }
@@ -773,26 +829,36 @@ export async function init(root, ctx) {
       if (id === "all" && !play.played) { play.tr?.play(); play.played = true; }
     }
   }
-  // both transports watch the figure (so either runs while any of it is on screen); the space key toggles every
-  // transport watching it, so the one not shown is paused again straight after
-  fig.addEventListener("keydown", e => { if (e.key === " ") setTimeout(() => (step === "all" ? tut : play).tr?.pause(), 0); });
+  // Both transports watch the figure (so either runs while any of it is on screen), and each toggles on Space anywhere
+  // in it. One handler, ahead of theirs (capture), stops Space from reaching them and toggles only the transport the
+  // step shows; on a step without one Space does nothing here (the page scrolls as usual). Space on a control keeps
+  // its own meaning.
+  const shownTransport = () => step === "all" ? play.tr : step === "learn" || (step === "fit" && tut.fitRun) ? tut.tr : null;
+  fig.addEventListener("keydown", e => {
+    if (e.key !== " ") return;
+    e.stopImmediatePropagation();
+    if (e.target.closest?.("input, select, textarea, button, summary, a, [contenteditable]")) return;
+    const tr = shownTransport();
+    if (!tr) return;
+    e.preventDefault(); tr.toggle();
+  }, { capture: true });
   const hasPlay = q => PLAY_KEYS.some(k => q.has(k));
   const stepOf = q => q.get("step") ?? (hasPlay(q) ? "all" : "net");
   const writeStep = id => ctx.setParams({ step: id === "net" && !hasPlay(ctx.params) ? null : id });
 
   // ------------------------------------------------------------------ the stimulus sweep and stimulus hover
   function setStim(i, hover) {
-    if (i == null || i < 0) { stimHover = false; return; }
-    stimHover = !!hover; if (stim !== i) { stim = i; drawLight(frameNow()); }
+    const md = current();
+    if (i == null || i < 0) { md.hover = false; return; }
+    md.hover = !!hover; if (md.stim !== i) { md.stim = i; drawLight(frameNow()); }
   }
   let acc = 0;
   ui.animate(fig, dt => {
-    const S = views?.S;
-    if (!sweepOn || stimHover || !S || S.D.kind === "gauss" || step === "net") return;
+    const S = views?.S, md = current();
+    if (!md.sweep || md.hover || !S || S.D.kind === "gauss" || step === "net") return;
     acc += dt;                                   // at most ~20 redraws a second
     if (acc < 0.05) return;
-    stim = (stim + Math.max(1, Math.round(acc * (S.D.kind === "rotation" ? 60 : 24)))) % S.D.T; acc = 0;
-    const md = current();
+    md.stim = (Math.min(md.stim, S.D.T - 1) + Math.max(1, Math.round(acc * (S.D.kind === "rotation" ? 60 : 24)))) % S.D.T; acc = 0;
     if (!(showing(md) && md.tr?.playing)) drawLight(frameNow());   // while playing, the next tick draws it
   });
 
@@ -815,14 +881,15 @@ export async function init(root, ctx) {
   const p0 = readParams(ctx.params);
   play.seed = p0.seed; wantMode = p0.mode;
   // slots that a later step adds take no space before it (the ring and the row from step 2, the transport from 3, the
-  // dials at "All"); the equation box joins at step 2, so step 1 is the drawing alone
+  // dials at "Try the dials"); the equation box joins at step 2, so step 1 is the drawing alone
   for (const [el, at] of [[eqHost, "infer"], [fieldPanel, "infer"], [rowBox, "infer"], [trSlot, "learn"], [playBox, "all"], [statBox, "all"]]) st.ghost(el, at);
   new ResizeObserver(fitLine).observe(st.line); fitLine();
   document.fonts?.ready.then(() => { lineW = 0; fitLine(); });
-  step = st.get();                                   // load() needs to know whether "All" is showing
+  document.fonts?.addEventListener?.("loadingdone", () => { lineW = 0; fitLine(); });   // KaTeX's fonts load lazily
+  step = st.get();                                   // load() needs to know whether "Try the dials" is showing
   await load(p0.id, { via: "init", force: true, quiet: true, notice: unknownNote(p0) });
   step = null; show(st.get());
-  if (st.get() === "all" && !ui.reducedMotion()) { play.tr.play(); play.played = true; }   // a link to "All": the playground runs, as the page's centrepiece
+  if (st.get() === "all" && !ui.reducedMotion()) { play.tr.play(); play.played = true; }   // a link to "Try the dials": the playground runs, as the page's centrepiece
   ctx.onParams(q => {
     st.set(stepOf(q)); show(st.get());
     const p = readParams(q);

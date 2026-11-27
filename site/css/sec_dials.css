@@ -39,3 +39,6 @@
   #dials .dials-run { float: none; margin: 8px 0 0; }
 }
 #dials .dials-fig > figcaption { max-width: none; }
+/* the dial badges in the lede, sized to the serif text */
+#dials .lede .dial-badge { font-size: 12px; width: 19px; height: 19px; vertical-align: .14em; }
+#dials .lede .dials-dn { white-space: nowrap; }

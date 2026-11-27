@@ -4,7 +4,9 @@ The site is one scrolling page (with seams for a second), the companion to the e
 notation and what may be claimed: `docs/MATH.md`, its section 0 first). It argues three things in order: matrix
 factorization is the basic abstraction (Part I, no neurons); a circuit with local rules computes one, with its two
 steps on two timescales, and its learning is exactly an algorithm (Part II and `versus`); and here is how to wire a
-circuit for the factorization you want (Part III). Every section opens with its **question**, every figure with its
+circuit for the factorization you want (Part III). **The case is stated up front and the sections are its evidence**
+(decision E1, section 3): the masthead lists it in three numbered points (`PAGES[].case`), each a link to the part
+that supports it. Every section opens with its **question**, every figure with its
 own question, a **sketch** of the network and the **equation box**. One figure carries each section's point; a few
 sentences of prose sit around it; derivations live in one dropdown per section. Audience: LessWrong readers, a pure
 mathematician, a TCS friend. Plain static site: vanilla ES modules, no build step, served from `site/` by GitHub
@@ -23,6 +25,18 @@ squares, for comparison" with "when invertible", `rest` is glossed "at an exact 
 names the past scores, and the constraint's badge stands before the argmin. Step-chip ghosts take no space unless a
 slot opts in with `{reserve: true}` (5.4): figures grow as steps are reached. The circuit's mark label sits above the
 topmost outline in either order of marks (section 9). No signature changed.
+
+**Shell changes of 2026-11-27, final round (FIXES3: decisions E1-E6, items S1-S7).** The masthead states the case
+in three numbered links under a one-line subtitle (`PAGES[].case`). `DIALS` names are now the one name per dial:
+normalization, factor shape, **the similarity table**; `brain` holds the physiological description, for the `dials`
+cards only. The equation box drops constants and prefactors in every mode (the fit reads $\lVert K-Y^\top Y\rVert^2$
+with its variants in words), keeps the exact forms behind `exact: true`, shows the least-squares rows only with
+`compare: true`, puts k-means' constraint under its argmin, says "of the second moment (uncentred)" for the PCA
+family and "features computed outside the circuit" for the predictive states, names the blank header "The term set by
+③ the similarity table", and keeps "not local" in `compact`. The sketch's net label no longer states a size; pipeline
+arrows drop stage variables; a new stage kind `block` (solid) is a learned block that is not the page's circuit (the
+associator). New style `.sec-uses` (decision E4). Removed: `ui.zooCard`, `ui.callout` and their styles (no caller).
+No other signature changed.
 
 ## 0. Running it
 
@@ -61,24 +75,24 @@ site/
   js/sec_<id>.js      its module (+ helpers js/sec_<id>_*.js: today sec_hero_catalog, sec_dials_util,
                       sec_readout_util, sec_readout_tiling)                      (that section's author)
   css/sec_<id>.css    its styles, every rule scoped under #<id>                  (that section's author)
-  js/entries.js       the gallery row and cookbook card (section 5.6; not yet written)   (WP1)
+  js/entries.js       the gallery row and cookbook card (section 5.6)                    (WP1)
   data/<id>/          its precomputed data                                       (that section's author)
   data/presets.json, data/fixtures/, data/README.md      the lab's preset manifest and fixtures   (the lab, read-only here)
   data/cookbook/      the cookbook's files and sample payloads                   (the lab, read-only here)
 ```
 
+`data/cookbook/lstsq.json` (least squares by whitening and an associator, MATH.md 12.6) is loaded by nothing: least
+squares is not a card, its result is one clause of `close`. The file stays.
+
 An author edits only their section's files. Shared files are changed only by the shell owner: if you need a new
 component, a new colour or a shared style, ask for it rather than forking one into your section.
 
-**Owners (blueprint 3, section 8).** WP1 `intro`, `cookbook`, `js/entries.js` (deletes the `zoo` files, which
-are still in the tree); WP2 `alternate`; WP3 `hero` and `sec_hero_catalog.js`; WP4 `dials` and `sec_dials_util.js`;
+**Owners (blueprint 3, section 8).** WP1 `intro`, `cookbook`, `js/entries.js`; WP2 `alternate`; WP3 `hero` and `sec_hero_catalog.js`; WP4 `dials` and `sec_dials_util.js`;
 WP5 `versus`, `readout` and their helpers; WP6 `close`, `more`, `docs/DEPRECATED.md`, `README.md`.
 
-**Stubs.** The shell wrote scaffolds so the page could build before its sections existed; `alternate`, `dials` and
-`close` have replaced theirs, and `cookbook` (with `intro`) is being built by WP1. The shell does not touch a
-section's files. The retired sections (`rankone`, `homeo`, `nonlin`, `similarity`, `zoo`) are no longer on the page
-or in `index.html`; the files of the first four are deleted, and the `zoo` files stay until WP1 deletes them. Their
-ids and keys still route (section 2, `OLD_ANCHORS`).
+**Retired sections.** The shell does not touch a section's files. The retired sections (`rankone`, `homeo`, `nonlin`,
+`similarity`, `zoo`) are no longer on the page or in `index.html`, and their files are deleted. Their ids and keys
+still route (section 2, `OLD_ANCHORS`).
 
 ## 2. The page: sections, parts, dials, URL state
 
@@ -110,9 +124,15 @@ Dividers are not focusable and have no id. Blurbs (verbatim in `sections.js`):
 - Part II: "The same division of work between a fast step and a slow one, done by neurons with local rules, and the three settings that choose what they fit."
 - Part III: "Wiring recipes for five known factorizations and how far each works, why the learning rule is an algorithm and not an analogy, and reading the answer back from the weights."
 
-**Pages.** `PAGES = [{id, file, nav, title, subtitle, byline, sections, parts}]` has one entry, `learning`
-(`index.html`). `main.js` builds the page named by `<body data-page>` and fills the masthead's title, subtitle and
-byline note from its entry. The rail and the phone sheet carry a "Pages" list above the parts, hidden while there is
+**Pages.** `PAGES = [{id, file, nav, title, subtitle, case, byline, sections, parts}]` has one entry, `learning`
+(`index.html`). `main.js` builds the page named by `<body data-page>` and fills the masthead's title, subtitle, case
+(`case: [{href, text}]`, the numbered list `ol.case`) and byline note from its entry; `index.html` carries the same
+text so nothing flashes. The case, verbatim: 1. "One template, approximating a table by a product of two, covers
+compression, grouping, finding parts, unmixing and prediction." (`#intro`) 2. "A circuit with only local rules takes
+that template's two steps: activity settling is inference, synaptic change is learning. No loss function is stored
+anywhere." (`#hero`) 3. "Its physiological settings are an algorithm's parameters, and circuits compose into
+pipelines for several known factorizations." (`#cookbook`) A section that carries one of the three says so in a
+clause; `close` may refer to them rather than restate them. The rail and the phone sheet carry a "Pages" list above the parts, hidden while there is
 one page. A second page later is a new entry and an HTML file; section ids stay unique across pages, and an anchor
 whose section is on another page (or an `OLD_ANCHORS` value `<file>#<id>`) navigates there with the state.
 
@@ -120,11 +140,16 @@ whose section is on another page (or an `OLD_ANCHORS` value `<file>#<id>`) navig
 and badges as before, but no sections of their own: all three live in `dials`, one figure each. `DIALS` defines the
 numbering; import it, do not write it:
 
-| n | `key` (manifest and hero catalog) | `sec` | `anchor` | `role` (badge colour) | `name` | `brain` | `settings` (page names) |
+| n | `key` (manifest and hero catalog) | `sec` | `anchor` | `role` (badge colour) | `name` (the one name) | `brain` (`dials` cards only) | `settings` (page names) |
 |---|---|---|---|---|---|---|---|
-| 1 | `penalty` | `dials` | `dials-fig-norm` | `M` (plum) | normalization | homeostasis | decay, whitening, $p=1.5$, $p=3$ |
-| 2 | `constraint` | `dials` | `dials-fig-shape` | `y` (amber) | factor shape | nonlinearity | linear, rectified, sparse, rectified sparse |
-| 3 | `matrix` | `dials` | `dials-fig-matrix` | `x` (teal) | the matrix | input statistics | geometric, shifted, predictive |
+| 1 | `penalty` | `dials` | `dials-fig-norm` | `M` (plum) | normalization | the lateral rule's homeostatic term | decay, whitening, $p=1.5$, $p=3$ |
+| 2 | `constraint` | `dials` | `dials-fig-shape` | `y` (amber) | factor shape | the neuron's response curve | linear, rectified, sparse, rectified sparse |
+| 3 | `matrix` | `dials` | `dials-fig-matrix` | `x` (teal) | the similarity table | an adaptive threshold or different input features | geometric, shifted, predictive |
+
+**One name per dial, everywhere a reader sees it** (decision E2): ① **normalization**, ② **factor shape**, ③ **the
+similarity table**, and the badge always comes with that name. The physiological description (`brain`) appears only
+in the `dials` section, once per card. Not names: "homeostasis", "nonlinearity", "the matrix", "input statistics",
+"target similarity".
 
 Each `settings` entry is `{name, value}` with the manifest's value (`whiten`, `signed`, `nonneg`, `l1`,
 `nonneg_l1`, …). The badge (`ui.dialBadge(n)` / `ui.dialBadgeHtml(n)`: the number in an outlined circle in the
@@ -249,6 +274,28 @@ legend.
 <details class="deriv" id="<id>-deriv-…">…</details>   <!-- at most one per section -->
 ```
 
+**Decisions of the final round (FIXES3; binding).**
+- **E1. The case up front.** The masthead states it (section 2, `PAGES`); a section that carries one of its three
+  points says so in a clause; a recipe that needs two blocks in series is presented as composition working, with its
+  conditions, not as a shortfall.
+- **E2. One name per dial** (section 2): normalization, factor shape, the similarity table, each with its badge.
+- **E3. $K$ is defined where it is used**: "$K=X^\top X$, the table of how alike each pair of inputs is", in words at
+  the first use in `hero`, `dials`, `versus` and `readout` (a clause, or the uses line). The step from $X\approx AY$ to
+  $K\approx Y^\top Y$ is made once, in `hero`, in one displayed line.
+- **E4. The uses line** for reading in any order: `hero`, `dials`, `cookbook`, `versus` and `readout` each have one
+  `<p class="sec-uses">` under the lede (inside `header.sec-head` after the lede, or right after the header), naming
+  the two or three things from earlier sections a reader landing there needs, with links, in at most 25 words:
+  "Uses: the ring (…); $K$, how alike each pair of inputs is; the rectified circuit with decay." Sans 13.5 px,
+  `--mute`. In the 680 px column one line holds about 95 characters; a longer one takes two lines. No section says
+  "as we saw".
+- **E5. No undefined symbols in main-text figures.** Constants ($T$, $\beta$, $\gamma$, $\eta$, $a$, $c$,
+  $\tfrac14T^{-2}$) and stage variables ($h$, $z$, $u$) do not appear in equation boxes, sketches, labels or step
+  sentences outside dropdowns and Details, except in the `versus` identity and its table, where each symbol is
+  defined in the same figure. The equation box's default forms obey this (`exact: true` for a dropdown); the
+  pipeline sketch drops stage variables from its arrows.
+- **E6. MATH.md references** are not in ledes, step sentences, captions or labels. In Details and dropdowns they are
+  links to `https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md` (no anchors).
+
 **Headings are questions, ledes their answers.**
 - The `h2` is the section's question, verbatim from the table in section 2. No kicker, no number.
 - The lede is the answer: the claim in full, once; one sentence, or two short ones where the section names a term.
@@ -290,7 +337,7 @@ the cookbook's chips):
 |---|---|
 | ① normalization | **decay** ($p=2$), **whitening** ($p=1$), $p=1.5$, $p=3$ |
 | ② factor shape | **linear**, **rectified**, **sparse**, **rectified sparse** |
-| ③ the matrix | **geometric**, **shifted**, **predictive** |
+| ③ the similarity table | **geometric**, **shifted**, **predictive** |
 
 Not names: whiten, target, covariance target, signed, nonnegative, "≥ 0", soft threshold, threshold-linear, signed
 sparse, nonnegative sparse. The mechanism may be described once where it is explained. Preset ids and URL values
@@ -379,7 +426,9 @@ const p = sketch(el, { kind: "pipe", stages: [
     { kind: "offline", label: "predictive features", note: "computed once" },        // dashed: not a circuit
     { kind: "circuit", name: "rectified", dials: { 1: "decay", 2: "rectified", 3: "predictive" } },
     { kind: "data", label: "code" } ],
-  edges: ["frames", "x̃", "y"], mark: null | 2 });
+  edges: ["frames", "x̃", "y"], edgeSymbols: false, mark: null | 2 });
+// stage kinds: "data"; "circuit" (the page's circuit); "block" ({kind: "block", label, note?}: solid, a block learned
+// by a local rule that is not the page's circuit, e.g. the associator); "offline" (dashed: not learned by a local rule)
 p.slots;                // per stage: an empty div.sk-slot under each circuit stage (null otherwise), for eqbox compact
 s.update(opts); s.destroy(); s.el;
 fiGlyph(shape, title?)  // the f-I curve as an SVG string in currentColor: the page's one f-I glyph, never redrawn
@@ -390,8 +439,13 @@ marked (a dashed `--fg` outline and a leader to `markLabel`, at most three words
 neurons, 200 × 150 (`"m"`, default) or 150 × 110 (`"s"`); it renders `"s"` whenever its host is under 260 px wide.
 `tiers` adds the labels "y · settles (inference)" and "W, M · change (learning)" at the left. Pipe: a wrapping row
 of stages (a break after every three), circuit stages as a rounded box with a mini-net, its name and its three
-settings as badge chips; offline stages dashed with a note. Classes `sk sk-net sk-x sk-y sk-W sk-M sk-th sk-mark
-sk-pipe sk-stage sk-blk sk-off sk-slot sk-arrow`; colours from CSS. Static: no values, no animation, no hover; never
+settings as badge chips; a `block` stage (the associator: a Hebbian rule that needs the future and the delayed past at
+one synapse, MATH.md 12.5) a solid box with its label and note; `offline` stages (wiring, a fixed code, centring: not
+learned by a local rule) dashed with a note. **Only stages that are not learned by a local rule are dashed.** Edge
+labels: words and the defined symbols $x$, $\tilde x$, $y$ are drawn; any other bare symbol (a stage variable $h$, $z$,
+$u$) is left off the arrow (decision E5) unless the figure defines it and passes `edgeSymbols: true`. The net's
+accessible label names its parts and says "(schematic)", never a count (the drawing is not the run's size). Classes `sk sk-net sk-x sk-y sk-W sk-M sk-th sk-mark
+sk-pipe sk-stage sk-blk sk-off sk-blk-l sk-slot sk-arrow`; colours from CSS. Static: no values, no animation, no hover; never
 where the figure already draws the same network. Put it in the rail first; wrap its host as `<div class="sk-host">`.
 
 ### 5.3 The equation box — `js/eqbox.js`
@@ -419,10 +473,12 @@ const box = eqbox(el, {
   reveal: ["tiers", "inference", "learning", "fit", "name"],   // default all
   online: false,
   name: null,                                                    // override the header (HTML)
+  exact: false,                                                  // true: the exact forms, for a dropdown
+  compare: false,                                                // true: mode "compare" shows the least-squares rows
 });
-box.set({ state, mode, mark, blank, reveal, online, name });   // any subset
+box.set({ state, mode, mark, blank, reveal, online, name, exact, compare });   // any subset
 box.info;  box.el;  box.destroy();
-resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex], learning: [tex],
+resolve(state, { online, status, exact }) -> { kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex], learning: [tex],
   fit, fitLines: [tex], compact, compactParts: [tex], nonlocal, replay, settings: { 1, 2, 3 } (page names), changed: [n],
   p, dataset, text: { inference, learning, fit, compact } }
   // one array entry per displayed line; a continuation line starts with "\quad "; fit is fitLines on one line
@@ -431,21 +487,26 @@ resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qua
 - **States.** A preset id from `data/presets.json` `states` (all 24 resolve; the table `STATES` holds each one's
   dials and spec exactly as the manifest writes them, checked in the kit); `{settings: {norm, shape, matrix},
   dataset?}` in page names or manifest values (the cookbook's stages); `{blank: n, base}` (the `dials` cards: dial
-  n's term is an empty box holding its badge, every other term from `base`, the header "The term dial n sets", and
+  n's term is an empty box holding its badge, every other term from `base`, the header "The term set by" + the dial's
+  badge and name ("The term set by ③ the similarity table"), and
   the fit the base's with dial n's part blanked: dial 1 blanks the whole fit, dial 2 the constraint or cost, dial 3
   the table); `"kmeans"`. Anything else resolves to the generic entry "Not available" (`status: "unavailable"`
   forces it; `status: "replay"` marks a recording).
 - **Modes.** `circuit` (default); `kmeans` (`alternate`: tier glosses "patterns fixed" / "codes fixed", inference
   $y=\arg\min\lVert x-Ay\rVert^2$ with one-hot codes, learning "each centre ← the mean of its points (an empty group
-  keeps its centre)", fit $\lVert X-AY\rVert^2$); `compare` (hero steps 2 and 3: in each tier a muted line
-  "least squares, for comparison" above the circuit's lines "circuit", $A^\top$ and $W$ indigo, $A^\top A$ and $M$
-  plum, no arrow; the learning comparison is $A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}$ "when invertible";
-  with LEARNING marked the two averages are underlined in both); `rest` (`readout`: the learning tier, glossed "at an
+  keeps its centre)", fit $\lVert X-AY\rVert^2$; the one-hot constraint sits under the argmin,
+  $y=\arg\min_{y\in\{e_1,\dots,e_k\}}\lVert x-Ay\rVert^2$, with "$e_j$: one 1, the rest 0" on the continuation line);
+  `compare` (with LEARNING marked the two averages are underlined; **the "least squares, for comparison" rows appear
+  only when the caller passes `compare: true`**: then in each tier a muted line "least squares, for comparison" above
+  the circuit's lines "circuit", $A^\top$ and $W$ indigo, $A^\top A$ and $M$ plum, no arrow, and the learning
+  comparison $A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}$ "when invertible". Without the flag `compare`
+  draws like `circuit`; the hero no longer passes it and makes the comparison in words); `rest` (`readout`: the learning tier, glossed "at an
   exact batch fixed point", shows what the synapses then hold, $W=\langle yx^\top\rangle$ and $M=\langle
   yy^\top\rangle$; MATH.md 0.3: with lateral decay they **track** the averages while learning and **equal** them only
-  at an exact batch fixed point, which a stopped run need not be); `compact` (the terms that differ from the plain
-  circuit, each after its badge, or "the plain circuit", in a row that wraps between dials, never inside one; no
-  header, no tiers).
+  at an exact batch fixed point, which a stopped run need not be; with `online` the gloss stays "at an exact batch
+  fixed point", without "one sample"); `compact` (the terms that differ from the plain circuit, each after its badge,
+  or "the plain circuit", in a row that wraps between dials, never inside one; no header, no tiers; one sample's
+  moments when `online`; a matrix power keeps its "not local" tag).
 - **mark.** Dial numbers highlight that dial's terms (class `eq-hl`, the old zoo's `hz-chg` look) with a 0.8 em badge
   just before each (the constraint's badge stands before the argmin, at full size, not in its subscript); several at
   once (`[2, 3]`); `"changed"` marks every dial whose setting differs from the plain
@@ -459,24 +520,36 @@ resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qua
   cheap but pointless: call it on step or state changes.
 - **online: true** rewrites the three moment terms ($yx^\top$, $yy^\top$, $y$) as one sample's and adds "one sample"
   to the learning gloss.
-- **qualifier.** Shown under the header unless `qualifierIn === "details"` (only "uncentred: second moments about
-  zero", for PCA, which goes in the figure's Details). `"first"` marks "not NMF of the data": the box shows it; a
-  figure with several panels shows it on the first only.
-- **Notation in the box**: unit gains, no learning rates; batch averages $\langle\cdot\rangle$; constraints under the
-  argmin, costs added; the fit keeps its coefficients ($\tfrac14T^{-2}\lVert K-Y^\top Y\rVert^2+\lambda\langle\lVert
-  y\rVert_1\rangle$); shifted: drive $Wx-\theta$ and $\Delta\theta\propto\alpha\langle y\rangle-\theta$; predictive:
-  $\tilde x$ for $x$; whitening: $\Delta M\propto\langle yy^\top\rangle-I$, fit $\max\lVert\langle yx^\top\rangle
-  \rVert^2$ with $\langle yy^\top\rangle\preceq I$; $p$: $\Delta M\propto\langle yy^\top\rangle-M^{p-1}$ tagged "not
-  local", and the fit is the reduced objective, never $K\approx Y^\top Y$.
+- **qualifier.** Shown under the header unless `qualifierIn === "details"` (no state uses that now). `"first"` marks
+  "not NMF of the data": the box shows it; a figure with several panels shows it on the first only. The signed PCA
+  family (PCA, whitening, the $p$ states) carries "of the second moment (uncentred)" (MATH.md 0.7: the circuit
+  analyses $\langle xx^\top\rangle$, not the covariance; on the ring the top uncentred mode is the constant one).
+- **Notation in the box** (decision E5): unit gains, no learning rates; batch averages $\langle\cdot\rangle$;
+  constraints under the argmin, costs added. **Default forms** (every mode): no constants or prefactors; the fit is
+  $\lVert K-Y^\top Y\rVert^2$ with its variants named in words, each on its own continuation line where long:
+  "subject to $Y\ge0$", "with an activity cost", "with the shifted table", "with $K$ of $\tilde x$"; shifted: drive
+  $Wx-\theta$ and $\Delta\theta\propto\alpha\langle y\rangle-\theta$ ($\alpha$, the shift, is the one constant kept: it is
+  the setting); predictive: $\tilde x$ for $x$; whitening: $\Delta M\propto\langle yy^\top\rangle-I$, fit
+  $\max\lVert\langle yx^\top\rangle\rVert^2$ subject to $\langle yy^\top\rangle\preceq I$; $p$: $\Delta
+  M\propto\langle yy^\top\rangle-M^{p-1}$ tagged "not local", and the fit is the reduced objective, never $K\approx
+  Y^\top Y$. **`exact: true`** (for dropdowns and Details): the fit with its coefficients
+  ($\tfrac14T^{-2}\lVert K-\alpha\mathbf 1\mathbf 1^\top-Y^\top Y\rVert^2+\lambda\langle\mathbf 1^\top y\rangle$,
+  $cGG^\top$ for the predictive table) and, for a constrained or penalised response, "over live units; dormant ones
+  fixed at 0" under the inference (MATH.md 2.5). The kit checks that no default form of any preset contains
+  $\beta$, $\gamma$, $\eta$, $T^{-2}$, $c$ or $\mathbf 1\mathbf 1^\top$.
+- **Not shown by the box:** after a warm switch from a shifted to an unshifted setting the run keeps a decaying
+  threshold $\theta$ (MATH.md 2.5); the box shows the unshifted rules. The figure that allows the switch says so in
+  its transition note.
 - **The headers** (from MATH.md 0.4 and 4): Principal subspace (PCA) · PCA whitening · Between PCA and whitening (p =
   value) / Sharpened PCA (p = value), "not a local rule" · PCA whitening with equal rates, "this run fails: a
   recording" · Symmetric NMF of the input similarities, "not NMF of the data" · … with an activity cost · Similarity
   fit with an activity cost · Principal subspace of the shifted similarity · Symmetric NMF of the shifted similarity
   (… with an activity cost), "a nonnegative fit; negative targets cannot be met" · Symmetric NMF of the predictive
-  similarity, "features computed offline" · Canonical-correlation (CCA) subspace of past scores (MATH.md 0.8.3: the
-  principal solution spans the past canonical scores), "features computed offline" ·
+  similarity, "features computed outside the circuit" · Canonical-correlation (CCA) subspace of past scores (MATH.md
+  0.8.3: the principal solution spans the past canonical scores), "features computed outside the circuit" ·
   Symmetric NMF of a shuffled predictive similarity (control) · Symmetric NMF of the increments' similarities
-  (control) · The term dial n sets · k-means (Lloyd's algorithm). Use `resolve(id).name` in panel headings rather
+  (control) · The term set by ⓝ (the dial's name) · k-means (Lloyd's algorithm). PCA, PCA whitening and the $p$
+  states add "of the second moment (uncentred)". Use `resolve(id).name` in panel headings rather
   than retyping them.
 - **Never** a sentence in the box, $\beta$, $\gamma$ or rates, two boxes in one figure, or a name the resolver does
   not give. The INFERENCE tier is where a later page about inference plugs in.
@@ -565,7 +638,7 @@ badges as text). It builds on `sketch` (kind `pipe`, with an `eqbox` in `compact
 - Anything beyond the primary controls goes in a "More controls" disclosure (`ui.controls({advanced})`).
 - **Dials** (`ui.dial`) for choosing among a few named settings. Settings that are not offered stay visible, struck
   through and greyed, and show their reason when hovered, focused or clicked. The hero's three dials take
-  `symbol: ui.dialBadgeHtml(n)` and the label `normalization <span class="mute">· homeostasis</span>`.
+  `symbol: ui.dialBadgeHtml(n)` and the label `DIALS[n - 1].name` alone (decision E2: no second name beside it).
 - **Linked views**: pointing at a neuron anywhere (circuit node, ring curve, tile, heatmap row, a block of the
   factorization picture) highlights the same neuron in every view of the figure, and a tap does the same and stays.
   One `ui.linked()` per figure; components' `highlight()` / `select()` never fire their own callbacks.
@@ -651,7 +724,7 @@ callbacks.
   help?, role?}], cols? = 2})`** (`set(key, value, sub?)`, `update({…})`), **`legend({items: [{label, color, shape,
   onHover?}], title?})`**, **`colorbar({map, range, label?, ticks?, fmt?, width?})`**, **`roleTag(role, text?)`**,
   **`figure({title?, sub?, caption?, size?, card?, id?})`**, **`scrolly(el, {onStep})`**, **`linked(initial?)`**.
-- `zooCard` remains until WP1 has deleted the zoo; do not use it in new sections.
+  (`zooCard` and `callout` are gone: the zoo is retired and argued sections use no callouts.)
 - Helpers: `h(tag, attrs, ...children)`, `setKids`, `renderMath(el)`, `MACROS`, `fmt(v, sig = 3)`, `fmtFixed`,
   `fmtPct`, `fmtInt`, `sub(n)`, `showTip`, `hideTip`, `tipRows(head, rows, note?)`, `animate(el, fn(dt))`,
   `every(ms)`, `reducedMotion()`.

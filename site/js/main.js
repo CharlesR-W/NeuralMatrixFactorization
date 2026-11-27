@@ -321,6 +321,13 @@ function initSection(id) {
 {
   const set = (sel, text) => { const e = document.querySelector(sel); if (e && text && e.textContent !== text) e.textContent = text; };
   set(".masthead .title", PAGE.title); set(".masthead .subtitle", PAGE.subtitle); set(".masthead .byline-note", PAGE.byline);
+  // the case: numbered points under the subtitle, each a link to the part that supports it (rebuilt only if it differs)
+  const ol = document.querySelector(".masthead .case");
+  if (ol) {
+    const pts = PAGE.case || [], same = ol.children.length === pts.length && pts.every((p, i) => { const a = ol.children[i].firstElementChild; return a && a.getAttribute("href") === p.href && a.textContent === p.text; });
+    if (!same) ol.replaceChildren(...pts.map(p => h("li", {}, h("a", { href: p.href, text: p.text }))));
+    ol.hidden = !pts.length;
+  }
 }
 // navTree(pages, page, {part: (p) => label html}) -> the <li> items of one navigation list: a "Pages" group (hidden
 // while there is one page), then one group per part (a non-link label above its sections). No dial badges.

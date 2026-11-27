@@ -66,14 +66,14 @@ async function shapeCard(ctx) {
   const heads = [
     { setting: "linear", term: "no constraint", name: nameOf(ids[0]) },
     { setting: "rectified", term: "$y\\ge0$", name: nameOf(ids[1]), qualifier: resolve(ids[1]).qualifier },
-    { setting: "rectified sparse", term: "$y\\ge0,\\ +\\lambda\\mathbf 1^{\\top}y$", name: nameOf(ids[2]) },
+    { setting: "rectified sparse", term: "$y\\ge0$ + cost", name: nameOf(ids[2]) },
   ];
   heads.forEach((hd, i) => ringPanel(P, ring, fin[i].Y, {
     head: panelHead({ ...hd, glyph: fiGlyph(hd.setting) }), name: hd.setting, signed: i === 0, size: 216 }));
 }
 
-// One panel's ring plot, opened with one neuron picked. For a nonnegative code the stimuli that neuron responds to at
-// all (MATH.md 4.3's support: |y| above 1e-6 of its peak) are drawn as dots on the ring, so a change of width reads at
+// One panel's ring plot, opened with one neuron picked. For a nonnegative code the stimuli where that neuron is active
+// (MATH.md 4.3's support: |y| above 1e-6 of its peak) are drawn as dots on the ring, so a change of width reads at
 // a glance even where it lies in tails too low to see in the curves. Pointing shows another neuron; a tap keeps it.
 function ringPanel(parent, ring, Y, { head, name, signed, size, into }) {
   const box = ui.h("div", { class: "dials-ring" });
@@ -104,7 +104,7 @@ function ringPanel(parent, ring, Y, { head, name, signed, size, into }) {
   return rp;
 }
 
-// ---------------------------------------------------------------- ③ the matrix: geometric vs shifted
+// ---------------------------------------------------------------- ③ the similarity table: geometric vs shifted
 async function matrixCard(ctx) {
   const slot = ctx.slot("matrix");
   const ids = ["ring.geometric.nonneg.decay", "ring.shifted.nonneg.decay"];
@@ -126,9 +126,9 @@ async function matrixCard(ctx) {
     const hm = ui.h("div", { class: "dials-hm" }), pair = ui.h("div", { class: "dials-pair" }, hm);
     P.append(ui.h("div", { class: "dials-panel" }, panelHead(hd), pair));
     heatmap(hm, { values: Ko, rows: T, cols: T, map: "div", range: [-1, 1], size: 150, colorbar: true,
-      tooltip: (s, t) => ui.tipRows(`${hd.setting} target`, [
+      tooltip: (s, t) => ui.tipRows(`${hd.setting} · similarity table`, [
         { name: "stimuli at", value: `${Math.round(ring.theta[ord[s]] * DEG)}°, ${Math.round(ring.theta[ord[t]] * DEG)}°` },
-        { name: "target similarity", value: ui.fmt(Ko[s * T + t]) }]) });
+        { name: "table entry", value: ui.fmt(Ko[s * T + t]) }]) });
     ringPanel(null, ring, fin[i].Y, { name: hd.setting, signed: false, size: 200, into: pair });
   });
 }

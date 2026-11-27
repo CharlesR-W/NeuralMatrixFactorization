@@ -1,5 +1,5 @@
 /* Page design: fonts, type scale, the top bar and section navigation, masthead, the section grid (text / wide /
-   bleed columns), prose, figure frames, captions, the scrolly layout, derivation dropdowns, callouts, side notes,
+   bleed columns), prose, figure frames, captions, the scrolly layout, derivation dropdowns, side notes,
    role tags, tables, tooltip. Colours come from tokens.css; components are in kit.css. Contract: DESIGN.md. */
 
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
@@ -108,7 +108,14 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .masthead-inner { max-width: calc(var(--prose-w) + 2 * var(--gutter)); margin: 0 auto; padding: 64px var(--gutter) 30px; }
 .masthead-kicker { font: 600 12px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 0 0 14px; }
 .title { font: 650 clamp(34px, 5vw, 54px)/1.06 var(--serif); letter-spacing: -.02em; margin: 0 0 18px; text-wrap: balance; font-variation-settings: "opsz" 60; }
-.subtitle { font: 400 clamp(18px, 2vw, 22px)/1.5 var(--serif); color: var(--ink-2); margin: 0 0 20px; max-width: 34em; text-wrap: pretty; }
+.subtitle { font: 400 clamp(18px, 2vw, 22px)/1.5 var(--serif); color: var(--ink-2); margin: 0 0 14px; max-width: 34em; text-wrap: pretty; }
+/* the case: three numbered points, each a link to the part that supports it (quiet type, not a box) */
+.case { list-style: none; counter-reset: case; margin: 0 0 22px; padding: 0; display: grid; gap: 5px; font: 400 16px/1.5 var(--serif);
+  font-variation-settings: "opsz" 16; max-width: 40em; }
+.case li { counter-increment: case; display: grid; grid-template-columns: 1.5em minmax(0, 1fr); margin: 0; }
+.case li::before { content: counter(case); font: 600 12px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--mute); padding-top: .42em; }
+.case a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: .2em; text-wrap: pretty; }
+.case a:hover, .case a:focus-visible { color: var(--fg); text-decoration-color: var(--mute-2); }
 .byline { margin: 0; color: var(--mute); font-size: 13.5px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .byline .dot { color: var(--mute-2); }
 
@@ -139,6 +146,14 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .sec-head { margin-bottom: 1.4em; }
 .sec h2 { font: 650 30px/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 .45em; font-variation-settings: "opsz" 40; position: relative; text-wrap: balance; }
 .lede { font-size: 21px; line-height: 1.55; color: var(--ink-2); margin: 0; text-wrap: pretty; }
+/* the "uses" line (decision E4): one muted sans line under the lede naming what a reader landing here needs from
+   earlier sections, with links; inside .sec-head after the lede, or right after the header */
+.sec-uses { font: 400 13.5px/1.5 var(--sans); color: var(--mute); margin: 10px 0 0; text-wrap: pretty; }
+.sec > .sec-head:has(+ .sec-uses) { margin-bottom: 0; }
+.sec > .sec-uses { margin: 10px 0 1.5em; }
+.sec-uses a { color: var(--ink-2); text-decoration-color: var(--line); text-underline-offset: .18em; }
+.sec-uses a:hover { color: var(--fg); }
+.sec-uses .katex { font-size: 1.08em; }
 .sec h3 { font: 640 15.5px/1.35 var(--sans); letter-spacing: .005em; margin: 1.9em 0 .55em; position: relative; }
 .sec .anchor { position: absolute; left: -1.1em; width: 1em; color: var(--mute-2); text-decoration: none; opacity: 0; font-weight: 400; transition: opacity .15s; }
 .sec h2:hover .anchor, .sec h3:hover .anchor { opacity: 1; }
@@ -216,16 +231,6 @@ details.deriv .claim { font: 600 10.5px/1.6 var(--sans); letter-spacing: .06em; 
   background: var(--wash); color: var(--ink-2); border: 1px solid var(--line); display: inline-block; max-width: 100%; white-space: normal; }
 details.deriv:target, details.deriv :target { animation: flash 1.6s ease-out; }
 @keyframes flash { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent); } to { box-shadow: 0 0 0 3px transparent; } }
-
-/* ---------- callouts ---------- */
-.callout { font: 15.5px/1.6 var(--sans); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--mute-2);
-  border-radius: 0 var(--radius) var(--radius) 0; padding: 13px 18px; margin: 1.4em 0 1.8em; color: var(--ink-2); }
-.callout > :last-child { margin-bottom: 0; }
-.callout p { margin: 0 0 .6em; }
-.callout-title { font-weight: 650; color: var(--fg); font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 5px !important; }
-.callout.key { border-left-color: var(--fg); }
-.callout.caveat { border-left-color: var(--accent); }
-.callout.caveat .callout-title { color: var(--accent); }
 
 /* ---------- side notes: margin notes at >= 1240 px, tap-to-open numbered notes below ---------- */
 .sn-ref { font: 600 10.5px/1 var(--sans); color: var(--accent); cursor: pointer; vertical-align: super; padding: 0 1px; border: 0; background: none; }
@@ -312,7 +317,6 @@ body[data-view="kit"] .foot { display: none; }
   details.deriv { font-size: 15.5px; }
   details.deriv > summary { padding: 9px 12px; flex-wrap: wrap; row-gap: 4px; }
   details.deriv > :not(summary) { margin-left: 12px; margin-right: 12px; }
-  .callout { padding: 12px 14px; font-size: 15px; }
   .draft-banner { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

@@ -10,3 +10,6 @@
 #alternate .fp-blk.alt-upd canvas { outline-color: var(--fg); }
 #alternate .alt-tr .u-transport { padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { #alternate .fp-blk canvas { transition: none; } }
+/* A, the centres: drawn wider than to scale in its own canvas (sec_alternate.js); the picture's own stays hidden */
+#alternate .fp-blk canvas.alt-a-off { display: none; }
+#alternate .fp-blk[data-k="L"] > .fp-rule { width: 54px !important; }

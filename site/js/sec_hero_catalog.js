@@ -1,6 +1,7 @@
-// Shared by the hero and the zoo: the dial vocabulary, the extended dial grid (the manifest's 48 hero cells plus the
-// controls and the Gaussian set), one description per certified state (title, and for the zoo's cards the objective
-// and the rule with the changed term marked), and the "which preset is in the hero" channel.
+// The hero's dial vocabulary, the extended dial grid (the manifest's 48 hero cells plus the controls and the Gaussian
+// set), one description per certified state (title, short name and the reference runs' gist; the objective and rule
+// fields were the retired zoo's), the short reasons beside a struck-through setting, and the "which preset is in the
+// hero" channel.
 // Every statement here is from docs/MATH.md (section numbers in the comments). beta = gamma = 1 in every preset.
 
 // ---------------------------------------------------------------- the hero's current state, for the zoo
@@ -27,7 +28,7 @@ export const MATRIX = [
   { value: "shifted", label: "shifted", short: "shifted", hero: true,
     note: "$K_\\alpha=K-\\alpha\\mathbf 1\\mathbf 1^\\top$ with $\\alpha=0.2$, implemented by an adaptive threshold $\\theta$." },
   { value: "predictive", label: "predictive", short: "predictive", hero: true,
-    note: "$cGG^\\top$ of a noisy rotation, from predictive features $\\tilde x=Bp$ computed offline (that step is nonlocal)." },
+    note: "$cGG^\\top$ of a noisy rotation, from predictive features $\\tilde x\\propto Bp$ computed offline from uncentred moments (that step is nonlocal)." },
   { value: "predictive_shuffled", label: "shuffled", short: "control: shuffled pairing", hero: false,
     note: "Control: the same past increments with the future pairing shuffled before the features are built." },
   { value: "increments_geometric", label: "increments", short: "control: raw increments", hero: false,
@@ -96,8 +97,8 @@ export function dialsOf(m, id) {
 }
 
 // ---------------------------------------------------------------- one description per state
-// title and short: names in the hero and the zoo. gist: what the reference runs found (the hero shows it after "In
-// these runs:"). objective and rule, for the zoo's eight cards: the reduced objective J(Y) (MATH.md 4 table; unit
+// title and short: names in the hero. gist: what the reference runs found at their end (the hero shows it after "At
+// the end of the reference runs:"; no constants, FIXES3 E5). objective and rule, for the retired zoo's eight cards: the reduced objective J(Y) (MATH.md 4 table; unit
 // gains) and the activity map and plasticity rules with the changed term(s) marked.
 const RULE = ({ act = "y_a=q_a/M_{aa}", u = "", x = "x", dM = "yy^\\top-M", th = "" } = {}) =>
   `$\\begin{aligned}&${act}${u ? `\\\\&${u}` : ""}\\\\&\\Delta W\\propto y${x}^\\top-W\\\\&\\Delta M\\propto ${dM}${th ? `\\\\&${th}` : ""}\\end{aligned}$`;
@@ -118,16 +119,16 @@ export const INFO = {
   },
   "ring.geometric.signed.p1_5": {
     title: "Between PCA and whitening", short: "$p=1.5$",
-    gist: "Output variances $\\sigma_i^{1/2}$: a partly flattened spectrum. The rule is a matrix power, not local.",
+    gist: "Output variances are the square roots of the top input variances: a partly flattened spectrum. The rule is a matrix power, not local.",
   },
   "ring.geometric.signed.p3": {
     title: "Sharpening, $p=3$", short: "$p=3$",
     objective: `$-\\tfrac12\\lVert C_{yx}\\rVert_F^2+${hl("\\tfrac13\\operatorname{tr}C_{yy}^{3/2}")}$`, rule: RULE({ dM: `yy^\\top-${hl("M^{2}")}` }),
-    gist: "Output variances $\\sigma_i^{2}$, at $\\rho=8$. The rule is a matrix power, not local.",
+    gist: "Output variances are the squares of the top input variances, with the lateral rate 8 times the feedforward one. The rule is a matrix power, not local.",
   },
   "ring.shifted.signed.decay": {
     title: "Shifted, linear", short: "shifted linear",
-    gist: "The target becomes $K-\\alpha\\mathbf 1\\mathbf 1^\\top$ with $\\alpha=0.2$; an adaptive threshold implements the shift.",
+    gist: "The table is shifted: a constant, 0.2, is subtracted from every entry of $K$, through an adaptive threshold.",
   },
   "ring.geometric.nonneg.decay": {
     title: "Rectified tiling", short: "rectified tiling",
@@ -160,7 +161,7 @@ export const INFO = {
   },
   "rotation.predictive.signed.decay": {
     title: "Predictive subspace", short: "predictive linear",
-    gist: "Two linear units span the canonical (CCA) subspace and are well fit by cos/sin of the phase (mean $R^2$ 0.96).",
+    gist: "Two linear units span the top two past-score directions and are well fit by cos/sin of the phase (mean $R^2$ 0.96).",
   },
   "rotation.shuffled.nonneg.decay": {
     title: "Control: shuffled pairing", short: "shuffled control",
@@ -172,7 +173,7 @@ export const INFO = {
   },
   "gauss.signed.p1_0": {
     title: "Whitening a Gaussian cloud", short: "Gaussian, whitening",
-    gist: `Flat output spectrum at $\\rho=2>\\rho^*=1.27$; with equal rates it fails (<a href="#hero?hero.step=all&hero.preset=${RHO1}">the replay</a>).`,
+    gist: `Flat output spectrum, with the lateral rate twice the feedforward one; with equal rates it fails (<a href="#hero?hero.step=all&hero.preset=${RHO1}">the replay</a>).`,
   },
   "gauss.signed.p1_25": gaussP("1.25"),
   "gauss.signed.p1_5": gaussP("1.5"),
@@ -184,7 +185,7 @@ export const INFO = {
   "gauss.signed.p3_0": gaussP("3"),
   [RHO1]: {
     title: "Whitening with equal rates", short: "whitening, $\\rho=1$ (fails)",
-    gist: "$\\rho=1<\\rho^*=1.27$: the principal fixed point of the flow is linearly unstable, and the run failed.",
+    gist: "With equal rates the principal fixed point of the flow is linearly unstable (it needs a rate ratio above 1.27), and the run failed.",
   },
 };
 
@@ -212,6 +213,17 @@ const PLAIN = [
   [/^Deliberately unstable/, ""],
   [/^Signed factors of G G'/, ""],
 ];
+// A few words for why a setting is struck through, said beside its dial (the full reason shows on pointing at it).
+// dial: the dial whose option is struck ("penalty", "constraint", "matrix"); now: the current dial settings.
+const SHORT = [
+  [/lost positive definiteness/, d => (d === "penalty" ? "fails with rectified neurons" : "fails with whitening")],
+  [/only for linear neurons/, (d, now) => (d === "penalty" ? "with linear neurons only" : `not with ${now?.penalty === "whiten" ? "whitening" : "this normalization"}`)],
+  [/depended on the seed/, () => "the answer depends on the seed"],
+  [/Gaussian cloud was run with linear/, () => "linear neurons only"],
+  [/controls were run with rectified/, () => "rectified neurons with decay only"],
+  [/^Not run/, () => "not run"],
+];
+export const shortReason = (r, dial, now) => { const hit = SHORT.find(([re]) => re.test(r || "")); return hit ? hit[1](dial, now) : "not offered"; };
 export const prettyReason = (r, tex = false) => {
   r = r || "";
   const hit = PLAIN.find(([re]) => re.test(r));

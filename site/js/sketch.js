@@ -10,10 +10,14 @@
 //   tiers: "y · settles (inference)" and "W, M · change (learning)" at the left (the net sits to their right).
 //   The mark is a dashed outline around the group; markLabel sits in a strip above (or below) the net, with an elbow
 //   leader down the right margin to the outline.
-// sketch(el, {kind: "pipe", stages: [{kind: "data", label} | {kind: "offline", label, note?} |
-//             {kind: "circuit", name, dials: {1: setting, 2: setting, 3: setting}}], edges?: [label], mark?: index})
+// sketch(el, {kind: "pipe", stages: [{kind: "data", label} | {kind: "offline", label, note?} | {kind: "block", label, note?} |
+//             {kind: "circuit", name, dials: {1: setting, 2: setting, 3: setting}}], edges?: [label], edgeSymbols?: false,
+//             mark?: index})
 //   A wrapping row div.sk-pipe: stage blocks, each later one grouped with the arrow into it (div.sk-link) so an arrow
-//   never ends a line; a forced break after every three stages. edges[i] labels the arrow from stage i to i + 1.
+//   never ends a line; a forced break after every three stages. edges[i] labels the arrow from stage i to i + 1;
+//   bare symbols other than x, x̃, y (stage variables h, z, u) are not drawn unless edgeSymbols is true.
+//   "offline" (dashed): not learned by a local rule (delay lines, a fixed code, centring). "block" (solid, no
+//   mini-net): learned by a local rule but not the page's circuit (the associator).
 // Returns {el (root, a getter), slots (pipe: per stage, an empty div.sk-slot at the foot of each circuit stage for a
 //   one-line equation, else null; kept across update), update(opts) (merge, rebuild), destroy()}.
 // fiGlyph(shape, title?) -> SVG string of the f-I curve ("linear" | "rectified" | "sparse" | "rectified sparse"),
@@ -64,7 +68,8 @@ function buildNet(o, size) {
   const arcH = lat ? (sm ? 15 : 22) : 2, cy = topPad + arcH + r, barY = cy + r + ss * 0.55 + 1.5;
   const fanTop = o.bias ? barY : cy + r, yb = Hd - botPad - sq;
   const outX = Array.from({ length: nOut }, (_, a) => xs(nOut, a)), inX = Array.from({ length: nIn }, (_, j) => xs(nIn, j));
-  const words = [`${nIn} input${nIn > 1 ? "s" : ""} ${o.input}`, `${nOut} neuron${nOut > 1 ? "s" : ""} y`, "feedforward weights W"];
+  // a schematic: the drawn counts are not the run's size, so the label does not state them
+  const words = [`inputs ${o.input}`, "neurons y (schematic)", "feedforward weights W"];
   if (lat) words.push("lateral weights M");
   if (o.bias) words.push("thresholds θ");
   if (o.glyph) words.push(`${o.glyph} response`);
@@ -122,8 +127,17 @@ function buildNet(o, size) {
   return svg;
 }
 
+// Edge labels: words ("frames", "windows") and the page's defined symbols (x, x̃, y) are drawn; a stage variable
+// (h, z, u, …: any other bare symbol) is left off the arrow unless the caller passes edgeSymbols: true because the
+// figure defines it (decision E5).
+const DEFINED = new Set(["x", "x̃", "y"]);
+const edgeLabel = (lab, o) => (!lab ? "" : o.edgeSymbols || DEFINED.has(lab) || !/^\p{L}\p{M}*[\p{N}\u2080-\u2089]*$/u.test(lab) ? lab : "");
 function buildPipe(o, old) {
-  const stages = o.stages || [], names = stages.map(s => s.kind === "circuit" ? `circuit ${s.name || ""}`.trim() : s.kind === "offline" ? `${s.label} (offline${s.note ? `, ${s.note}` : ""})` : s.label);
+  // stage kinds: "data"; "circuit" (the page's circuit, with its settings); "block" (a learned block that is not the
+  // page's circuit, e.g. the associator: solid, it learns by a local rule); "offline" (not learned by a local rule:
+  // wiring, fixed codes, centring; dashed)
+  const stages = o.stages || [], names = stages.map(s => s.kind === "circuit" ? (/\bcircuit\b/i.test(s.name || "") ? s.name : `circuit ${s.name || ""}`.trim())
+    : s.kind === "offline" ? `${s.label} (${s.note || "not learned"})` : s.kind === "block" ? `${s.label} (${s.note || "learned by a local rule"})` : s.label);
   const m = o.mark != null && stages[o.mark] ? `; marked: stage ${o.mark + 1}, ${names[o.mark]}` : "";
   const root = h("div", { class: "sk-pipe", role: "group", "aria-label": `Pipeline sketch: ${names.join(" → ")}${m}` }), slots = [];
   const mini = () => {
@@ -145,12 +159,13 @@ function buildPipe(o, old) {
       blk.append(mini(), h("div", { class: "sk-name", text: st.name || "" }), h("div", { class: "sk-dials" }, ...dl), slot);
       slots.push(slot);
     } else {
-      blk.append(st.kind === "offline" ? h("div", { class: "sk-off" }, h("div", { class: "sk-off-l", text: st.label || "" }), st.note ? h("div", { class: "sk-off-n", text: st.note }) : null)
+      blk.append(st.kind === "offline" || st.kind === "block"
+        ? h("div", { class: st.kind === "block" ? "sk-off sk-blk-l" : "sk-off" }, h("div", { class: "sk-off-l", text: st.label || "" }), st.note ? h("div", { class: "sk-off-n", text: st.note }) : null)
         : h("div", { class: "sk-data-l", text: st.label || "" }));
       slots.push(null);
     }
     if (i === 0) root.append(blk);
-    else { if (i % 3 === 0) root.append(h("div", { class: "sk-br", "aria-hidden": "true" })); root.append(h("div", { class: "sk-link" }, arrow(o.edges?.[i - 1]), blk)); }
+    else { if (i % 3 === 0) root.append(h("div", { class: "sk-br", "aria-hidden": "true" })); root.append(h("div", { class: "sk-link" }, arrow(edgeLabel(o.edges?.[i - 1], o)), blk)); }
   });
   return { root, slots };
 }

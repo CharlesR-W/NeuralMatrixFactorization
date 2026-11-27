@@ -1,7 +1,6 @@
 // Component library: controls (dial, segmented, slider, select, toggle, chips), step chips, transport, stat tiles,
-// legends, colour bars, role tags, figure frames, the sim layout and context rail, callouts, the scrolly driver, zoo
-// cards (until the zoo is gone), dial badges, a linked-selection helper, the tooltip, number formatting and maths
-// rendering. API: DESIGN.md section 7.
+// legends, colour bars, role tags, figure frames, the sim layout and context rail, the scrolly driver, dial badges,
+// a linked-selection helper, the tooltip, number formatting and maths rendering. API: DESIGN.md section 7.
 // Every component factory takes one options object and returns `{el, ...}`; `parent` appends it for you.
 // Callbacks: onInput (continuous, sliders only) and onChange (committed). set(v) never fires callbacks.
 import { gradientCss, cssColor } from "./palette.js";
@@ -174,11 +173,11 @@ export const ROLE_NAME = { x: "input", y: "activity", W: "feedforward weights (H
 
 // ---------------------------------------------------------------- dial badges
 // The one identity of each dial (js/sections.js DIALS): its number in an outlined circle in the role colour of the
-// object it acts on (1 normalization: M, 2 factor shape: y, 3 the matrix: x). Used only where a reader
+// object it acts on (1 normalization: M, 2 factor shape: y, 3 the similarity table: x). Used only where a reader
 // cross-references a dial: the `dials` figures' questions, the equation box's highlighted term, the hero's dial
 // controls, the cookbook's wiring chips and the parameter table's group rows. Never as decoration; not in the
 // navigation, kickers or part dividers.
-// dialBadgeHtml(n) -> HTML string (for ui.dial's `symbol`, zooCard row keys, template literals); dialBadge(n) -> element.
+// dialBadgeHtml(n) -> HTML string (for ui.dial's `symbol`, template literals); dialBadge(n) -> element.
 export const dialBadgeHtml = n => `<span class="dial-badge" data-dial="${+n}" role="img" aria-label="dial ${+n}">${+n}</span>`;
 export function dialBadge(n) { const t = document.createElement("template"); t.innerHTML = dialBadgeHtml(n); return t.content.firstChild; }
 
@@ -271,7 +270,7 @@ export function toggle(o) {
 }
 
 // ---------------------------------------------------------------- dial
-// The hero's three dials (1 normalization, 2 factor shape, 3 the matrix), and any "pick one of a few settings"
+// The hero's three dials (1 normalization, 2 factor shape, 3 the similarity table), and any "pick one of a few settings"
 // control whose unavailable settings must stay visible with a reason.
 // dial({label, symbol?, options: [{value, label, note?, disabled?, reason?}], value, onChange, parent})
 // - symbol: HTML shown before the label: a dial badge (dialBadgeHtml(n)) for the three dials, else short TeX ("$p$").
@@ -584,7 +583,7 @@ export function colorbar(o) {
   return put({ el, set }, o.parent);
 }
 
-// ---------------------------------------------------------------- figure frame and callouts
+// ---------------------------------------------------------------- figure frame
 // figure({title?, sub?, caption?, size: ""|"wide"|"bleed", card?: true, id?, parent}) -> {el, body, caption, setCaption(html)}
 // Builds the same markup as the HTML pattern in DESIGN.md section 4, for figures whose caption depends on state.
 export function figure(o) {
@@ -596,13 +595,6 @@ export function figure(o) {
   setCaption(o.caption);
   renderMath(el);
   return put({ el, body, caption: cap, setCaption }, o.parent);
-}
-
-// callout({kind: ""|"key"|"caveat", title?, html, parent})
-export function callout(o) {
-  const el = h("aside", { class: `callout ${o.kind || ""}`.trim() }, o.title ? h("p", { class: "callout-title", html: o.title }) : null, h("div", { html: o.html }));
-  renderMath(el);
-  return put({ el }, o.parent);
 }
 
 // simLayout({parent, side?: px, sideFirst?: false}) -> {el, view, side, below, lead}
@@ -711,25 +703,4 @@ export function scrolly(el, o = {}) {
     go(i) { steps[i]?.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" }); },
     destroy() { io.disconnect(); },
   };
-}
-
-// ---------------------------------------------------------------- zoo card
-// zooCard({id, title, dials: [{k, v}], objective?, rule?, readout?, thumb?(box), href?, onLoad?, status?, parent})
-// One preset of the three dials: a thumbnail (thumb(box) draws into an empty square box), the dial settings as
-// key/value rows (k and v are HTML: k = dialBadgeHtml(n) for the three dials), and its objective, rule and readout
-// formulas ($TeX$). The button follows `href` (e.g.
-// "#hero?hero.preset=pca") or calls onLoad(). status: optional small text, e.g. "replay".
-export function zooCard(o) {
-  const thumb = h("div", { class: "zoo-thumb" });
-  const rows = (o.dials || []).map(d => h("div", { class: "zoo-kv" }, h("span", { class: "zoo-k", html: d.k }), h("span", { class: "zoo-v", html: d.v })));
-  const formula = (k, v) => v ? h("div", { class: "zoo-kv" }, h("span", { class: "zoo-k", text: k }), h("div", { class: "zoo-tex", html: v })) : null;
-  const btn = o.href ? h("a", { class: "zoo-load", href: o.href }, "Load in the circuit") : h("button", { type: "button", class: "zoo-load", onclick: () => o.onLoad?.(o.id) }, "Load in the circuit");
-  const el = h("article", { class: "zoo-card", id: o.id || null },
-    thumb, h("div", { class: "zoo-body" },
-      h("div", {}, h("h3", { class: "zoo-title", html: o.title }), o.status ? h("span", { class: "zoo-status", text: o.status }) : null),
-      h("div", { class: "zoo-dials" }, rows),
-      h("div", { class: "zoo-forms" }, formula("objective", o.objective), formula("rule", o.rule), formula("readout", o.readout)), btn));
-  renderMath(el);
-  if (o.thumb) requestAnimationFrame(() => o.thumb(thumb));
-  return put({ el, thumb }, o.parent);
 }

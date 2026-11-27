@@ -2,6 +2,7 @@
 // cumulative steps (blueprint 3, readout): 1 the weights (each row of W over the inputs' preferred angles; normalized
 // M); 2 what is read from them (each row's circular mean, and each neuron's two strongest normalized links in M);
 // 3 the data, to compare (the circuit's responses and their circular means, with two stat tiles). MATH.md 7.2, 7.5.
+// At step 1 the weights' column spans the view (data-at on the grid), so the step does not leave the right side empty.
 // Data: the seed-0 batch reference end of ring.geometric.nonneg.decay. The context rail holds the sketch and the
 // equation box at the end of learning.
 import * as ui from "./ui.js";
@@ -105,6 +106,7 @@ export async function buildTiling(slot, ctx, m) {
 
   function show(id) {
     const i = Math.max(0, STEPS.findIndex(s => s.id === id)), s = STEPS[i];
+    grid.dataset.at = s.id;
     rW.update({ prefs: i >= 1 ? cen : null });
     sk.update(s.sketch);
     if (cap) { cap.innerHTML = s.cap; ctx.renderMath(cap); }

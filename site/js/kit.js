@@ -64,13 +64,15 @@ const code = text => ui.h("div", { class: "kit-code", text });
 // ---------------------------------------------------------------- the section template
 function template(box) {
   const head = ui.h("header", { class: "sec-head kit-sample" }, ui.h("h2", { text: "How is a factorization computed?" }),
-    ui.h("p", { class: "lede", text: "One common way alternates two steps, named by what they hold fixed." }));
+    ui.h("p", { class: "lede", text: "One common way alternates two steps, named by what they hold fixed." }),
+    ui.h("p", { class: "sec-uses", html: 'Uses: <a href="#kit-template">the ring</a> (120 stimuli around a circle, 16 inputs with preferred angles); $K$, how alike each pair of inputs is.' }));
   const fig = ui.h("figure", { class: "fig card" }, ui.h("div", { class: "fig-title fig-q", text: "What do the two steps do, one at a time?" }),
     ui.h("div", { class: "fig-sub", text: "Play, or step one move at a time." }), ui.h("div", { class: "fig-placeholder", style: { "--ph-h": "90px" } }, ui.h("div", {}, ui.h("b", { text: "Placeholder" }), "the viewer")),
     ui.h("figcaption", { text: "How to read the figure, in at most two sentences." }));
   const dialQ = ui.h("div", { class: "fig-title fig-q", html: `${ui.dialBadgeHtml(2)} What does the neuron's response curve choose?` });
   box.append(head, fig, ui.h("div", { class: "side-h", style: { marginTop: "14px" }, text: "a dials figure's question starts with its badge" }), dialQ,
-    code('<header class="sec-head"><h2>Question?</h2><p class="lede">Answer.</p></header>\n<div class="fig-title fig-q">The figure\'s question?</div>'));
+    code('<header class="sec-head"><h2>Question?</h2><p class="lede">Answer.</p>\n  <p class="sec-uses">Uses: <a href="#…">the ring</a> (…); $K$, how alike each pair of inputs is.</p></header>\n<div class="fig-title fig-q">The figure\'s question?</div>'));
+  ui.renderMath(head);
 }
 
 // ---------------------------------------------------------------- parts and dials
@@ -81,7 +83,7 @@ function dialsDemo(box) {
   const row = d => ui.h("tr", {}, ui.h("td", {}, ui.dialBadge(d.n)), ui.h("td", { text: d.name }), ui.h("td", { text: d.brain }),
     ui.h("td", {}, ui.roleTag(d.role)), ui.h("td", { html: d.settings.map(s => s.name).join(", ") }), ui.h("td", {}, ui.h("code", { text: `#${d.anchor}`, style: { whiteSpace: "nowrap" } })));
   const table = ui.h("div", { class: "table-scroll" }, ui.h("table", { class: "data" },
-    ui.h("thead", {}, ui.h("tr", {}, ["dial", "factorization", "brain", "acts on", "setting names", "its figure"].map(t => ui.h("th", { text: t })))),
+    ui.h("thead", {}, ui.h("tr", {}, ["dial", "name (everywhere)", "physiology (dials cards only)", "acts on", "setting names", "its figure"].map(t => ui.h("th", { text: t })))),
     ui.h("tbody", {}, DIALS.map(row))));
   box.append(ui.h("div", { class: "side-h", text: "Part divider with its blurb (written by the shell from PARTS; no badges)" }), divider,
     ui.h("div", { class: "side-h", style: { marginTop: "22px" }, text: "The three dials (DIALS: n, key, sec, anchor, role, name, brain, sym, settings)" }), table,
@@ -103,22 +105,26 @@ function sketches(box, pipes) {
   );
   // pipelines (the cookbook's wiring), with one compact equation line under each circuit stage
   const p1 = ui.h("div"), p2 = ui.h("div");
-  const s1 = sketch(p1, { kind: "pipe", stages: [{ kind: "data", label: "movie" }, { kind: "offline", label: "predictive features", note: "computed once" },
-    { kind: "circuit", name: "rectified", dials: { 1: "decay", 2: "rectified", 3: "predictive" } }, { kind: "data", label: "code" }], edges: ["frames", "x̃", "y"], mark: 2 });
+  // dashed "offline": not learned by a local rule; solid "block": learned by a local rule, not the page's circuit;
+  // the stage variables z, u are not drawn on the arrows (edgeSymbols: true would draw them)
+  const s1 = sketch(p1, { kind: "pipe", stages: [{ kind: "data", label: "movie" }, { kind: "offline", label: "delay lines, centring", note: "wiring, not learned" },
+    { kind: "circuit", name: "whitening ×2", dials: { 1: "whitening", 2: "linear", 3: "geometric" } }, { kind: "block", label: "associator", note: "Hebbian; future and past at one synapse" },
+    { kind: "circuit", name: "PCA", dials: { 1: "decay", 2: "linear", 3: "geometric" } }], edges: ["frames", "windows", "z", "u"], mark: 3 });
   const s2 = sketch(p2, { kind: "pipe", stages: [{ kind: "data", label: "recordings" }, { kind: "circuit", name: "whitening", dials: { 1: "whitening", 2: "linear", 3: "geometric" } },
     { kind: "circuit", name: "rectified", dials: { 1: "decay", 2: "rectified", 3: "geometric" } }], edges: ["x", "z"] });
-  s1.slots.forEach((sl, i) => sl && eqbox(sl, { mode: "compact", state: { settings: { norm: "decay", shape: "rectified", matrix: "predictive" } } }));
+  const st1 = [null, null, { norm: "whitening", shape: "linear", matrix: "geometric" }, null, { norm: "decay", shape: "linear", matrix: "geometric" }];
+  s1.slots.forEach((sl, i) => sl && eqbox(sl, { mode: "compact", state: { settings: st1[i] } }));
   const st2 = [null, { norm: "whitening", shape: "linear", matrix: "geometric" }, { norm: "decay", shape: "rectified", matrix: "geometric" }];
   s2.slots.forEach((sl, i) => sl && eqbox(sl, { mode: "compact", state: { settings: st2[i] } }));
-  pipes.append(ui.h("div", { class: "kit-grid" }, col("a pipeline with an offline stage, stage 2 marked", p1), col("two circuit stages (composition)", p2)),
-    code('const s = sketch(el, {kind: "pipe", stages: [...], edges: [...], mark: 2});\ns.slots.forEach(slot => slot && eqbox(slot, {mode: "compact", state: {settings: {...}}}));'));
+  pipes.append(ui.h("div", { class: "kit-grid" }, col("a pipeline: a dashed stage (not learned), a learned block (the associator, marked)", p1), col("two circuit stages (composition)", p2)),
+    code('const s = sketch(el, {kind: "pipe", stages: [...], edges: [...], mark: 3});   // stage kinds: data, offline (dashed), block, circuit\ns.slots.forEach(slot => slot && eqbox(slot, {mode: "compact", state: {settings: {...}}}));'));
 }
 
 // ---------------------------------------------------------------- the equation box
 const PRESET_IDS = Object.keys(STATES);
 function eqPlay(box) {
   const host = ui.h("div", { style: { maxWidth: "360px" } });
-  const st = { state: "ring.geometric.nonneg.decay", mode: "circuit", mark: [], online: false };
+  const st = { state: "ring.geometric.nonneg.decay", mode: "circuit", mark: [], online: false, exact: false, compare: false };
   const b = eqbox(host, st);
   const call = code("");
   const show = () => { b.set(st); call.textContent = `eqbox(el, ${JSON.stringify(st)})`; };
@@ -128,7 +134,9 @@ function eqPlay(box) {
   const markSeg = ui.segmented({ label: "mark", value: "none", options: ["none", "1", "2", "3", "changed", "inference", "learning", "fit"],
     onChange: v => { st.mark = v === "none" ? [] : v === "changed" ? "changed" : /^\d$/.test(v) ? [+v] : [v]; show(); } });
   const onl = ui.toggle({ label: "online (one sample)", value: false, onChange: v => { st.online = v; show(); } });
-  box.append(ui.h("div", { class: "kit-grid" }, ui.h("div", { class: "kit-col" }, stateSel.el, modeSeg.el, markSeg.el, onl.el), ui.h("div", { class: "kit-col" }, host)), call);
+  const exa = ui.toggle({ label: "exact (dropdown forms)", value: false, onChange: v => { st.exact = v; show(); } });
+  const cmp = ui.toggle({ label: "compare: true (least-squares rows)", value: false, onChange: v => { st.compare = v; show(); } });
+  box.append(ui.h("div", { class: "kit-grid" }, ui.h("div", { class: "kit-col" }, stateSel.el, modeSeg.el, markSeg.el, onl.el, exa.el, cmp.el), ui.h("div", { class: "kit-col" }, host)), call);
   show();
 }
 function eqCases(box) {
@@ -144,6 +152,8 @@ function eqCases(box) {
     ["dials ③ card: the blank", { state: { blank: 3, base: "ring.geometric.nonneg.decay" }, mark: [3] }],
     ["versus: learning marked", { state: "ring.geometric.signed.decay", mode: "circuit", mark: ["learning"] }],
     ["readout: rest (end of learning)", { state: "ring.geometric.nonneg.decay", mode: "rest" }],
+    ["compare: true (on request only; the hero no longer passes it)", { state: "ring.geometric.nonneg.decay", mode: "compare", compare: true, mark: ["learning"] }],
+    ["exact: true (for a dropdown)", { state: "ring.shifted.nonneg_l1.decay", exact: true }],
     ["the replay", { state: "gauss.signed.whiten_rho1" }],
     ["a p-family state (not local)", { state: "gauss.signed.p1_25", mark: [1] }],
     ["online: one sample", { state: "ring.shifted.nonneg.decay", online: true, mark: [3] }],
@@ -160,13 +170,14 @@ function eqCases(box) {
 // ---------------------------------------------------------------- the resolver gate
 // Expected meanings, written by hand from MATH.md 0.4 and 4 and the blueprint's header table. inc: substrings of the
 // plain TeX (resolve().text); exc: substrings that must be absent.
-const PLIN = (p, nm) => ({ name: nm, qual: "not a local rule", nonlocal: true, inc: { learning: ["M^{p-1}", "not local"], fit: ["\\tfrac{p-1}{2p}"] }, exc: { fit: ["Y^\\top Y"] } });
+const UNC = "of the second moment (uncentred)", OUT = "features computed outside the circuit";
+const PLIN = (p, nm) => ({ name: nm, qual: `${UNC}; not a local rule`, nonlocal: true, inc: { learning: ["M^{p-1}", "not local"], fit: ["\\tfrac{p-1}{2p}"] }, exc: { fit: ["Y^\\top Y"] } });
 const EXPECT = [
-  ["gauss.signed.p1_0", { name: "PCA whitening", inc: { learning: ["\\langle yy^\\top\\rangle-I"], fit: ["\\preceq I"] }, exc: { fit: ["Y^\\top Y"] } }],
+  ["gauss.signed.p1_0", { name: "PCA whitening", qual: UNC, inc: { learning: ["\\langle yy^\\top\\rangle-I"], fit: ["subject to", "\\preceq I"] }, exc: { fit: ["Y^\\top Y"] } }],
   ["gauss.signed.p1_25", PLIN(1.25, "Between PCA and whitening (p = 1.25)")],
   ["gauss.signed.p1_5", PLIN(1.5, "Between PCA and whitening (p = 1.5)")],
   ["gauss.signed.p1_75", PLIN(1.75, "Between PCA and whitening (p = 1.75)")],
-  ["gauss.signed.p2_0", { name: "Principal subspace (PCA)", qual: "uncentred: second moments about zero", qualIn: "details", inc: { learning: ["\\langle yy^\\top\\rangle-M"], fit: ["\\tfrac14T^{-2}\\lVert K-Y^\\top Y\\rVert^2"] }, exc: { fit: ["Y\\ge0"] } }],
+  ["gauss.signed.p2_0", { name: "Principal subspace (PCA)", qual: UNC, qualIn: "box", inc: { learning: ["\\langle yy^\\top\\rangle-M"], fit: ["\\lVert K-Y^\\top Y\\rVert^2"] }, exc: { fit: ["Y\\ge0", "T^{-2}"] } }],
   ["gauss.signed.p2_25", PLIN(2.25, "Sharpened PCA (p = 2.25)")],
   ["gauss.signed.p2_5", PLIN(2.5, "Sharpened PCA (p = 2.5)")],
   ["gauss.signed.p2_75", PLIN(2.75, "Sharpened PCA (p = 2.75)")],
@@ -175,27 +186,34 @@ const EXPECT = [
   ["ring.geometric.signed.p3", PLIN(3, "Sharpened PCA (p = 3)")],
   ["gauss.signed.whiten_rho1", { name: "PCA whitening with equal rates", qual: "this run fails: a recording", replay: true, inc: { learning: ["-I"] } }],
   ["ring.geometric.signed.decay", { name: "Principal subspace (PCA)", changed: [], inc: { compact: ["the plain circuit"] } }],
-  ["ring.geometric.signed.whiten", { name: "PCA whitening", changed: [1] }],
-  ["ring.geometric.nonneg.decay", { name: "Symmetric NMF of the input similarities", qual: "not NMF of the data", changed: [2], inc: { inference: ["\\arg\\min_{y\\ge0}"], fit: ["K-Y^\\top Y", "Y\\ge0"] } }],
-  ["ring.geometric.nonneg_l1.decay", { name: "Symmetric NMF of the input similarities, with an activity cost", inc: { inference: ["\\lambda\\mathbf 1^\\top y"], fit: ["+\\lambda\\langle\\mathbf 1^\\top y\\rangle", "Y\\ge0"] } }],
-  ["ring.geometric.l1.decay", { name: "Similarity fit with an activity cost", inc: { inference: ["\\lambda\\lVert y\\rVert_1"], fit: ["\\lambda\\langle\\lVert y\\rVert_1\\rangle"] }, exc: { fit: ["Y\\ge0"] } }],
-  ["ring.shifted.signed.decay", { name: "Principal subspace of the shifted similarity", changed: [3], inc: { inference: ["-\\theta"], learning: ["\\Delta\\theta\\propto\\alpha\\,\\langle y\\rangle-\\theta"], fit: ["K-\\alpha\\mathbf 1\\mathbf 1^\\top"] } }],
-  ["ring.shifted.nonneg.decay", { name: "Symmetric NMF of the shifted similarity", qual: "a nonnegative fit; negative targets cannot be met", changed: [2, 3], inc: { inference: ["x-\\theta"], learning: ["\\Delta\\theta\\propto\\alpha\\,\\langle y\\rangle-\\theta"], fit: ["K-\\alpha\\mathbf 1\\mathbf 1^\\top", "Y\\ge0"] } }],
-  ["ring.shifted.nonneg_l1.decay", { name: "Symmetric NMF of the shifted similarity, with an activity cost", changed: [2, 3], inc: { fit: ["K-\\alpha\\mathbf 1\\mathbf 1^\\top", "\\lambda\\langle\\mathbf 1^\\top y\\rangle"] } }],
-  ["rotation.predictive.nonneg.decay", { name: "Symmetric NMF of the predictive similarity", qual: "features computed offline", changed: [2, 3], inc: { inference: ["\\tilde x"], learning: ["y\\tilde x^\\top"], fit: ["cGG^\\top"] } }],
-  ["rotation.predictive.signed.decay", { name: "Canonical-correlation (CCA) subspace of past scores", qual: "features computed offline", changed: [3], exc: { fit: ["Y\\ge0"] } }],
-  ["rotation.shuffled.nonneg.decay", { name: "Symmetric NMF of a shuffled predictive similarity (control)", qual: "features computed offline" }],
+  ["ring.geometric.signed.whiten", { name: "PCA whitening", qual: UNC, changed: [1] }],
+  ["ring.geometric.nonneg.decay", { name: "Symmetric NMF of the input similarities", qual: "not NMF of the data", changed: [2], inc: { inference: ["\\arg\\min_{y\\ge0}"], fit: ["K-Y^\\top Y", "subject to", "Y\\ge0"] } }],
+  ["ring.geometric.nonneg_l1.decay", { name: "Symmetric NMF of the input similarities, with an activity cost", inc: { inference: ["\\lambda\\mathbf 1^\\top y"], fit: ["with an activity cost", "Y\\ge0"] }, exc: { fit: ["\\lambda"] } }],
+  ["ring.geometric.l1.decay", { name: "Similarity fit with an activity cost", inc: { inference: ["\\lambda\\lVert y\\rVert_1"], fit: ["with an activity cost"] }, exc: { fit: ["Y\\ge0", "\\lambda"] } }],
+  ["ring.shifted.signed.decay", { name: "Principal subspace of the shifted similarity", changed: [3], inc: { inference: ["-\\theta"], learning: ["\\Delta\\theta\\propto\\alpha\\,\\langle y\\rangle-\\theta"], fit: ["K-Y^\\top Y", "with the shifted table"] }, exc: { fit: ["\\alpha"] } }],
+  ["ring.shifted.nonneg.decay", { name: "Symmetric NMF of the shifted similarity", qual: "a nonnegative fit; negative targets cannot be met", changed: [2, 3], inc: { inference: ["x-\\theta"], learning: ["\\Delta\\theta\\propto\\alpha\\,\\langle y\\rangle-\\theta"], fit: ["with the shifted table", "Y\\ge0"] } }],
+  ["ring.shifted.nonneg_l1.decay", { name: "Symmetric NMF of the shifted similarity, with an activity cost", changed: [2, 3], inc: { fit: ["with the shifted table", "with an activity cost"] } }],
+  ["rotation.predictive.nonneg.decay", { name: "Symmetric NMF of the predictive similarity", qual: OUT, changed: [2, 3], inc: { inference: ["\\tilde x"], learning: ["y\\tilde x^\\top"], fit: ["K-Y^\\top Y", "\\tilde x"] }, exc: { fit: ["cGG"] } }],
+  ["rotation.predictive.signed.decay", { name: "Canonical-correlation (CCA) subspace of past scores", qual: OUT, changed: [3], exc: { fit: ["Y\\ge0"] } }],
+  ["rotation.shuffled.nonneg.decay", { name: "Symmetric NMF of a shuffled predictive similarity (control)", qual: OUT }],
   ["rotation.increments.nonneg.decay", { name: "Symmetric NMF of the increments' similarities (control)", qual: "", changed: [2], inc: { fit: ["K-Y^\\top Y"] }, exc: { inference: ["\\tilde x"], fit: ["GG"] } }],
   // the two-dial change, the blanks, online, the settings form, k-means and the generic entry
-  [{ blank: 1, base: "gauss.signed.p2_0" }, { name: "The term dial 1 sets", inc: { learning: ["\\langle yy^\\top\\rangle-[1]"], fit: ["[1]"] } }],
-  [{ blank: 2, base: "ring.geometric.signed.decay" }, { name: "The term dial 2 sets", inc: { inference: ["+[2]"], fit: ["+[2]"] } }],
-  [{ blank: 3, base: "ring.geometric.nonneg.decay" }, { name: "The term dial 3 sets", inc: { fit: ["[3]-Y^\\top Y", "Y\\ge0"], learning: ["\\langle yy^\\top\\rangle-M"] } }],
+  [{ blank: 1, base: "gauss.signed.p2_0" }, { name: "The term set by normalization", inc: { learning: ["\\langle yy^\\top\\rangle-[1]"], fit: ["[1]"] } }],
+  [{ blank: 2, base: "ring.geometric.signed.decay" }, { name: "The term set by factor shape", inc: { inference: ["+[2]"], fit: ["[2]"] } }],
+  [{ blank: 3, base: "ring.geometric.nonneg.decay" }, { name: "The term set by the similarity table", inc: { fit: ["[3]-Y^\\top Y", "Y\\ge0"], learning: ["\\langle yy^\\top\\rangle-M"] } }],
   [["ring.shifted.nonneg.decay", { online: true }], { name: "Symmetric NMF of the shifted similarity", inc: { learning: ["yx^\\top-W", "yy^\\top-M", "\\alpha\\,y-\\theta"] }, exc: { learning: ["\\langle"] } }],
   [{ settings: { norm: "whitening", shape: "linear", matrix: "geometric" }, dataset: "ring" }, { id: "ring.geometric.signed.whiten", name: "PCA whitening" }],
   [{ settings: { norm: "decay", shape: "rectified", matrix: "predictive" } }, { id: "rotation.predictive.nonneg.decay", inc: { compact: ["y\\ge0", "\\tilde x"] } }],
-  ["kmeans", { kind: "kmeans", name: "k-means (Lloyd's algorithm)", inc: { inference: ["\\lVert x-Ay\\rVert^2"], learning: ["the mean of its points", "an empty group keeps its centre"], fit: ["\\lVert X-AY\\rVert^2"] } }],
+  ["kmeans", { kind: "kmeans", name: "k-means (Lloyd's algorithm)", inc: { inference: ["\\lVert x-Ay\\rVert^2", "\\arg\\min_{y\\in\\{e_1,\\dots,e_k\\}}"], learning: ["the mean of its points", "an empty group keeps its centre"], fit: ["\\lVert X-AY\\rVert^2"] } }],
+  // the exact forms (exact: true, for dropdowns): coefficients, the cost's λ, the tables as formulas, dormant units
+  [["ring.shifted.nonneg_l1.decay", { exact: true }], { inc: { inference: ["over live units"], fit: ["\\tfrac14T^{-2}", "K-\\alpha\\mathbf 1\\mathbf 1^\\top", "\\lambda\\langle\\mathbf 1^\\top y\\rangle", "Y\\ge0"] } }],
+  [["rotation.predictive.nonneg.decay", { exact: true }], { inc: { fit: ["cGG^\\top"] } }],
+  [["gauss.signed.p2_0", { exact: true }], { inc: { fit: ["\\tfrac14T^{-2}\\lVert K-Y^\\top Y\\rVert^2"] }, exc: { inference: ["over live units"] } }],
+  [["ring.geometric.signed.p1_5", { online: true }], { inc: { compact: ["yy^\\top-M^{p-1}", "not local"] }, exc: { compact: ["\\langle"] } }],
   ["not.a.preset", { kind: "unavailable" }],
 ];
+// no constants or prefactors in the default forms of any preset (decision E5): checked for every id below
+const NO_CONST = ["\\beta", "\\gamma", "\\eta", "T^{-2}", "T^2", "cGG", "\\mathbf 1\\mathbf 1^\\top", "\\lambda\\langle"];
 async function eqTests(box) {
   const rows = [], fails = [];
   const check = (what, ok, got, want) => { rows.push([what, ok, got, want]); if (!ok) fails.push(what); };
@@ -218,7 +236,7 @@ async function eqTests(box) {
   // 2. meaning
   for (const [state, want] of EXPECT) {
     const [st, opt] = Array.isArray(state) ? state : [state, {}];
-    const r = resolve(st, opt), label = (typeof st === "string" ? st : JSON.stringify(st)) + (opt.online ? " (online)" : "");
+    const r = resolve(st, opt), label = (typeof st === "string" ? st : JSON.stringify(st)) + (opt.online ? " (online)" : "") + (opt.exact ? " (exact)" : "");
     if (want.kind) check(`${label}: kind`, r.kind === want.kind, r.kind, want.kind);
     if (want.id) check(`${label}: id`, r.id === want.id, r.id, want.id);
     if (want.name) check(`${label}: header`, r.name === want.name, r.name, want.name);
@@ -229,6 +247,11 @@ async function eqTests(box) {
     if (want.changed) check(`${label}: dials changed from the plain circuit`, JSON.stringify(r.changed) === JSON.stringify(want.changed), JSON.stringify(r.changed), JSON.stringify(want.changed));
     for (const [f, subs] of Object.entries(want.inc || {})) for (const s of subs) check(`${label}: ${f} has ${s}`, (r.text[f] || "").includes(s), r.text[f], s);
     for (const [f, subs] of Object.entries(want.exc || {})) for (const s of subs) check(`${label}: ${f} lacks ${s}`, !(r.text[f] || "").includes(s), r.text[f], "not " + s);
+  }
+  for (const id of PRESET_IDS) {
+    const t = resolve(id).text, all = [t.inference, t.learning, t.fit, t.compact].join(" ");
+    const hit = NO_CONST.filter(c => all.includes(c));
+    check(`${id}: no constants in the default forms`, !hit.length, hit.join(", ") || "none", "none");
   }
   report(box, "resolver", rows, fails);
 }
@@ -415,7 +438,7 @@ function hero(box, sel) {
   sel.on((a, src) => { if (src !== circ) circ.highlight(a == null ? null : { kind: "y", i: a }); });
   // the three dials in their order, each with its badge (the hero's dial controls are one of the badge's places)
   const dials = ui.h("div", { class: "u-controls" });
-  const dialLabel = n => `${DIALS[n - 1].name} <span class="mute">· ${DIALS[n - 1].brain}</span>`;
+  const dialLabel = n => DIALS[n - 1].name;   // the dial's one name, with its badge as the symbol (decision E2)
   ui.dial({ parent: dials, label: dialLabel(1), symbol: ui.dialBadgeHtml(1), value: "pca", options: [{ value: "pca", label: "decay", note: "$\\Delta M \\propto yy^\\top - M$ ($p = 2$)" }, { value: "white", label: "whitening", note: "$\\Delta M \\propto yy^\\top - I$ ($p = 1$)" }] });
   ui.dial({ parent: dials, label: dialLabel(2), symbol: ui.dialBadgeHtml(2), value: "nn", options: [{ value: "lin", label: "linear", note: "linear neurons" }, { value: "nn", label: "rectified", note: "rectified neurons, that is nonnegative factors" }, { value: "sp", label: "sparse", note: "linear neurons with an $\\ell_1$ activity cost" }] });
   ui.dial({ parent: dials, label: dialLabel(3), symbol: ui.dialBadgeHtml(3), value: "geo", options: [{ value: "geo", label: "geometric", note: "$K = X^\\top X$" }, { value: "shift", label: "shifted", note: "$K - \\alpha\\,\\mathbf{1}\\mathbf{1}^\\top$" }, { value: "pred", label: "predictive", disabled: true, reason: "not offered with this activity constraint (fake reason)" }] });

@@ -3,7 +3,9 @@
 // beside the textbook one). Both draw the lab's files in site/data/cookbook/ (schema: that folder's README.md).
 //
 //   import * as entries from "./entries.js";
-//   const e = await entries.load("parts");          // one file through the adapter toEntry(); cached, shared
+//   const e = await entries.load("parts");          // one file through the adapter toEntry(); cached, shared;
+//                                                    // a failed load is not cached
+//   entries.attempt(el, id, render, what)            // loading line, render(e) on arrival, Retry on failure
 //   entries.row(parent, e, { name, algorithm, sentence, id });       // a gallery row (five columns)
 //   entries.card(parent, e, recipe);                                 // a cookbook card (recipe: sec_cookbook.js)
 //   entries.details(e) -> HTML string: dataset, preprocessing, algorithm, from the file
@@ -23,17 +25,36 @@ const FILE = { compression: "pca", grouping: "clustering", parts: "nmf", unmixin
 const NP = "not provided";
 
 // ---------------------------------------------------------------- loading and the adapter
+// Each file loads on its own: a failure affects only its row or card, and is not cached (a retry fetches again).
 const cache = new Map();
 export function load(id) {
   if (!cache.has(id)) {
-    cache.set(id, fetch(`data/cookbook/${FILE[id]}.json`).then(r => {
+    const p = fetch(`data/cookbook/${FILE[id]}.json`).then(r => {
       if (!r.ok) throw new Error(`data/cookbook/${FILE[id]}.json: HTTP ${r.status}`);
       return r.json();
-    }).then(j => toEntry(j, id)));
+    }).then(j => toEntry(j, id));
+    cache.set(id, p);
+    p.catch(() => { if (cache.get(id) === p) cache.delete(id); });
   }
   return cache.get(id);
 }
-export const loadAll = () => Promise.all(ORDER.map(load));
+// attempt(el, id, render, what): a loading line in `el`, then render(entry) once the file arrives (render fills
+// `el`); on failure a one-line message with a Retry button in `el`. Resolves to the entry, or null on failure.
+export function attempt(el, id, render, what = "this example") {
+  const go = () => {
+    el.classList.remove("en-failed");
+    el.replaceChildren(ui.h("p", { class: "mute en-wait", text: `Loading ${what}…` }));
+    return load(id).then(e => { el.replaceChildren(); render(e); return e; }, err => {
+      console.warn(err);
+      el.classList.add("en-failed");
+      const btn = ui.h("button", { type: "button", class: "en-retry", text: "Retry" });
+      btn.addEventListener("click", () => { go().then(e => { if (e) el.dispatchEvent(new CustomEvent("entryload", { detail: e })); }); });
+      el.replaceChildren(ui.h("p", { class: "en-err", role: "alert" }, `Could not load ${what} (${FILE[id]}.json). `, btn));
+      return null;
+    });
+  };
+  return go();
+}
 
 // toEntry(json): the file as the page reads it. Renames only; `missing` lists required keys the file lacks.
 const STATUS = { reproduced: "reproduced", one_extra_block: "extra", partly: "partly", not_reproduced: "not" };
@@ -102,7 +123,7 @@ const dot = (ctx, x, y, r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * M
 const square = (W, H, m, pad = 6) => { const s = Math.min(W, H) - 2 * pad, ox = (W - s) / 2, oy = (H - s) / 2; return { X: v => ox + s / 2 + v / m * s / 2, Y: v => oy + s / 2 - v / m * s / 2, s, ox, oy }; };
 function frame(ctx, W, H) { ctx.strokeStyle = P.line2; ctx.lineWidth = 1; ctx.strokeRect(.5, .5, W - 1, H - 1); }
 function cross(ctx, x, y, r, color, w = 2.2) { ctx.strokeStyle = P.surface; ctx.lineWidth = w + 2.5; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x - r, y + r); ctx.lineTo(x + r, y - r); ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(); }
-// stacked traces: series = [{y: [...], color, dash?}], rows = how many lanes; each lane its own [lo, hi]
+// stacked traces: series = [{y: [...], color, band?, width?}], rows = how many lanes; each lane its own [lo, hi]
 function paintTraces(ctx, W, H, lanes) {
   const n = lanes.length, gap = 4, lh = (H - gap * (n - 1)) / n;
   lanes.forEach((lane, r) => {
@@ -111,7 +132,9 @@ function paintTraces(ctx, W, H, lanes) {
     for (const s of lane) {
       const N = s.y.length; ctx.beginPath();
       s.y.forEach((v, i) => { const x = i / (N - 1) * (W - 1); i ? ctx.lineTo(x, sc(v)) : ctx.moveTo(x, sc(v)); });
-      ctx.strokeStyle = s.color; ctx.lineWidth = s.width ?? 1.2; ctx.setLineDash(s.dash ? [3, 2.5] : []); ctx.stroke(); ctx.setLineDash([]);
+      // band: a wide pale line drawn under the others (the true source), visible where a thin line lies on it
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.strokeStyle = s.band ? withAlpha(s.color, .38) : s.color; ctx.lineWidth = s.band ? 4.5 : (s.width ?? 1.2); ctx.stroke();
     }
   });
 }
@@ -120,20 +143,27 @@ function paintTraces(ctx, W, H, lanes) {
 // A small canvas playing the frames, paused by default (never autoplays, so reduced motion is respected), with
 // play/pause and a frame slider. onFrame(j) lets linked panels mark the current frame's point.
 const MOVIE_FPS = 8;   // playback speed only (the file gives no frame rate)
+// The noisy frame (what the circuit sees) with the same frame without noise, small, beside it, so the ball is visible.
 function movie(el, e, { size = 96, onFrame } = {}) {
-  const F = e.data.frames, g = e.data.g, T = F[0].length;
-  const range = [-0.6, 1.6];
+  const F = e.data.frames, Cl = e.data.clean, g = e.data.g, T = F[0].length;
+  const range = [-0.7, 1.2];
   const box = ui.h("div", { class: "en-movie" });
   const cvHost = ui.h("div", { class: "en-movie-cv" });
+  const clHost = Cl ? ui.h("div", { class: "en-movie-cl" }) : null;
   let j = 0, playing = false, acc = 0, loop = null;
   const btn = ui.h("button", { type: "button", class: "en-play", "aria-label": "play the movie", text: "▶" });
   const sl = ui.h("input", { type: "range", min: 0, max: T - 1, step: 1, value: 0, "aria-label": "movie frame", class: "en-slider" });
   const lab = ui.h("span", { class: "en-fr", text: `frame 1 of ${T}` });
-  box.append(cvHost, ui.h("div", { class: "en-movie-ctl" }, btn, sl), lab);
+  box.append(ui.h("div", { class: "en-movie-pair", style: { maxWidth: `${Math.round(size * 1.5) + 8}px` } },
+    ui.h("div", { class: "en-movie-f" }, cvHost, ui.h("span", { class: "en-fr", text: "as seen" })),
+    clHost ? ui.h("div", { class: "en-movie-f" }, clHost, ui.h("span", { class: "en-fr", text: "no noise" })) : null),
+  ui.h("div", { class: "en-movie-ctl" }, btn, sl), lab);
   el.append(box);
-  const v = viz(cvHost, { height: W => W, maxW: size, draw: (ctx, W) => paintImage(ctx, 0, 0, W, col(F, j), g, "ink", range),
-    tip: () => ["the movie", [{ name: "frame", value: `${j + 1} of ${T}` }, { name: "pixels", value: `${g} × ${g}` }]] });
-  const show = k => { j = (k + T) % T; v.redraw(); sl.value = j; lab.textContent = `frame ${j + 1} of ${T}`; onFrame?.(j); };
+  const v = viz(cvHost, { height: W => W, maxW: size, draw: (ctx, W) => paintImage(ctx, 0, 0, W, col(F, j), g, "seq", range),
+    tip: () => ["the movie, with its pixel noise", [{ name: "frame", value: `${j + 1} of ${T}` }, { name: "pixels", value: `${g} × ${g}` }]] });
+  const vc = clHost ? viz(clHost, { height: W => W, maxW: Math.round(size / 2), draw: (ctx, W) => paintImage(ctx, 0, 0, W, col(Cl, j), g, "seq", [0, 1]),
+    tip: () => ["the same frame without noise", [{ name: "frame", value: `${j + 1} of ${T}` }]] }) : null;
+  const show = k => { j = (k + T) % T; v.redraw(); vc?.redraw(); sl.value = j; lab.textContent = `frame ${j + 1} of ${T}`; onFrame?.(j); };
   const set = on => {
     playing = on; btn.textContent = on ? "❚❚" : "▶"; btn.setAttribute("aria-label", on ? "pause the movie" : "play the movie");
     if (on && !loop) loop = ui.animate(box, dt => { acc += dt; if (acc >= 1 / MOVIE_FPS) { acc = 0; show(j + 1); } });
@@ -141,7 +171,7 @@ function movie(el, e, { size = 96, onFrame } = {}) {
   };
   btn.addEventListener("click", () => set(!playing));
   sl.addEventListener("input", () => { set(false); show(+sl.value); });
-  return { get frame() { return j; }, pause: () => set(false), destroy() { set(false); v.destroy(); } };
+  return { get frame() { return j; }, pause: () => set(false), destroy() { set(false); v.destroy(); vc?.destroy(); } };
 }
 // the phase index of movie frame j (data.phase[i] belongs to frame first_past_frame + i), or -1
 const phaseIndex = (e, j) => { const i = j - (e.data.first_past_frame ?? 0); return i >= 0 && i < (e.data.phase?.length ?? 0) ? i : -1; };
@@ -229,7 +259,7 @@ const CELLS = {
       { label: `${X.length} recordings`, role: "x", mount: h => viz(h, { height: 100, maxW: 150, draw: (c, W, H) => paintTraces(c, W, H, X.map(r => [{ y: cut(r), color: ink() }])), tip: ["data: the mixtures", [{ name: "shown", value: `first ${n} samples` }]] }) },
       { label: "recordings × times", role: "x", mount: h => viz(h, { height: 3 * 11, maxW: 140, draw: (c, W, H) => paintMatrix(c, 0, 0, W, H, X.length, X[0].length, (i, j) => X[i][j], "seq"), tip: ["the table X", []] }) },
       { label: `${Y.length} codes over time`, role: "y", mount: h => viz(h, { height: 100, maxW: 230, draw: (c, W, H) => paintTraces(c, W, H, Y.map(r => [{ y: cut(standardise(r)), color: ink() }])), tip: ["codes: FastICA's outputs", [{ name: "shown", value: `first ${n} samples, unit variance` }]] }) },
-      { label: "the sources (dashed)", role: "y", mount: h => viz(h, { height: 100, maxW: 140, draw: (c, W, H) => paintTraces(c, W, H, S.map((r, i) => [{ y: cut(standardise(r)), color: P.mute, dash: true }, { y: cut(standardise(Y[i])), color: P.ink2, width: .9 }])), tip: ["true sources (dashed) under the codes", (e.reference.corr || []).map((r, i) => ({ name: names[i] || `source ${i + 1}`, value: `r = ${r}` }))] }) },
+      { label: "codes on the true sources (pale)", role: "y", mount: h => viz(h, { height: 100, maxW: 140, draw: (c, W, H) => paintTraces(c, W, H, S.map((r, i) => [{ y: cut(standardise(r)), color: P.role.y, band: true }, { y: cut(standardise(Y[i])), color: P.ink2, width: .9 }])), tip: ["the true sources (pale, wide) under the codes", (e.reference.corr || []).map((r, i) => ({ name: names[i] || `source ${i + 1}`, value: `r = ${(+r).toFixed(4)}` }))] }) },
     ];
   },
   dynamics(e, shared) {
@@ -277,7 +307,8 @@ export function row(parent, e, t) {
 }
 
 // ---------------------------------------------------------------- the cookbook card's two (or three) panels
-// One renderer and one scale for the textbook and circuit panels of each card.
+// One renderer for the textbook and circuit panels of each card; points share one scale per card, images and traces
+// are each scaled on their own.
 const PANELS = {
   compression(e) {
     const A = e.reference.scores, B = e.circuit.Y, cols = pcaAngleColors(e), m = absMax(A[0], A[1], B[0], B[1]) * 1.06;
@@ -301,9 +332,9 @@ const PANELS = {
   },
   unmixing(e) {
     const S = e.data.S, n = 150, cut = a => a.slice(0, n);
-    const p = (Y, tip) => h => viz(h, { height: 96, draw: (c, W, H) => paintTraces(c, W, H, Y.map((r, i) => [{ y: cut(standardise(S[i])), color: P.mute, dash: true }, { y: cut(standardise(r)), color: P.ink2, width: 1.1 }])), tip });
-    return [{ label: "FastICA", mount: p(e.reference.Y, ["textbook: FastICA's outputs over the true sources (dashed)", []]) },
-      { label: "circuit, stage 2", mount: p(e.stage2.Y, ["circuit: stage 2's outputs over the true sources (dashed)", []]) }];
+    const p = (Y, tip) => h => viz(h, { height: 96, draw: (c, W, H) => paintTraces(c, W, H, Y.map((r, i) => [{ y: cut(standardise(S[i])), color: P.role.y, band: true }, { y: cut(standardise(r)), color: P.ink2, width: 1.1 }])), tip });
+    return [{ label: "FastICA", mount: p(e.reference.Y, ["textbook: FastICA's outputs on the true sources (pale)", []]) },
+      { label: "circuit, stage 2", mount: p(e.stage2.Y, ["circuit: stage 2's outputs on the true sources (pale)", []]) }];
   },
   dynamics(e) {
     const shared = { frame: -1 }, A = e.reference.past_variates, B = e.circuit.Y_in_reference_basis, cols = phaseColors(e), m = absMax(A[0], A[1], B[0], B[1]) * 1.06, loops = [];
@@ -315,7 +346,10 @@ const PANELS = {
 };
 
 // ---------------------------------------------------------------- the cookbook card
-// recipe: {name, badge, stages, edges, eq: [per stage: null | {settings} | {tex}], learn, compute, match, caveat, note?}
+// recipe: {name, badge, stages, edges?, eq: [per stage: null | {settings} | {tex}], learn, compute, key?, result,
+//          details (HTML: criterion, counts, controls, caveat), wide?}
+// The card is the verdict, the wiring, the two lines, the answers side by side and one result line; the criterion
+// and every count are one click away in its own Details.
 export function card(parent, e, rc, { id } = {}) {
   const el = parent.querySelector?.(`#${id}`) || ui.h("article", { id: id || null });
   el.className = `en-card${rc.wide ? " en-wide" : ""}`;
@@ -338,7 +372,7 @@ export function card(parent, e, rc, { id } = {}) {
   el.append(ui.h("dl", { class: "en-lines" },
     ui.h("dt", { text: "synapses learn" }), ui.h("dd", { html: rc.learn }),
     ui.h("dt", { text: "activity computes" }), ui.h("dd", { html: rc.compute })));
-  // the answers, side by side on one scale
+  // the answers, side by side
   const panels = ui.h("div", { class: "en-panels" });
   for (const pn of PANELS[e.id](e)) {
     const host = ui.h("div", { class: "en-viz" });
@@ -347,8 +381,8 @@ export function card(parent, e, rc, { id } = {}) {
   }
   el.append(panels);
   if (rc.key) el.append(ui.h("p", { class: "en-key", html: rc.key }));
-  if (rc.note) el.append(ui.h("p", { class: "en-note", html: rc.note }));
-  el.append(ui.h("p", { class: "en-match", html: rc.match }), ui.h("p", { class: "en-caveat", html: rc.caveat }));
+  el.append(ui.h("p", { class: "en-result", html: rc.result }));
+  el.append(ui.h("details", { class: "en-det" }, ui.h("summary", { text: "Details" }), ui.h("div", { class: "en-det-b", html: rc.details })));
   ui.renderMath(el);
   if (!el.isConnected) parent.append(el);
   return { el, destroy() { comps.flat().forEach(c => c?.destroy?.()); } };

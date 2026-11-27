@@ -18,12 +18,10 @@
 #versus .versus-eq { font-size: 14.5px; line-height: 1.45; display: grid; gap: 1px; align-content: start; overflow-x: auto; overflow-y: hidden; }
 #versus .versus-eq > div { white-space: nowrap; }
 #versus .versus-eq > .versus-pars { font: 12.5px/1.5 var(--sans); color: var(--mute); white-space: normal; }
-#versus .versus-fitbadge { font: 600 10px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; border: 1px dashed var(--mute-2); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 4px; }
 #versus .versus-views { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 10px; align-items: end; margin-top: auto; }
 #versus .versus-codebox, #versus .versus-matbox { min-width: 0; }
 #versus .versus-code { display: flex; justify-content: center; }
 #versus .versus-matbox .chart-title { min-height: 2.7em; align-items: flex-end; flex-wrap: wrap; }
-#versus .versus-mt { font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
 #versus .versus-who { display: none; }
 
 #versus .versus-badge { align-self: center; display: grid; justify-items: center; gap: 3px; text-align: center; padding: 0 6px; }
@@ -32,7 +30,6 @@
 #versus .versus-badge-val { font: 650 13px/1.3 var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
 #versus .versus-badge-k { font: 11px/1.3 var(--sans); color: var(--mute); min-height: 2.6em; }
 
-#versus .versus-chart { margin-top: 10px; }
 
 /* a narrow view (a phone, or the rail beside a mid-width figure): the panels dissolve into one grid, the
    algorithm's equations on top and the two codes and matrices side by side, so the figure is not drawn twice */
@@ -67,12 +64,17 @@
 #versus .versus-tscroll { margin: 4px 0 2px; }
 #versus .versus-table { font-size: 14px; line-height: 1.42; }
 #versus .versus-table thead th { font-size: 12.5px; color: var(--mute); }
-#versus .versus-table thead th:nth-child(1) { width: 27%; }
-#versus .versus-table thead th:nth-child(2) { width: 36%; }
+#versus .versus-table thead th:nth-child(2) { width: 18%; }
+#versus .versus-table thead th:nth-child(3) { width: 34%; }
 #versus .versus-table tbody th[scope="row"] { font-weight: 600; color: var(--fg); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-2); padding: 6px 8px; }
 #versus .versus-table td { color: var(--ink-2); padding-top: 6px; padding-bottom: 6px; }
 #versus .versus-table .dial-badge { margin-right: 5px; vertical-align: -.12em; }
-#versus .versus-table tbody tr:last-child > * { border-bottom: 0; }
+/* the dial column: each dial's badge and its one name, spanning that dial's rows; groups ruled off from each other */
+#versus .versus-table .versus-gk { width: 134px; padding: 6px 10px 6px 0; vertical-align: top; text-align: left; font: 650 12.5px/1.4 var(--sans); color: var(--fg); }
+#versus .versus-table tbody .versus-gk { border-bottom: 1px solid var(--line); }
+#versus .versus-table .versus-gk .dial-badge { font-size: 11px; width: 19px; height: 19px; margin: -1px 7px 0 0; vertical-align: top; }
+#versus .versus-table tbody tr:last-child > * { border-bottom-color: var(--line); }
+#versus .versus-table tbody:last-child tr:last-child > *, #versus .versus-table tbody:last-child .versus-gk { border-bottom: 0; }
 
 /* phones: each row of the table becomes a short card, the parameter then two labelled lines */
 @container fig (max-width: 620px) {
@@ -80,6 +82,9 @@
   #versus .versus-table thead { display: none; }
   #versus .versus-table tbody tr { padding: 8px 0; border-bottom: 1px solid var(--line-2); }
   #versus .versus-table tbody tr:last-child { border-bottom: 0; }
+  #versus .versus-table tbody + tbody { border-top: 1px solid var(--line); }
+  #versus .versus-table .versus-gk { display: block; width: auto; border: 0; padding: 4px 0 4px; }
+  #versus .versus-table .versus-gk-none { display: none; }
   #versus .versus-table tbody th[scope="row"], #versus .versus-table td { border: 0; padding: 1px 0; }
   #versus .versus-table tbody th[scope="row"] { font-size: 15px; padding-bottom: 2px; }
   #versus .versus-table td { display: block; position: relative; padding-left: 6.4em; overflow-wrap: anywhere; }

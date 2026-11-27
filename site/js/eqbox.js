@@ -15,12 +15,17 @@
 //                                                                  // what it shows
 //     online: false,                    // true: one sample's yxᵀ, yyᵀ, y instead of the batch averages
 //     name: null,                       // override the header
+//     exact: false,                     // true: the exact forms (the fit's coefficient ¼T⁻², the cost's λ term, the
+//                                       // shifted and predictive tables as formulas, the dormant-unit convention),
+//                                       // for dropdowns. Default: no constants or prefactors, variants in words
+//     compare: false,                   // mode "compare" shows the "least squares, for comparison" rows only with
+//                                       // compare: true; without it, "compare" draws like "circuit"
 //   });
-//   box.set({ state, mode, mark, blank, reveal, online, name });   // any subset; maths is re-typeset only when the
-//                                                                  // formulas change (mark and reveal never re-typeset)
+//   box.set({ state, mode, mark, blank, reveal, online, name, exact, compare });   // any subset; maths is re-typeset
+//                                                                  // only when the formulas change (mark and reveal never re-typeset)
 //   box.info          // the current resolve() result;   box.el;   box.destroy()
 //
-//   resolve(state, {online, status}) -> {kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex],
+//   resolve(state, {online, status, exact}) -> {kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex],
 //     learning: [tex], fit: tex, fitLines: [tex], compact: tex, compactParts: [tex], nonlocal, replay,
 //     settings: {1, 2, 3}, changed: [n], p, dataset, text: {inference, learning, fit, compact}}
 //     (text: the same formulas as plain TeX, without the mark-up). Each array entry is one displayed line: one rule
@@ -29,8 +34,9 @@
 //   STATES: the resolver's table, keyed by the manifest's preset ids (site/data/presets.json `states`), holding each
 //     state's dials and spec exactly as the manifest writes them; the kit checks it against the manifest.
 //
-// Notation (blueprint 3.3, MATH.md 0 and 4): unit gains beta = gamma = 1 and no learning rates in the box; batch
-// averages <.>; constraints under the argmin, costs added; the fit keeps its coefficients. The terms each dial sets
+// Notation (blueprint 3.3, MATH.md 0 and 4; decision E5): unit gains beta = gamma = 1 and no learning rates in the
+// box; batch averages <.>; constraints under the argmin, costs added; the fit is ‖K − YᵀY‖² with its variants in
+// words ("subject to Y ≥ 0", "with the shifted table", "with an activity cost"), exact forms behind `exact`. The terms each dial sets
 // are wrapped so that marking a dial only toggles classes (eq-hl, with a 0.8 em badge just before the term).
 import { h, renderMath, MACROS, dialBadgeHtml } from "./ui.js";
 import { DIALS } from "./sections.js";
@@ -121,10 +127,10 @@ export function stripTex(tex) {
 // ---------------------------------------------------------------- the resolver
 // resolve(state, {online, status}): what a state computes, as the box shows it. Unknown ids resolve to the generic
 // `unavailable` entry; status: "unavailable" forces it (e.g. a greyed dial combination), "replay" marks a recording.
-export function resolve(state, { online = false, status = null } = {}) {
+export function resolve(state, { online = false, status = null, exact = false } = {}) {
   if (state === "kmeans" || state?.kind === "kmeans") return kmeans();
-  if (state && typeof state === "object" && state.blank) return blankOf(state.blank, state.base ?? PLAIN, { online });
-  if (state === "blank") return blankOf(1, PLAIN, { online });
+  if (state && typeof state === "object" && state.blank) return blankOf(state.blank, state.base ?? PLAIN, { online, exact });
+  if (state === "blank") return blankOf(1, PLAIN, { online, exact });
   let row;
   if (typeof state === "string") {
     const s = STATES[state];
@@ -137,7 +143,7 @@ export function resolve(state, { online = false, status = null } = {}) {
       : { id: null, dataset: state.dataset ?? null, ...d, alpha: d.matrix === "shifted" ? 0.2 : 0, lam: 0, status: "unshipped" };
   } else return unavailable(String(state), "no state given");
   if (status === "unavailable") return unavailable(row.id, "not offered");
-  const r = circuitOf(row, { online });
+  const r = circuitOf(row, { online, exact });
   if (status === "replay") r.replay = true;
   return r;
 }
@@ -161,42 +167,45 @@ function unavailable(id, why) {
 function kmeans() {
   return finish(base("kmeans", {
     id: "kmeans", name: "k-means (Lloyd's algorithm)",
-    inference: ["y=\\arg\\min_y\\lVert x-Ay\\rVert^2", "y=\\text{one 1, the rest 0}"],
+    // the constraint under the argmin (an unconstrained least-squares argmin is not the nearest centre), then what
+    // the symbol means
+    inference: ["y=\\arg\\min_{y\\in\\{e_1,\\dots,e_k\\}}\\lVert x-Ay\\rVert^2", CONT + "e_j:\\ \\text{one 1, the rest 0}"],
     learning: ["\\text{each centre}\\leftarrow\\text{the mean of its points}", "\\text{(an empty group keeps its centre)}"],
     fit: "\\lVert X-AY\\rVert^2",
   }));
 }
 
 // the circuit's formulas for one setting of the three dials (MATH.md 2.1-2.3, 4; unit gains)
-function circuitOf(row, { online }) {
+function circuitOf(row, { online, exact = false }) {
   const { penalty, constraint, matrix } = row, p = penalty === "decay" ? 2 : penalty === "whiten" ? 1 : +row.p;
   const kind = matrixKind(matrix), nn = constraint === "nonneg" || constraint === "nonneg_l1", l1 = constraint === "l1" || constraint === "nonneg_l1";
   const r = base("circuit", { id: row.id, dataset: row.dataset, p, replay: row.status === "replay", nonlocal: p !== 1 && p !== 2 });
   r.settings = { 1: settingName(1, penalty, p), 2: settingName(2, constraint), 3: settingName(3, matrix) };
   r.changed = [penalty !== "decay" && 1, constraint !== "signed" && 2, kind !== "geometric" && 3].filter(Boolean);
-  r.parts = { p, nn, l1, kind, penalty, constraint, matrix, online };
-  // names (blueprint 3.3 table; MATH.md 0.4, 4)
-  const pTxt = fmtP(p);
+  r.parts = { p, nn, l1, kind, penalty, constraint, matrix, online, exact };
+  // names (blueprint 3.3 table; MATH.md 0.4, 4). The signed PCA family analyses the second moment about zero, not
+  // the covariance (MATH.md 0.7, section 1: the ring's top uncentred mode is the constant one), and says so.
+  const pTxt = fmtP(p), UNC = "of the second moment (uncentred)", OUTSIDE = "features computed outside the circuit";
   if (row.status === "replay" && penalty === "whiten") { r.name = "PCA whitening with equal rates"; r.qualifier = "this run fails: a recording"; }
-  else if (matrix === "predictive_shuffled") { r.name = "Symmetric NMF of a shuffled predictive similarity (control)"; r.qualifier = "features computed offline"; }
+  else if (matrix === "predictive_shuffled") { r.name = "Symmetric NMF of a shuffled predictive similarity (control)"; r.qualifier = OUTSIDE; }
   else if (matrix === "increments_geometric") { r.name = "Symmetric NMF of the increments' similarities (control)"; }
   else if (kind === "predictive") {
     r.name = nn ? "Symmetric NMF of the predictive similarity" + (l1 ? ", with an activity cost" : "") : "Canonical-correlation (CCA) subspace of past scores";
-    r.qualifier = "features computed offline";
+    r.qualifier = OUTSIDE;
   } else if (kind === "shifted") {
     if (constraint === "signed") r.name = "Principal subspace of the shifted similarity";
     else if (constraint === "l1") r.name = "Similarity fit to the shifted similarity, with an activity cost";
     else { r.name = "Symmetric NMF of the shifted similarity" + (l1 ? ", with an activity cost" : ""); r.qualifier = "a nonnegative fit; negative targets cannot be met"; }
   } else if (constraint === "signed") {
-    if (p === 2) { r.name = "Principal subspace (PCA)"; r.qualifier = "uncentred: second moments about zero"; r.qualifierIn = "details"; }
-    else if (p === 1) r.name = "PCA whitening";
-    else { r.name = p < 2 ? `Between PCA and whitening (p = ${pTxt})` : `Sharpened PCA (p = ${pTxt})`; r.qualifier = "not a local rule"; }
+    if (p === 2) { r.name = "Principal subspace (PCA)"; r.qualifier = UNC; }
+    else if (p === 1) { r.name = "PCA whitening"; r.qualifier = UNC; }
+    else { r.name = p < 2 ? `Between PCA and whitening (p = ${pTxt})` : `Sharpened PCA (p = ${pTxt})`; r.qualifier = `${UNC}; not a local rule`; }
   } else if (constraint === "nonneg") { r.name = "Symmetric NMF of the input similarities"; r.qualifier = "not NMF of the data"; r.qualifierIn = "first"; }
   else if (constraint === "nonneg_l1") r.name = "Symmetric NMF of the input similarities, with an activity cost";
   else if (constraint === "l1") r.name = "Similarity fit with an activity cost";
   if (p !== 2 && constraint !== "signed") { r.qualifier = r.qualifier || "not certified for this activity constraint"; }
   if (r.nonlocal && !/not a local rule/.test(r.qualifier)) r.qualifier = r.qualifier ? r.qualifier + "; not a local rule" : "not a local rule";
-  Object.assign(r, formulas(r.parts, { online }));
+  Object.assign(r, formulas(r.parts, { online, exact }));
   return finish(r);
 }
 
@@ -204,7 +213,10 @@ function circuitOf(row, { online }) {
 // an expression too long for a 260 px rail breaks at a fixed point onto a continuation line (CONT, indented 1 em).
 const CONT = "\\quad ";
 const unCont = s => s.replace(/^\\quad /, "");
-function formulas({ p, nn, l1, kind, penalty, constraint }, { online, blank = null }) {
+// Two forms (decision E5): the default, shown in every mode, has no constants or prefactors beyond what the rules
+// need (unit gains; the fit is ‖K − YᵀY‖² with its variants named in words); `exact: true` gives the exact forms
+// (the fit's coefficient ¼T⁻², the cost's λ, the predictive table cGGᵀ, the dormant-unit convention), for dropdowns.
+function formulas({ p, nn, l1, kind, penalty, constraint }, { online, exact = false, blank = null }) {
   const avg = s => (online ? s : `\\langle ${s}\\rangle`);
   const xin = kind === "predictive" ? T(3, "\\tilde x") : "x";
   // inference: y = argmin_{constraint} 1/2 y'My - y'(drive) + cost. The constraint's badge stands before the argmin,
@@ -214,29 +226,59 @@ function formulas({ p, nn, l1, kind, penalty, constraint }, { online, blank = nu
   const drive = kind === "shifted" ? `(\\cW{W}${xin}${T(3, "-\\theta")})` : `\\cW{W}${xin}`;
   const body = `\\tfrac12\\,y^\\top \\cM{M}y-y^\\top ${drive}${cost}`;
   const inference = kind === "shifted" || l1 ? [head, CONT + body] : [`${head}\\ ${body}`];
+  // MATH.md 2.5: with a constrained or penalised response, a unit silent on every sample is frozen (dormant) and the
+  // problem is solved over the live units only
+  if (exact && constraint !== "signed") inference.push(CONT + "\\htmlClass{eq-cond}{\\text{over live units; dormant ones fixed at 0}}");
   // learning: one line per rule
   const mTerm = blank === 1 ? BLANK(1) : penalty === "decay" ? T(1, "M") : penalty === "whiten" ? T(1, "I") : T(1, "M^{p-1}");
   const learning = [`\\Delta \\cW{W}\\propto ${AVG(avg(`y${xin}^\\top`))}-W`,
     `\\Delta \\cM{M}\\propto ${AVG(avg("yy^\\top"))}-${mTerm}` + (penalty !== "decay" && penalty !== "whiten" && blank !== 1 ? TAG("not local") : "")];
   if (kind === "shifted") learning.push(T(3, `\\Delta\\theta\\propto\\alpha\\,${avg("y")}-\\theta`));
-  // what the two steps fit together: the main term, then (on its own line when long) the cost and the constraint
-  const cons = blank === 2 ? "" : nn ? T(2, "Y\\ge0") : "";
-  const fcost = blank === 2 ? `+${BLANK(2)}` : !l1 ? "" : constraint === "nonneg_l1" ? `+${T(2, "\\lambda\\langle\\mathbf 1^\\top y\\rangle")}` : `+${T(2, "\\lambda\\langle\\lVert y\\rVert_1\\rangle")}`;
-  const table = blank === 3 ? BLANK(3) : kind === "shifted" ? T(3, "K-\\alpha\\mathbf 1\\mathbf 1^\\top") : kind === "predictive" ? T(3, "cGG^\\top") : "K";
-  const withTail = (main, long) => {
-    if (!fcost && !cons) return [main];
-    if (!long) return [`${main}${fcost}${cons ? `,\\ ${cons}` : ""}`];
-    return fcost ? [main, CONT + fcost + (cons ? `,\\ ${cons}` : "")] : [`${main},`, CONT + cons];
-  };
+  // what the two steps fit together. Default: the main term, then the constraint ("subject to"), the table's variant
+  // and the cost in words, each a continuation line when the line would be long. Exact: the coefficients, the
+  // cost's λ term and the table as a formula.
+  const xf = kind === "predictive" ? "\\tilde x" : "x";
   let fitLines;
   if (blank === 1) fitLines = [BLANK(1)];
-  else if (penalty === "decay") fitLines = withTail(`\\tfrac14T^{-2}\\lVert ${table}-Y^\\top Y\\rVert^2`, l1 || kind === "shifted");
-  else if (penalty === "whiten") fitLines = withTail(`\\max\\ \\lVert\\langle y${kind === "predictive" ? "\\tilde x" : "x"}^\\top\\rangle\\rVert^2\\ \\text{with}\\ ${T(1, "\\langle yy^\\top\\rangle\\preceq I")}`, true);
-  else fitLines = [`-\\tfrac12\\lVert\\langle yx^\\top\\rangle\\rVert^2+${T(1, "\\tfrac{p-1}{2p}\\operatorname{tr}\\langle yy^\\top\\rangle^{p/(p-1)}")}`];
+  else if (exact) {
+    const cons = blank === 2 ? "" : nn ? T(2, "Y\\ge0") : "";
+    const fcost = blank === 2 ? `+${BLANK(2)}` : !l1 ? "" : constraint === "nonneg_l1" ? `+${T(2, "\\lambda\\langle\\mathbf 1^\\top y\\rangle")}` : `+${T(2, "\\lambda\\langle\\lVert y\\rVert_1\\rangle")}`;
+    const table = blank === 3 ? BLANK(3) : kind === "shifted" ? T(3, "K-\\alpha\\mathbf 1\\mathbf 1^\\top") : kind === "predictive" ? T(3, "cGG^\\top") : "K";
+    const withTail = (main, long) => {
+      if (!fcost && !cons) return [main];
+      if (!long) return [`${main}${fcost}${cons ? `,\\ ${cons}` : ""}`];
+      return fcost ? [main, CONT + fcost + (cons ? `,\\ ${cons}` : "")] : [`${main},`, CONT + cons];
+    };
+    if (penalty === "decay") fitLines = withTail(`\\tfrac14T^{-2}\\lVert ${table}-Y^\\top Y\\rVert^2`, l1 || kind === "shifted");
+    else if (penalty === "whiten") fitLines = withTail(`\\max\\ \\lVert\\langle y${xf}^\\top\\rangle\\rVert^2\\ \\text{with}\\ ${T(1, "\\langle yy^\\top\\rangle\\preceq I")}`, true);
+    else fitLines = [`-\\tfrac12\\lVert\\langle y${xf}^\\top\\rangle\\rVert^2+${T(1, "\\tfrac{p-1}{2p}\\operatorname{tr}\\langle yy^\\top\\rangle^{p/(p-1)}")}`];
+  } else {
+    const W_ = s => `\\text{${s}}`;
+    const consTerm = blank === 2 ? BLANK(2) : nn ? T(2, "Y\\ge0") : "";
+    const tails = [];
+    if (blank !== 2 && l1) tails.push(T(2, W_("with an activity cost")));
+    if (blank !== 3 && kind === "shifted") tails.push(T(3, W_("with the shifted table")));
+    if (blank !== 3 && kind === "predictive") tails.push(T(3, `${W_("with")}\\ K\\ ${W_("of")}\\ \\tilde x`));
+    const table = blank === 3 ? BLANK(3) : "K";
+    let main;
+    if (penalty === "decay") main = `\\lVert ${table}-Y^\\top Y\\rVert^2`;
+    else if (penalty === "whiten") main = `\\max\\ \\lVert\\langle y${xf}^\\top\\rangle\\rVert^2`;
+    else main = `-\\tfrac12\\lVert\\langle y${xf}^\\top\\rangle\\rVert^2+${T(1, "\\tfrac{p-1}{2p}\\operatorname{tr}\\langle yy^\\top\\rangle^{p/(p-1)}")}`;
+    // the constraint joins the main line when nothing else follows it; every further piece is its own continuation
+    // line (whitening: the covariance bound and the constraint share one "subject to")
+    const subj = s => `${W_("subject to")}\\ ${s}`;
+    let first;
+    if (penalty === "whiten") first = [main, CONT + subj(T(1, "\\langle yy^\\top\\rangle\\preceq I") + (consTerm ? `,\\ ${consTerm}` : ""))];
+    else if (!consTerm) first = [main];
+    else if (penalty === "decay" && !tails.length) first = [`${main}\\ ${blank === 2 ? consTerm : subj(consTerm)}`];
+    else first = [main, CONT + (blank === 2 ? consTerm : subj(consTerm))];
+    fitLines = [...first, ...tails.map(t => CONT + t)];
+  }
   const fit = fitLines.map(unCont).join(" ");
-  // compact: only the terms that differ from the plain circuit, each after its badge
+  // compact: only the terms that differ from the plain circuit, each after its badge (one sample's moments when
+  // online; the matrix power keeps its "not local" tag, since compact shows no header)
   const ch = [];
-  if (penalty !== "decay") ch.push(`${B(1)}\\Delta M\\propto\\langle yy^\\top\\rangle-${penalty === "whiten" ? "I" : "M^{p-1}"}`);
+  if (penalty !== "decay") ch.push(`${B(1)}\\Delta M\\propto${avg("yy^\\top")}-${penalty === "whiten" ? "I" : "M^{p-1}"}` + (penalty !== "whiten" ? TAG("not local") : ""));
   if (constraint !== "signed") ch.push(`${B(2)}${nn ? "y\\ge0" : ""}${nn && l1 ? ",\\ " : ""}${l1 ? (constraint === "nonneg_l1" ? "+\\lambda\\mathbf 1^\\top y" : "+\\lambda\\lVert y\\rVert_1") : ""}`);
   if (kind === "shifted") ch.push(`${B(3)}Wx-\\theta`);
   if (kind === "predictive") ch.push(`${B(3)}\\tilde x`);
@@ -252,12 +294,12 @@ function formulas({ p, nn, l1, kind, penalty, constraint }, { online, blank = nu
   return { inference, learning, fit, fitLines, compact, compactParts, rest, cmpInference, cmpLearning };
 }
 
-function blankOf(n, baseId, { online }) {
-  const b = resolve(baseId, { online });
+function blankOf(n, baseId, { online, exact }) {
+  const b = resolve(baseId, { online, exact });
   if (b.kind !== "circuit") return b;
-  const r = { ...b, kind: "blank", blank: n, base: b.id };
-  r.name = `The term dial ${n} sets`; r.nameHtml = `The term dial ${dialBadgeHtml(n)} sets`; r.qualifier = ""; r.qualifierIn = "box";
-  Object.assign(r, formulas(b.parts, { online, blank: n }));
+  const r = { ...b, kind: "blank", blank: n, base: b.id }, D = DIALS[n - 1];
+  r.name = `The term set by ${D ? D.name : `dial ${n}`}`; r.nameHtml = `The term set by ${dialBadgeHtml(n)} ${esc(D ? D.name : `dial ${n}`)}`; r.qualifier = ""; r.qualifierIn = "box";
+  Object.assign(r, formulas(b.parts, { online, exact, blank: n }));
   return finish(r);
 }
 
@@ -269,7 +311,7 @@ const TIER = {
 };
 const ALL = ["tiers", "inference", "learning", "fit", "name"];
 export function eqbox(el, o = {}) {
-  let st = { state: PLAIN, mode: "circuit", mark: [], blank: null, reveal: ALL, online: false, name: null, ...o };
+  let st = { state: PLAIN, mode: "circuit", mark: [], blank: null, reveal: ALL, online: false, name: null, exact: false, compare: false, ...o };
   const head = h("div", { class: "eq-head" }), nameEl = h("div", { class: "eq-name" }), qual = h("div", { class: "eq-qual" });
   head.append(nameEl, qual);
   const tier = id => {
@@ -311,15 +353,16 @@ export function eqbox(el, o = {}) {
       head.hidden = mode === "compact";
       if (r.replay) nameEl.append(h("span", { class: "eq-replay", text: "replay" }));
     }
-    const tk = JSON.stringify([mode, r.id, r.kind, r.blank, st.online, r.inference, r.learning, r.fitLines, r.compact]);
+    const cmp = mode === "compare" && st.compare === true && !!r.cmpInference;   // the least-squares rows only on request
+    const tk = JSON.stringify([mode, cmp, r.id, r.kind, r.blank, st.online, r.inference, r.learning, r.fitLines, r.compact]);
     if (tk === texKey) return;
     texKey = tk;
     const g = TIER[mode === "kmeans" || mode === "rest" ? mode : "circuit"];
-    inf.gl.textContent = g.inference; lrn.gl.textContent = g.learning + (st.online && mode !== "kmeans" ? " · one sample" : "");
+    inf.gl.textContent = g.inference; lrn.gl.textContent = g.learning + (st.online && mode !== "kmeans" && mode !== "rest" ? " · one sample" : "");
     inf.lines.replaceChildren(); lrn.lines.replaceChildren(); fitLines.replaceChildren(); compactLine.replaceChildren();
     // compact: the changed terms in a row that wraps between dials, never inside one
     if (mode === "compact") { (r.compactParts || [r.compact]).forEach(s => compactLine.append(tex(s))); return; }
-    if (mode === "compare" && r.cmpInference) {
+    if (cmp) {
       inf.lines.append(labelled("least squares, for comparison", r.cmpInference, "eq-cmp"), labelled("circuit", r.inference));
       lrn.lines.append(labelled("least squares, for comparison", r.cmpLearning, "eq-cmp"), labelled("circuit", r.learning));
     } else {
@@ -368,11 +411,12 @@ export function eqbox(el, o = {}) {
 
   function set(d = {}) {
     const prev = st; st = { ...st, ...d };
-    const needResolve = !info || d.state !== undefined && d.state !== prev.state || d.online !== undefined && d.online !== prev.online || d.blank !== undefined && d.blank !== prev.blank;
+    const needResolve = !info || d.state !== undefined && d.state !== prev.state || d.online !== undefined && d.online !== prev.online || d.blank !== undefined && d.blank !== prev.blank
+      || d.exact !== undefined && !!d.exact !== !!prev.exact;
     if (needResolve) {
       info = st.blank && !(typeof st.state === "object" && st.state?.blank) && st.state !== "kmeans"
-        ? resolve({ blank: st.blank, base: typeof st.state === "string" && st.state !== "blank" ? st.state : PLAIN }, { online: st.online })
-        : resolve(st.state, { online: st.online });
+        ? resolve({ blank: st.blank, base: typeof st.state === "string" && st.state !== "blank" ? st.state : PLAIN }, { online: st.online, exact: !!st.exact })
+        : resolve(st.state, { online: st.online, exact: !!st.exact });
       if (st.mode === "kmeans" && info.kind !== "kmeans") info = resolve("kmeans");
       infoEl.textContent = "";
     }

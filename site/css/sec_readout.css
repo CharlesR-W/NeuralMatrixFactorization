@@ -9,6 +9,7 @@
 #readout .ro-col { min-width: 0; display: grid; gap: 8px 14px; align-content: start; }
 #readout .ro-col[data-step="weights"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 #readout .ro-col[data-step="weights"] > .ro-col-h { grid-column: 1 / -1; }
+#readout .ro-grid[data-at="weights"] > .ro-col[data-step="weights"] { grid-column: 1 / -1; }   /* step 1: the weights fill the view */
 #readout .ro-col-h { font: 700 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); padding-bottom: 4px; border-bottom: 1px solid var(--line-2); }
 #readout .ro-panel { min-width: 0; }
 #readout .ro-panel > .chart-title { min-height: 2.7em; align-items: flex-end; flex-wrap: wrap; }

@@ -7,7 +7,11 @@
 #intro .intro-side { display: grid; gap: 14px; align-content: start; }
 #intro .intro-cols { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: flex-start; }
 @container fig (min-width: 980px) {
-  #intro .intro-tpl-in { grid-template-columns: 600px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  /* factorPic stacks below 600 px of host width, and draws this toy about 300 px wide at the left of its host: the
+     host keeps 600 px and runs on under the side column, which starts after the drawn blocks (no layer panel) */
+  #intro .intro-tpl-in { grid-template-columns: 330px minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  #intro .intro-fp { width: 600px; }
+  #intro .intro-side { position: relative; }
   #intro .intro-side { padding-top: 6px; }
   #intro .intro-imgs { grid-template-columns: repeat(4, 34px); }
 }
@@ -58,7 +62,8 @@
 
 /* the movie (dynamics) */
 #intro .en-movie { display: grid; gap: 4px; justify-items: stretch; min-width: 0; }
-#intro .en-movie-cv { width: min(72px, 100%); }
+#intro .en-movie-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 8px; }
+#intro .en-movie-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 #intro .en-movie-cv canvas { image-rendering: pixelated; }
 #intro .en-movie-ctl { display: flex; align-items: center; gap: 6px; width: 140px; max-width: 100%; }
 #intro .en-play { flex: none; width: 26px; height: 22px; border: 1px solid var(--line); border-radius: 5px; background: var(--wash); color: var(--fg); font: 11px/1 var(--sans); cursor: pointer; padding: 0; }
@@ -75,11 +80,17 @@
   #intro .en-row > .en-cell::before { font: 650 10px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); }
   #intro .en-row > .en-data::before { content: "data"; }
   #intro .en-row > .en-table::before { content: "→ the table"; }
-  #intro .en-row > .en-factors::before { content: "→ its two factors"; }
-  #intro .en-row > .en-meaning::before { content: "→ what they mean"; }
+  #intro .en-row > .en-factors::before { content: "→ what comes out"; }
+  #intro .en-row > .en-meaning::before { content: "→ what it means"; }
 }
 @container fig (max-width: 420px) {
   #intro .en-row { column-gap: 12px; }
   #intro .en-pair { grid-template-columns: minmax(0, 1fr); }
 }
 #intro .en-box { min-width: 0; }
+
+/* a row whose file is loading or failed: one line in the row's place, with a Retry */
+#intro .en-slot > .en-wait, #intro .en-slot > .en-err { margin: 0; padding: 14px 0; min-height: 60px; box-sizing: border-box; border-bottom: 1px solid var(--line-2); font: 13px/1.45 var(--sans); }
+#intro .en-err { color: var(--fg); }
+#intro .en-retry { margin-left: 6px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--wash); color: var(--fg); font: 12.5px/1.4 var(--sans); cursor: pointer; }
+#intro .en-retry:hover { border-color: var(--mute-2); }
