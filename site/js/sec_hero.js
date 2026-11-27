@@ -115,12 +115,13 @@ export async function init(root, ctx) {
   L.side.append(nowBox, dialBox, switchBox, trBox, statBox, mapBox);
 
   // below: target and response Gram (or output covariance), objective and residual, spectrum
+  const jTitle = title();
   const gTargetBox = ui.h("div"), gRespBox = ui.h("div"), jBox = ui.h("div"), rBox = ui.h("div"), specBox = ui.h("div");
   const gTargetTitle = title(), gRespTitle = title(), specTitle = title(ui.h("span", { html: "Output spectrum against the prediction $s_i=\\gamma(\\sigma_i/\\beta)^{p-1}$" }));
   const gNote = ui.h("div", { class: "hero-gnote mute" });
   const pT = panel("hero-gt", gTargetTitle, gTargetBox), pR = panel("hero-gr", gRespTitle, gRespBox, gNote);
   L.view.append(ui.h("div", { class: "hero-low" },
-    panel("hero-jc", title(ui.h("span", { text: "Objective J(Y) of the current setting" })), jBox),
+    panel("hero-jc", jTitle, jBox),
     panel("hero-rc", title(ui.h("span", { text: "Learning residual, log scale" })), rBox)));
   const pS = panel("hero-spec", specTitle, specBox);
   L.below.append(pT, pR, pS);
@@ -151,7 +152,7 @@ export async function init(root, ctx) {
   const currentDials = () => run.info?.dials || C.dialsOf(m, C.BASELINE);
   function transitionHint(toId) {
     if (!toId || toId === run.id) return "";
-    if (run.kind === "live" && m.warmTransition(run.id, toId)) return "Certified warm start: keeps W, M and θ if this run has converged";
+    if (run.kind === "live" && run.mode === "batch" && m.warmTransition(run.id, toId)) return "Certified warm start: keeps W, M and θ if this batch run has converged";
     return "Restarts the circuit from this setting's own initial condition";
   }
   function refreshDials() {
@@ -212,7 +213,16 @@ export async function init(root, ctx) {
   ui.controls({ parent: L.side, advanced: [seedSel, modeSeg, modeHelp, edgeSeg, sweepT], advancedLabel: "More controls: seed, online learning, edges" });
 
   // ------------------------------------------------------------------ fixed widgets
-  const circ = circuit(circBox, { nIn: 16, nOut: 7, W: new Float64Array(112), M: new Float64Array(49), height: 300,
+  const circTip = hit => {   // always the actual weights and activity, also when the edges show update terms
+    if (!last || !run.info) return null;
+    const S = run.info, D = S.D, k = S.k, s0 = D.order[Math.min(stim, D.T - 1)];
+    if (hit.kind === "x") return ui.tipRows(`input ${hit.i + 1}`, [{ name: "value for this stimulus", value: ui.fmt(D.X.a[hit.i * D.T + s0]), color: "--c-x", shape: "square" }]);
+    let bj = 0, bv = 0; for (let j = 0; j < D.d; j++) { const v = last.W[hit.i * D.d + j]; if (Math.abs(v) > Math.abs(bv)) { bv = v; bj = j; } }
+    return ui.tipRows(`neuron ${hit.i + 1}`, [{ name: "response to this stimulus", value: last.Y ? ui.fmt(last.Y[hit.i * D.T + s0]) : "–", color: "--c-y", shape: "dot" },
+      { name: `largest weight W, from input ${bj + 1}`, value: ui.fmt(bv), color: "--c-W", shape: "line" },
+      { name: "self-weight M (gain 1/M)", value: ui.fmt(last.M[hit.i * k + hit.i]), color: "--c-M", shape: "line" }]);
+  };
+  const circ = circuit(circBox, { nIn: 16, nOut: 7, W: new Float64Array(112), M: new Float64Array(49), height: 300, tooltip: circTip,
     onHover: hit => sel.set(hit?.kind === "y" ? hit.i : null, circ) });
   sel.on((a, src) => {
     if (src !== circ) circ.highlight(a == null ? null : { kind: "y", i: a });
@@ -250,7 +260,7 @@ export async function init(root, ctx) {
         tooltip: (a, i) => { setStim(D.order.indexOf(i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: ring ? "stimulus angle" : "rotation phase", value: `${Math.round(D.angles[i] * 180 / Math.PI)}°` }, { name: "response", value: ui.fmt(last ? last.Y[a * D.T + i] : NaN), color: cols[a], shape: "line" }]); },
         onHover: a => { sel.set(a, v.fields); if (a == null) stimHover = false; } });
       fieldNote.innerHTML = ring
-        ? (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1" ? "Ticks outside the ring: the circular mean of each neuron's row of $W$ over the inputs' preferred angles: read from $W$ and the code alone, it is the field's circular mean, not its peak (MATH.md 7.2)." : "Dots on the base circle are the stimuli; the dark dot is the one shown in the circuit.")
+        ? (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1" ? "Ticks outside the ring: the circular mean of each neuron's current row of $W$ over the inputs' preferred angles. At a batch fixed point it equals the field's circular mean (not its peak) up to the code's aliasing; during learning the two can differ (MATH.md 7.2)." : "Dots on the base circle are the stimuli; the dark dot is the one shown in the circuit.")
         : "Each dot is one time step, placed at its rotation phase; the units never see the phase, only the features $\\tilde x$.";
     }
     ui.renderMath(fieldNote);
@@ -287,12 +297,16 @@ export async function init(root, ctx) {
       v.gt = heatmap(gTargetBox, { ...common, values: S.target, role: "K", zlabel: "target", onHover: (s) => setStim(s, s != null) });
       v.gr = heatmap(gRespBox, { ...common, values: new Float32Array(D.T * D.T), role: "G", zlabel: "$(Y^\\top Y)_{st}$", onHover: (s) => setStim(s, s != null) });
       linkHeatmaps([v.gt, v.gr]);
-      gNote.innerHTML = S.spec.p === 2 ? "At $p=2$ the objective is the squared distance between these two maps (eq. 3 in the derivation)." : "At $p\\ne2$ the objective is not this Gram distance (eq. 2); the maps are shown for comparison.";
+      gNote.innerHTML = S.spec.p === 2
+        ? `At $p=2$ the objective's fitting term is the squared distance between these two maps, divided by $4\\gamma T^2$ (eq. 3)${S.spec.psi === "l1" || S.spec.psi === "nonneg_l1" ? "; the activity cost $\\langle\\psi\\rangle$ comes on top" : ""}.`
+        : S.spec.p === 1 ? "With the whitening target the lateral weights enforce the constraint $C_{yy}\\preceq\\gamma I$ instead of fitting these maps; they are shown for comparison."
+        : "At $p\\ne2$ the objective is eq. 2, not the distance between these maps; they are shown for comparison.";
       ui.renderMath(gNote);
     }
     ui.renderMath(gTargetTitle); ui.renderMath(gRespTitle);
     // curves
     jBox.replaceChildren(); rBox.replaceChildren();
+    jTitle.replaceChildren(ui.h("span", { text: S.spec.p === 1 ? "Objective J(Y), smooth part (the constraint is tracked separately)" : "Objective J(Y) of the current setting" }));
     v.jc = lineChart(jBox, { series: [], height: 150, xlabel: run.mode === "online" ? "epochs" : "batch steps", legend: false });
     v.rc = lineChart(rBox, { series: [], height: 150, ylog: true, yrange: [3e-5, 30], xlabel: run.mode === "online" ? "epochs" : "batch steps", legend: false, refs: run.mode === "online" ? [] : [{ y: 1e-4, label: "criterion 10⁻⁴" }] });
     // spectrum
@@ -399,16 +413,16 @@ export async function init(root, ctx) {
     statBox.replaceChildren();
     const unit = run.mode === "online" ? "epoch" : run.kind === "replay" ? "step (replay)" : "batch step";
     const items = [{ key: "step", label: unit, fmt: fmtStep },
-      { key: "lr", label: "learning residual", fmt: fmtSci, help: "max of ‖ΔW‖/‖βW‖, ‖ΔM‖/‖γM^(p−1)‖ (and θ): zero at a fixed point" },
+      { key: "lr", label: "learning residual", fmt: fmtSci, help: "max of ‖⟨yxᵀ⟩ − βW‖/‖βW‖, ‖⟨yyᵀ⟩ − γM^(p−1)‖/‖γM^(p−1)‖ and the θ term (manifest conventions.learn_residual): zero at a fixed point" },
       { key: "J", label: "objective J(Y)", fmt: v => ui.fmt(v, 4), help: "the reduced objective, eq. 2 of the derivation (at p = 1 its smooth part)" },
-      ...(S.spec.p === 2 ? [{ key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 1), help: "‖(γ/β)K_α − YᵀY‖ / ‖(γ/β)K_α‖: the objective at p = 2, up to scale and a constant" }] : [])];
+      ...(S.spec.p === 2 ? [{ key: "gram", label: "relative Gram mismatch", fmt: v => ui.fmtPct(v, 1), help: "e = ‖A − YᵀY‖ / ‖A‖ with A = (γ/β)K_α. At p = 2 the objective's fitting term is ‖A‖²e²/(4γT²), plus a constant; sparse settings add the activity cost" }] : [])];
     const D = S.D, psi = S.spec.psi;
     if (S.theory) items.push({ key: "spec", label: "spectrum vs prediction", fmt: v => ui.fmtPct(v, 1), help: "largest relative gap between a learned output variance and γ(σ/β)^(p−1)" });
     if (S.spec.p === 1) items.push({ key: "wv", label: "‖⟨yyᵀ⟩ − γI‖", fmt: v => ui.fmt(v, 2), help: "how far the outputs are from white" });
     else if (S.theory) items.push({ key: "rho", label: "ρ = η_M/η_W vs ρ*", fmt: v => v, help: "local stability needs ρ > ρ* (MATH.md 4.2.3)" });
     if (D.kind === "ring" && !S.theory) {
       items.push({ key: "live", label: "live units", fmt: v => `${v} of ${S.k}` });
-      items.push(psi === "signed" ? { key: "neg", label: "negative responses", fmt: v => ui.fmtPct(v, 0) } : { key: "width", label: "median field support", fmt: v => `${Math.round(v)}°`, help: "stimuli with a nonzero response, times 3°; not a contiguous arc" });
+      items.push(psi === "signed" ? { key: "neg", label: "negative among active responses", fmt: v => ui.fmtPct(v, 0), help: "share of responses below −10⁻⁶ of the largest |response|, among those with magnitude above that level" } : { key: "width", label: "median field support", fmt: v => `${Math.round(v)}°`, help: "per live unit: 3° times the number of stimuli with response above 10⁻⁶ of that unit's peak (not a contiguous arc); median over live units" });
     }
     if (D.kind === "rotation" && psi !== "signed") items.push({ key: "lock", label: "phase lock (mean)", fmt: v => ui.fmt(v, 3) }, { key: "decode", label: "decode error, in-sample", fmt: v => `${ui.fmt(v, 2)}°`, help: "population-vector decode of the phase; 90° is chance" });
     if (D.kind === "rotation" && psi === "signed") items.push({ key: "r2", label: "cos/sin fit R², mean", fmt: v => ui.fmt(v, 3) });
@@ -470,8 +484,8 @@ export async function init(root, ctx) {
       synNote.innerHTML = W
         ? "The input-output product pushes the weight up; the decay pulls it back in proportion to its size. They are equal at a fixed point, where $W=\\langle yx^\\top\\rangle/\\beta$."
         : sy.a === sy.b
-          ? `The self-weight sets the neuron's gain $1/M_{aa}$. ${p === 1 ? "With the whitening target it settles where $\\langle y_a^2\\rangle=\\gamma$." : p === 2 ? "At a fixed point $M_{aa}=\\langle y_a^2\\rangle/\\gamma$: a neuron with more power has lower gain." : "The subtracted term is an entry of a matrix power of $M$: it needs the whole matrix, so this rule is not local."}`
-          : `Because the connection is $-M$, co-active neurons come to inhibit each other more: anti-Hebbian. ${p === 1 ? "The target is 0 off the diagonal, so learning stops only when the two neurons are uncorrelated." : p === 2 ? "Learning stops where $M_{ab}=\\langle y_ay_b\\rangle/\\gamma$." : "The subtracted term is an entry of a matrix power of $M$: it needs the whole matrix, so this rule is not local."}`;
+          ? `The self-weight sets the neuron's active-branch gain $1/M_{aa}$. ${p === 1 ? "With the whitening target it settles where $\\langle y_a^2\\rangle=\\gamma$." : p === 2 ? "At a fixed point $M_{aa}=\\langle y_a^2\\rangle/\\gamma$: a neuron with more power has lower gain." : "The subtracted term is an entry of a matrix power of $M$: it needs the whole matrix, so this rule is not local."}`
+          : `Because the connection is $-M$, the product term pushes co-active neurons towards inhibiting each other more: anti-Hebbian. ${p === 1 ? "The target is 0 off the diagonal, so learning stops only where the uncentred co-activation $\\langle y_ay_b\\rangle$ is zero." : p === 2 ? "Learning stops where $M_{ab}=\\langle y_ay_b\\rangle/\\gamma$." : "The subtracted term is an entry of a matrix power of $M$: it needs the whole matrix, so this rule is not local."}`;
       ui.renderMath(synNote);
     } else synChart?.setCursor(last.t);
   }
@@ -479,21 +493,23 @@ export async function init(root, ctx) {
   // ------------------------------------------------------------------ status text
   function nowText(S) {
     const d = S.desc;
-    nowBox.innerHTML = `<div class="hero-now-k">In the circuit now</div><div class="hero-now-t">${d.title}${run.kind === "replay" ? ' <span class="zoo-status">replay</span>' : ""}</div>${d.gist ? `<div class="hero-now-g">${d.gist}</div>` : ""}`;
+    nowBox.innerHTML = `<div class="hero-now-k">In the circuit now</div><div class="hero-now-t">${d.title}${run.kind === "replay" ? ' <span class="zoo-status">replay</span>' : ""}</div>${d.gist ? `<div class="hero-now-g"><span class="hero-now-src">The lab's batch runs:</span> ${d.gist}</div>` : ""}`;
     ui.renderMath(nowBox);
   }
   function onlineNote(S) {
     if (run.mode !== "online") return "";
     const D = S.D.kind;
     const q = D === "gauss" ? { 1: "0.2-1.7%", 2: "0.1-0.4%", 3: "0.5-3.2%" }[S.spec.p] : null;
-    return ` <b>Online:</b> one stimulus per update in a shuffled order, at a constant rate for the certified ${S.entry.online.epochs} epochs; the weights keep fluctuating around the fixed point. In the lab's runs (seeds 0-2) the endpoint objective was ${q ? `within ${q} of` : "within $5\\times10^{-4}$ (relative) of"} the batch run's.`;
+    return ` <b>Online:</b> one stimulus per update in a shuffled order, at a constant rate for the certified ${S.entry.online.epochs} epochs; the weights keep fluctuating around the fixed point. In the lab's runs (seeds 0-2) the endpoint objective was ${q ? `within ${q} of` : "within $5\\times10^{-4}$ (relative) of"} the batch run's of the same seed${q ? `${S.spec.p === 1 ? " (its smooth part)" : ""}, and the output spectrum within ${{ 1: "4.0-6.2%", 2: "4.7-7.1%", 3: "5.5-23.7%" }[S.spec.p]} of the batch spectrum` : ""}. Online runs were validated for seeds 0-2 only. In this mode the edge view and the synapse panel show batch update terms at the current weights, not the last single-sample update.`;
   }
   function setSwitch(html) { switchBox.innerHTML = html; ui.renderMath(switchBox); switchBox.hidden = !html; }
   function stateNotes(S) {
     const e = S.entry, out = [];
     if (e.init.kind === "warm") out.push(`The lab's recipe starts this preset from the converged ${C.describe(e.init.source).short}. That is a choice of solution: from random starts most seeds lost units, and some fewer-unit solutions reach a lower objective (MATH.md 4.5).`);
-    if (e.note && run.kind !== "replay") out.push(C.prettyReason(e.note, true));
-    if (S.D.kind === "rotation") out.push("The features $\\tilde x=Bp$ were computed offline from inverse covariances of the whole run: that step is not local, and this is not the learning rule of Zenari and colleagues.");
+    if (e.id === "ring.geometric.signed.whiten") out.push("Whitening this code is stiff: the preset uses $\\eta_W=0.005$; from random starts 4 of 5 runs converged at 0.01 and none at 0.02.");
+    else if (e.note && run.kind !== "replay") out.push(C.prettyReason(e.note, true));
+    if (S.D.name === "rotation_geom") out.push("The inputs are the raw increments $p_t$, rescaled to unit mean squared norm; no predictive features are involved.");
+    else if (S.D.kind === "rotation") out.push("The features $\\tilde x=Bp$ were computed offline from inverse covariances of the whole run: that step is not local, and this is not the learning rule of Zenari and colleagues.");
     return out.join(" ");
   }
 
@@ -589,6 +605,9 @@ export async function init(root, ctx) {
     modeSeg.set(run.mode); modeSeg.setDisabled("online", !entry.online);
     modeHelp.innerHTML = entry.online ? "Online learning is certified for this preset (one stimulus per update)." : "Online learning is not certified for this preset; it runs in batch mode.";
     seedSel.set(run.seed);
+    seedSel.select.disabled = run.kind === "replay";
+    [...seedSel.select.options].forEach((o, i) => { o.disabled = run.mode === "online" && i > 2; });
+    drawLegend();
     refreshDials();
     if (!keepSyn) { syn = null; synPin = null; }
     // the transition message
@@ -618,13 +637,14 @@ export async function init(root, ctx) {
 
   function renderDetails(S) {
     const e = S.entry, r = e.rates, sp = S.spec, ex = e.expected?.["steps_to_1e-04"];
+    const ar = run.mode === "online" ? { eta_W: e.online.eta, eta_M: e.online.eta * r.eta_M / r.eta_W, eta_theta: e.online.eta * r.eta_theta / r.eta_W } : r;
     const box = ctx.slot("details");
-    box.innerHTML = `Batch learning: each step infers $Y$ for all ${S.D.T} stimuli exactly (a Cholesky solve for signed outputs, coordinate descent to a residual of $10^{-10}$ otherwise), then updates $W$, $M$ and $\\theta$ together from the batch averages. "Converged" means a learning residual below $10^{-4}$, the manifest's criterion for the browser.
-      <br><b>Now:</b> <code>${e.id}</code> on ${S.D.ds.label || S.D.name}; $k=${e.k}$ neurons, $\\lambda=${sp.lam}$, $\\alpha=${sp.alpha}$, $p=${sp.p}$, $\\beta=${sp.beta}$, $\\gamma=${sp.gamma}$; rates $\\eta_W=${r.eta_W}$, $\\eta_M=${r.eta_M}$, $\\eta_\\theta=${r.eta_theta}$ ($\\rho=${+(r.eta_M / r.eta_W).toPrecision(3)}$).
+    box.innerHTML = `In batch mode each step infers $Y$ for all ${S.D.T} stimuli (a Cholesky solve for signed outputs, coordinate descent to a residual of $10^{-10}$ otherwise), then updates $W$, $M$ and $\\theta$ together from the batch averages. "Converged" means a learning residual below $10^{-4}$, the manifest's criterion for the browser.
+      <br><b>Now:</b> <code>${e.id}</code> on ${S.D.ds.label || S.D.name}; $k=${e.k}$ neurons, $\\lambda=${sp.lam}$, $\\alpha=${sp.alpha}$, $p=${sp.p}$, $\\beta=${sp.beta}$, $\\gamma=${sp.gamma}$; ${run.mode === "online" ? "online" : "batch"} rates $\\eta_W=${+ar.eta_W.toPrecision(3)}$, $\\eta_M=${+ar.eta_M.toPrecision(3)}$, $\\eta_\\theta=${+ar.eta_theta.toPrecision(3)}$ ($\\rho=${+(r.eta_M / r.eta_W).toPrecision(3)}$).
       Start: ${e.init.kind === "random" ? `random $W$ (scale ${e.init.w_scale}), $M=${e.init.m0}I$, $\\theta=0$` : `the converged ${e.init.source}`}.
-      ${ex ? `Validation (seeds 0-4): ${ex.min}-${ex.max} steps to the criterion; step budget ${e.live_budget_steps}.` : ""}
+      ${run.kind === "replay" ? "A replay of seed 0's run, which stopped at the step cap; none of the five validation seeds crossed the criterion." : ex && ex.min >= 0 ? `Validation (batch, seeds 0-4): ${ex.min}-${ex.max} steps to the criterion; step budget ${e.live_budget_steps}.` : ""}
       ${e.online ? `Online recipe: rate ${e.online.eta} for ${e.online.epochs} epochs.` : ""}
-      Inputs in the circuit: the ${S.D.d} input coordinates; the network is drawn with every synapse above 3% of the largest.`;
+      The circuit shows the ${S.D.d} input coordinates; feedforward and off-diagonal lateral edges are drawn when above 3% of a fixed display scale (the converged weights' largest entry), and self-weights are not drawn.`;
     ui.renderMath(box);
   }
 
@@ -646,8 +666,8 @@ export async function init(root, ctx) {
     const upd = edgeMode === "updates";
     legendBox.replaceChildren(ui.legend({ items: [
       { label: "input x", color: "--c-x", shape: "input" }, { label: "neuron y", color: "--c-y", shape: "ring" },
-      { label: upd ? "update > 0" : "weight > 0", color: "--c-div-7", shape: "line" }, { label: upd ? "update < 0" : "weight < 0", color: "--c-div-1", shape: "line" }] }).el);
-    if (upd) legendBox.append(ui.h("div", { class: "mute hero-legnote", text: "Edges show the current update, product term minus decay (or target) term. They fade as learning reaches its fixed point." }));
+      { label: upd ? "update > 0" : "entry of W or M > 0", color: "--c-div-7", shape: "line" }, { label: upd ? "update < 0" : "entry < 0", color: "--c-div-1", shape: "line" }] }).el);
+    if (upd) legendBox.append(ui.h("div", { class: "mute hero-legnote", text: run.mode === "online" ? "Edges show the batch update terms at the current weights (product term minus decay or target term), per unit rate; an online run's single-sample updates differ." : "Edges show the current update, product term minus decay (or target) term, per unit rate. They fade as learning reaches its fixed point." }));
   }
   drawLegend();
 

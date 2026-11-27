@@ -35,7 +35,7 @@ export async function init(root, ctx) {
     if (e.status === "replay") out.push("replay");
     if (e.spec.p !== 1 && e.spec.p !== 2) out.push("not local");
     if (e.init.kind === "warm") out.push("warm start");
-    if (e.dataset.startsWith("rotation")) out.push("features offline");
+    if (e.dataset === "rotation_pred" || e.dataset === "rotation_shuf") out.push("features offline");
     return out.join(" · ");
   };
 
@@ -96,7 +96,7 @@ export async function init(root, ctx) {
   // how to read a card, beside the baseline
   const how = ui.h("aside", { class: "zoo-how", html: `<p class="zoo-how-t">How to read a card</p>
     <p><b>Thumbnail.</b> Each neuron's response over the dataset, drawn on a circle at the stimulus angle (ring code) or the rotation phase (predictive presets: the mean over 10° bins). Rectified codes are coloured by each field's preferred angle, signed codes by neuron. For the Gaussian set: learned output variances (dots) against the prediction (dashed).</p>
-    <p><b>Dials.</b> <span class="hz-chg">Marked</span> settings differ from this baseline; so do the marked terms of the objective and the rule. The rule lists the response curve, then the two plasticity rules.</p>
+    <p><b>Dials.</b> <span class="hz-chg">Marked</span> settings differ from this baseline; so do the marked terms of the objective and the rule. The rule lists the response curve, then the plasticity rules per sample (batch learning averages the products); shifted settings also learn the threshold $\\theta$. Groups follow the dial a card is mainly about.</p>
     <p><b>Tags.</b> <i>not local</i>: the lateral rule needs a matrix power of $M$. <i>warm start</i>: the run starts from a converged dense tiling, a chosen solution. <i>features offline</i>: the inputs $\\tilde x=Bp$ were computed outside the circuit.</p>
     <p><b>Readout.</b> What can be read off $W$ and $M$ at a fixed point, with $\\theta$ or the code's constant-sum vector $v$ where they appear; <a href="#readout">section 7</a> gives the conditions.</p>` });
   ctx.slot("base").append(how);
@@ -107,25 +107,25 @@ export async function init(root, ctx) {
   const reasonOf = (mt, cn, pn) => C.prettyReason(grid.find(c => c.matrix === mt && c.constraint === cn && c.penalty === pn)?.reason, true);
   const FAILS = [
     { key: "nnwhite", tag: "diverged", noload: "Greyed out in the circuit", title: "Nonnegative outputs with a whitening target", dials: { matrix: "geometric", constraint: "nonneg", penalty: "whiten" },
-      stat: "16 / 16", statSub: "runs diverged (k = 9)",
-      objective: "$\\min\\,-\\tfrac12\\lVert C_{yx}\\rVert_F^2$ s.t. $C_{yy}\\preceq I$, $Y\\ge0$",
-      why: `${reasonOf("geometric", "nonneg", "whiten")} Two of two runs with $k=7$ diverged too.` },
+      stat: "16 / 16", statSub: "runs lost positive definiteness (k = 9)",
+      objective: "$\\min\\,-\\tfrac12\\lVert C_{yx}\\rVert_F^2$ s.t. $C_{yy}\\preceq\\gamma I$, $Y\\ge0$",
+      why: reasonOf("geometric", "nonneg", "whiten") },
     { key: "shiftl1", tag: "seed-dependent", noload: "Greyed out in the circuit", title: "Shifted signed sparse", dials: { matrix: "shifted", constraint: "l1", penalty: "decay" },
-      stat: "3–4", statSub: "distinct optima in 5 seeds",
+      stat: "3–4", statSub: "distinct final objective values in 5 seeds",
       objective: "$\\tfrac1{4T^2}\\lVert K_\\alpha-Y^\\top Y\\rVert_F^2+\\lambda\\langle\\lVert y\\rVert_1\\rangle$",
       why: reasonOf("shifted", "l1", "decay") },
     { key: "rho1", tag: "replay of a failure", id: "gauss.signed.whiten_rho1", title: "Whitening with equal rates", dials: { matrix: "gauss", constraint: "signed", penalty: "whiten" },
       objective: "$\\min\\,-\\tfrac12\\lVert C_{yx}\\rVert_F^2$ s.t. $C_{yy}\\preceq I$",
       why: "On this spectrum stability needs $\\rho=\\eta_M/\\eta_W>\\rho^*=1.27$; at $\\rho=1$ the principal fixed point is linearly unstable (proved). The lab ships the failed run as a replay; at $\\rho=2$ it converges (the Gaussian card above)." },
-    { key: "p3slow", tag: "unstable", noload: "Shipped at ρ = 8 instead", title: "$p=3$ on the ring with $\\rho\\le2$", dials: { matrix: "geometric", constraint: "signed", penalty: "p=3" },
+    { key: "p3slow", tag: "unstable", noload: "Shipped at ρ = 8 instead", title: "$p=3$ on the ring with $\\rho=1$ or $2$", dials: { matrix: "geometric", constraint: "signed", penalty: "p=3" },
       stat: "40 / 40", statSub: "runs failed at ρ = 1 or 2",
       objective: "$-\\tfrac12\\lVert C_{yx}\\rVert_F^2+\\tfrac13\\operatorname{tr}C_{yy}^{3/2}$",
-      why: "Residual 0.3-0.7 after 30000 steps. Both ratios are below $\\rho^*=5.42$, so the principal fixed point is linearly unstable there. With $\\rho=8$ it converges (the $p=3$ card above)." },
+      why: "Residual 0.3-0.7 after 30000 steps. Both ratios are below $\\rho^*=5.42$, so the principal fixed point of the continuous-time flow is linearly unstable there. With $\\rho=8$ it converges (the $p=3$ card above)." },
     { key: "k9", tag: "uneven", noload: "Not shipped: the site uses k = 7", title: "Positivity alone with nine neurons", dials: { matrix: "geometric", constraint: "nonneg", penalty: "decay" },
       stat: "CV 0.10–0.17", statSub: "spacing of the fields, k = 9",
       objective: "$\\tfrac1{4T^2}\\lVert K-Y^\\top Y\\rVert_F^2,\\ Y\\ge0$",
       why: "With $k=9$ and no shift, four seeds reach the same objective to six digits with unevenly spaced fields of about 260°, still drifting after 20000 steps. \"Positivity alone tiles evenly\" is not general, so the site ships $k=7$." },
-    { key: "random", tag: "loses units", noload: "Not shipped: the sparse presets start warm", title: "Sparse codes from random starts", dials: { matrix: "shifted", constraint: "nonneg_l1", penalty: "decay" },
+    { key: "random", tag: "loses units", noload: "Not shipped: the nonnegative sparse presets start warm", title: "Sparse codes from random starts", dials: { matrix: "shifted", constraint: "nonneg_l1", penalty: "decay" },
       stat: "5–6 of 7", statSub: "units survive in most seeds",
       objective: "$\\tfrac1{4T^2}\\lVert K_\\alpha-Y^\\top Y\\rVert_F^2+\\lambda\\langle\\mathbf 1^\\top y\\rangle,\\ Y\\ge0$",
       why: "From random starts most seeds end with five or six live units, and some of these reach a lower objective than the seven-unit solution. The shipped sparse nonnegative presets start from the converged dense tiling: a chosen solution, not evidence of a global optimum." },

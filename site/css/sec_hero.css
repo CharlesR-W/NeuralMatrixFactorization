@@ -93,3 +93,4 @@
 /* keep repaints of the live views local to their panel */
 #hero .hero-panel, #hero .hero-tr, #hero .u-stats { contain: layout paint; }
 #hero .hero-circ .circuit, #hero .hero-fields .chart { will-change: contents; }
+#hero .hero-now-src { color: var(--mute); }
