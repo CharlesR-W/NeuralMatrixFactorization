@@ -58,6 +58,7 @@ export async function init(root, ctx) {
       for (const f of rp.frames) { wmax = Math.max(wmax, maxAbs(f.W)); mmax = Math.max(mmax, maxAbs(f.M)); moff = Math.max(moff, maxAbs(f.M, true)); }
       const last = rp.frames[rp.frames.length - 1], Y = E.circuit.infer(E.circuit.stateFromJSON(last), D.X, spec).Y;
       for (const v of Y.a) ymax = Math.max(ymax, Math.abs(v));
+      if (D.kind === "gauss") { const F = filtersEig(E.Mat.from(last.W), E.Mat.from(last.M), D); for (const v of F.a) fmax = Math.max(fmax, Math.abs(v)); }
     } else {
       const fx = await m.fixture(id), a = fx.init, b = fx.batch.final;
       // ranges from the converged state (early frames may clip): the learned weights are what the colours resolve
@@ -238,6 +239,7 @@ export async function init(root, ctx) {
         onHover: a => sel.set(a, v.fields) });
       v.fields.highlight = a => v.fields.mark(a == null ? null : a, null);
       fieldNote.innerHTML = "At the principal fixed point all the weight sits on the first four eigendirections, in an arbitrary rotation (MATH.md 4.2).";
+      ui.renderMath(fieldTitle);
     } else {
       const ring = D.kind === "ring";
       fieldTitle.append(ui.h("span", { text: ring ? "Each neuron's response over the 120 stimuli on the ring" : "Each neuron's response over the rotation's phase (400 time steps)" }));
@@ -375,7 +377,8 @@ export async function init(root, ctx) {
       const R = E.readouts;
       if (S.theory) {
         const sp = R.outputSpectrum(Y), th = S.theory.output_variance, idx = th.map((_, i) => i + 1);
-        views.sc?.update({ series: [{ name: "predicted", x: idx, y: th, dash: true, color: "--mute" }, { name: "learned: eigenvalues of ⟨yyᵀ⟩", x: idx, y: sp.slice(0, th.length), points: true, color: "--fg" }] });
+        const lo = Math.min(...th) / 30, hi = Math.max(...th) * 4;   // fixed range; a collapsed mode is drawn on the floor
+        views.sc?.update({ yrange: [lo, hi], series: [{ name: "predicted", x: idx, y: th, dash: true, color: "--mute" }, { name: "learned: eigenvalues of ⟨yyᵀ⟩ (floored at the axis)", x: idx, y: sp.slice(0, th.length).map(v => Math.min(hi, Math.max(lo, v))), points: true, color: "--fg" }] });
         ex.spec = Math.max(...th.map((t, i) => Math.abs(sp[i] - t) / t));
       }
       if (D.kind === "ring") { const fs = R.fieldStats(Y, D.ds.theta); ex.live = fs.nLive; ex.width = fs.widthMedian; ex.neg = fs.fracNegative; }
@@ -488,7 +491,7 @@ export async function init(root, ctx) {
   function setSwitch(html) { switchBox.innerHTML = html; ui.renderMath(switchBox); switchBox.hidden = !html; }
   function stateNotes(S) {
     const e = S.entry, out = [];
-    if (e.init.kind === "warm") out.push(`Starts from ${C.describe(e.init.source).short} at its criterion, the lab's recipe. This is a choice of solution: from random starts most seeds lost units, and some fewer-unit solutions reach a lower objective (MATH.md 4.5).`);
+    if (e.init.kind === "warm") out.push(`The lab's recipe starts this preset from the converged ${C.describe(e.init.source).short}. That is a choice of solution: from random starts most seeds lost units, and some fewer-unit solutions reach a lower objective (MATH.md 4.5).`);
     if (e.note && run.kind !== "replay") out.push(C.prettyReason(e.note, true));
     if (S.D.kind === "rotation") out.push("The features $\\tilde x=Bp$ were computed offline from inverse covariances of the whole run: that step is not local, and this is not the learning rule of Zenari and colleagues.");
     return out.join(" ");
@@ -520,7 +523,7 @@ export async function init(root, ctx) {
         pushTrace(f);
         last = f;
         drawLight(f, { circuitToo: f.done || tick % 2 === 0 });   // the circuit's SVG every other tick
-        if (f.done || tick % HEAVY_EVERY === 0) drawHeavy(f);
+        if (f.done || run.kind === "replay" || tick % HEAVY_EVERY === 0) drawHeavy(f);
         return f;
       },
       onSeek: f => { draw(f); },
@@ -537,7 +540,7 @@ export async function init(root, ctx) {
   function doneLabel(s) {
     if (s.reason === "criterion") {
       const ex = run.info.entry.expected?.["steps_to_1e-04"], fresh = segs.length === 1;
-      return `converged at step ${fmtStep(s.n)} (learning residual < 10⁻⁴)${fresh && ex ? `; the lab's five seeds took ${ex.min}-${ex.max}` : ""}`;
+      return `converged at step ${fmtStep(s.n)} (learning residual < 10⁻⁴)${fresh && ex ? `; the lab's five seeds took ${ex.min === ex.max ? ex.min : `${ex.min}-${ex.max}`}` : ""}`;
     }
     if (s.reason === "epochs") return `${s.n} epochs: the certified length of an online run`;
     if (s.reason === "M_not_pd") return "stopped: M lost positive definiteness";
@@ -591,7 +594,7 @@ export async function init(root, ctx) {
     // the transition message
     const prevName = prev ? C.describe(prev).short : "";
     let msg = "";
-    if (kind === "warm") msg = `<b>Warm start.</b> Kept $W$, $M$ and $\\theta$ from the converged ${prevName}: a transition the lab certified from this point. Steps count on from the switch.`;
+    if (kind === "warm") msg = `<b>Warm start.</b> Kept $W$, $M$ and $\\theta$ from the converged run of the previous setting (${prevName}): a transition the lab certified from that point. Steps count on from the switch.`;
     else if (run.kind === "replay") msg = `<b>Replay.</b> A precomputed run of the lab's reference code, not computed in your browser. ${C.prettyReason(entry.note, true)}`;
     else if (prev && via !== "init") {
       const why = reason === "the source has not met its criterion (switching mid-learning resets)" ? "the previous run had not converged, and switching mid-learning is not certified"
