@@ -44,7 +44,7 @@ export async function tilingFigure(ctx, m) {
     { key: "width", label: "support (median)", fmt: v => `${Math.round(v)}°`, help: "number of stimuli with |f_a| > 10⁻⁶ of the unit's peak, times 3°" },
     { key: "active", label: "units active per stimulus", fmt: v => ui.fmtFixed(v, 2), help: "mean over the 120 stimuli of the number of live units whose response exceeds 10⁻⁶ of their own peak (the same threshold as the support)" },
     { key: "cv", label: "spacing CV", fmt: v => ui.fmt(v, 2), help: "coefficient of variation of the gaps between neighbouring field centres; 0 is even" },
-    { key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 0), help: "‖K_α − YᵀY‖ / ‖K_α‖ (Frobenius); when α > 0, K_α has negative entries, which YᵀY ≥ 0 cannot match" },
+    { key: "gram", label: "Gram error", fmt: v => ui.fmtPct(v, 0), help: "‖K_α − YᵀY‖ / ‖K_α‖ (Frobenius); for the α = 0.2 states K_α has negative entries, which YᵀY ≥ 0 cannot match" },
   ] });
   const cvHead = ui.h("div", { class: "chart-title nonlin-cvhead", html: "<span>How evenly the field centres are spaced</span><span class=\"mute\">spacing CV, log scale; lower is more even</span>" });
   const cvBox = ui.h("div");

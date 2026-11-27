@@ -13,7 +13,7 @@
   <div class="fig-title">Subtracting α from every similarity makes distant stimuli dissimilar; in these runs the rectified fields narrowed.</div>
   <div class="fig-sub">Drag α. The target matrix follows any value; the circuit is certified at α = 0 and α = 0.2 and relearns when the slider rests on one of them.</div>
   <div data-slot="similarity-shift" class="similarity-slot"><p class="mute similarity-loading" style="min-height: 720px">Loading the preset manifest and the ring dataset…</p></div>
-  <figcaption>Top: the target $K_\alpha$ (red positive, blue negative) and its profile against the angle between two stimuli, beside the learned $Y^\top Y$ averaged the same way. Bottom: the seven learned fields and $Y^\top Y$ on the target's colour scale. Notice that the learned profile never goes below zero; in this run it stays positive a little past the target's zero crossing and reaches zero only at larger separations.</figcaption>
+  <figcaption>Top: the target $K_\alpha$ (red positive, blue negative) and its profile against the angle between two stimuli, beside the learned $Y^\top Y$ averaged the same way. Bottom: the seven learned fields and $Y^\top Y$ on the target's colour scale. Notice that the learned profile never goes below zero; in the learned α = 0.2 run it stays positive a little past the target's zero crossing and reaches zero only at larger separations.</figcaption>
   <details class="fig-details"><summary>Details</summary>Certified presets <code>ring.geometric.nonneg.decay</code> ($\alpha=0$) and <code>ring.shifted.nonneg.decay</code> ($\alpha=0.2$): $k=7$, $\beta=\gamma=1$, lateral decay, rate 0.3, adaptive threshold with $\eta_\theta=\eta_W$; batch learning to a learning residual below $10^{-4}$. Moving between the two certified values after the circuit has converged keeps $W$, $M$ and $\theta$ (one of the manifest's certified warm transitions); moving before convergence restarts from the target state's own random initial condition, seed 0. The profiles average each matrix over all pairs of stimuli at the same angular separation. Support widths at $\alpha=0.1$ and $0.3$ come from a parameter scan (MATH.md 4.3) and have no certified state.</details>
 </figure>
 
@@ -24,7 +24,7 @@
   <p>The threshold's rule $\Delta\theta\propto\alpha\bar y-\beta\theta$ is the ascent step on that term: the threshold tracks each neuron's mean rate (MATH.md 2.1.4).</p>
   <p><span class="claim">proved</span>A real constant input coordinate cannot do this: it would add $c^2\mathbf 1\mathbf 1^\top$ to $K$, not subtract. On the ring, though, every stimulus has the same total activity $s=\sum_ix_i\approx2.186$, so $v^\top x_t=1$ with $v=\mathbf 1/s$, and $K_\alpha=X^\top(I-\alpha vv^\top)X$ is the Gram matrix of real features whenever $\alpha\le1/\lVert v\rVert^2=0.2987$; the shipped $\alpha=0.2$ qualifies.</p>
   <p><span class="claim">measured</span>In these runs the median support is 255° at $\alpha=0$, 135° at 0.1, 120° at 0.2 and 108° at 0.3, with seven evenly spaced units in each case. At $\alpha=0.2$ the relative Gram error of the dense state at the end of the reference run is 0.37; it cannot reach zero, because $Y^\top Y\ge0$ entrywise cannot match the negative entries of $K_\alpha$ (proved).</p>
-  <p><span class="claim">heuristic</span>The shift makes distant pairs' target negative. For each entry on its own, a nonnegative code comes closest to a negative target by not overlapping there (zero), and we expect this to narrow the fields. The fit couples all the entries, so the learned profile does not reach zero exactly where the target turns negative.</p>
+  <p><span class="claim">heuristic</span>The shift makes distant pairs' target negative. For each entry on its own, a nonnegative code comes closest to a negative target by not overlapping there (zero), and we expect this to narrow the fields. The fit couples all the entries, so the learned profile need not reach zero where the target turns negative; in the $\alpha=0.2$ run it does not.</p>
 </details>
 
 <h3 id="similarity-predictive">Predictive similarity</h3>
@@ -40,7 +40,7 @@
 
 <details class="deriv" id="similarity-deriv-predictive">
   <summary>The score matrix G, and why the ordinary circuit can fit GGᵀ</summary>
-  <p>Stack the past and future increments as columns of $P,F\in\mathbb R^{8\times T}$ and use the same-batch, uncentred, invertible moments (no ridge) $C_{pp}=PP^\top/T$, $C_{ff}=FF^\top/T$, $C_{pf}=PF^\top/T=C_{fp}^\top$. Following Zenari et al. (2026, Eqs. 5-8), the past-future score matrix is</p>
+  <p>Stack the past and future increments as columns of $P,F\in\mathbb R^{8\times T}$ and use the same-batch, uncentred moments (no ridge) $C_{pp}=PP^\top/T$, $C_{ff}=FF^\top/T$, $C_{pf}=PF^\top/T=C_{fp}^\top$, with $C_{pp}$ and $C_{ff}$ assumed invertible. Following Zenari et al. (2026, Eqs. 5-8), the past-future score matrix is</p>
   <div class="eq" id="similarity-eq-G" data-num="2">$$G=P^\top C_{pp}^{-1}C_{pf}\,C_{ff}^{-1}F ,$$</div>
   <p>generally not symmetric: row $t$ scores past $t$ against every future. The circuit's target is $GG^\top$, not $G$.</p>
   <p><span class="claim">proved; verified numerically</span>Because $FF^\top=TC_{ff}$,</p>

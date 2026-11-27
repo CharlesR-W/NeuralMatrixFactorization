@@ -133,8 +133,7 @@ async function grid(ctx, m) {
     for (const c of run) c.sim.step(speed, { timeBudgetMs: BUDGET_MS / run.length });
     startWaiting();
     const f = frame();
-    ticks++;
-    if (f.done || ticks % 2 === 0) drawFrame(f, f.done || ticks % HEAVY_EVERY === 0);
+    drawFrame(f, f.done || (++ticks % HEAVY_EVERY === 0));
     return f;
   }
   function resetAll() {
