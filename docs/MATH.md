@@ -537,11 +537,23 @@ Fast timescale: exact inference per batch step (warm-started), not a simulated O
 
 ---
 
-## 6. Map to the plan's page sections
+## 6. Map to the page's sections
 
-Plan section 1 (rank-one tiles): 2.1.2. Section 2 (hero): 2, 4, 9. Section 3 (neuron vs algorithm): 3.
-Section 4 (homeostasis dial): 2.4, 4.1-4.2. Section 5 (nonlinearity dial): 2.2, 4.3-4.6. Section 6 (matrix
-dial): 2.1.4, 4.3, 4.7. Section 7 (reading the weights): 7. Section 8 (zoo): 4, 9. Not to claim: 8.
+Since 2026-11-27 the page has three parts and a reference shelf and no section numbers. "Plan section N" in the
+headings of this file is the numbering of the long page (tag `v1-long`), given in brackets below. What was removed
+from each section, and where its claim lives here, is listed in `docs/DEPRECATED.md`.
+
+- Part I, the idea. `intro`: 2. `rankone` [1]: 2.1.2. `hero` [2]: 2, 4, 9.
+- Part II, the three dials. `homeo`, dial 1, normalization [4]: 2.1.1-2.1.3, 2.3, 4.2 (the parameter
+  lookup of 2.4 moved to the correspondence table in `versus`, without the leak and the activity budget; the
+  stability figure was removed, and 4.2.3 is a dropdown paragraph). `nonlin`, dial 2, factor shape [5]: 2.2, 4.1,
+  4.3-4.6 (the f-I and tiling figures were removed). `similarity`, dial 3, the matrix [6]: 2.1.4, 4.3, 4.7 (the
+  shift figure was removed).
+- Part III, reading it back. `versus` [3, now after the dials]: 2.4 and 3.1-3.2 (the correspondence table and the
+  exact identity); of 3.4 only the two ring fits remain, run in the pair figure; the online trajectory comparison
+  of 3.3 is no longer on the page. `readout` [7]: 7 (the ledger, estimate and twins figures were removed).
+- Reference. `zoo` [8]: 4, 9 (the failure cards were removed). `more` [9]: 11; its trust note points to 8.
+- Not to claim: 8.
 
 ---
 
