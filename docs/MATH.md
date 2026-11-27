@@ -705,6 +705,26 @@ one converged state, 7.2).
     $p$" holds without refitting gains (7.4); that nonnegativity makes the factorization unique.
 11. **Pilot not inherited**: the earlier pilot's $\kappa$-family objective and its 4/10 convergence at $\kappa=1$
     refer to a different model; nothing from `reference/beyond-linear/` is used.
+12. **Clustering raw coordinates fails** (12.2): the rectified circuit groups points by direction from the
+    centre of the data (ARI 0.70-0.71, 0/7); it clusters only with a place code narrower than the gaps between
+    groups (a 1.5-spacing code fails 4/5).
+13. **Whitening blocks are fragile at the rates used** (12.4-12.6): stage 1 of the ICA composition lost
+    positive definiteness from 4 of 25 initial states (one initial seed), the least-squares block at $\eta=0.02$
+    from 2 of 5; one of the 10 movie whitening blocks failed late (step 26646) and again at half the rate.
+    Halving the rate fixed the four ICA cases. The movie failure's cause was not established.
+14. **Nonnegative ICA by composition needs nonnegative, well-grounded sources and mean-subtracted
+    plasticity in stage 1** (12.4): with signed sources it fails (0/5); whitening the uncentred second moment
+    degrades it (1/5 pass). Each stage alone does not unmix.
+15. **The bars' weights are not the parts** (12.3): responses track bars ($r\ge0.93$), but a weight row is the
+    mean image when the neuron fires (34-39% of its weight on its bar). The sparse variant lost a unit in 1/7.
+16. **Linear CCA on pixel windows of a ball on a spring does not recover the velocity** (12.5;
+    $R^2(\sin\phi)\le0.002$ from the top two variates): no spring, pendulum or bouncing-ball movie is shown; the movie
+    is a circling ball.
+17. **Do not claim (cookbook)**: that the circuit performs k-means on raw data; that it computes NMF's parts;
+    that the ICA composition works for signed sources, or that Lipshutz et al. (2022) treat signed sources;
+    that the movie pipeline is local throughout (delay lines and the future-past pairing at the associator are
+    wiring); that a whitening block converges from any initial weights; "pseudo-inverse" beyond full-rank $C$
+    or the stated truncation to the top-$k$ eigenspace.
 
 ---
 
@@ -735,6 +755,7 @@ checkpoints), `presets::test_dataset_fixtures_regenerate`, `presets::test_prng_f
 | 7.2, 7.3 ($\alpha$, $\lambda$) | `tests/test_nmf_readout_nonneg.py` |
 | 3.3, 3.4, 4.2.3 (ring $p=3$), 4.2.4, 4.7.2, 7.3 (trajectory), 8.3-8.4 | `tests/test_nmf_dynamics.py` |
 | 4.3-4.7 headline values, 9 | `tests/test_nmf_presets.py` |
+| 12.1-12.6, 8.12, 8.14 (stage alone, uncentred whitening), 8.15 (bars), 8.16 | `tests/test_nmf_cookbook.py` (one seed each; the 5-seed counts are [measured] in `lab/results/cookbook_*.json`) |
 
 Counts quoted from scans (40 runs, 16 runs, sweeps) are [measured] in their `lab/results` files, not tests.
 
@@ -759,6 +780,233 @@ Counts quoted from scans (40 runs, 16 runs, sweeps) are [measured] in their `lab
 - Runs: Modal app `crw-nmf-lab`; run ids in `lab/results/*.json` and presets.json `generated`. Locally
   computed: `lab/results/readout_errors.json` (from the fixtures), `discrete_stability.json`,
   `identity_memory.json`. Raw Modal parts are kept outside the repository (`/data/scratch_nmf/out`).
+
+---
+
+## 12. The cookbook: known factorizations, by textbook algorithm and by circuit
+
+Each entry is one small synthetic dataset (it is also the page's picture of the application), the textbook
+algorithm as the reference (scikit-learn or numpy), and the circuit of section 2, or a composition of its
+blocks, with local rules. Code: datasets and blocks `nmf/cookbook.py`; jobs `lab/cookbook.py` (locally,
+`OPENBLAS_NUM_THREADS=1 uv run python lab/cookbook.py <name>`, about 20 minutes for all six, the movie 9 of
+them); per-seed results `lab/results/cookbook_<name>.json`; fixtures `site/data/cookbook/` (schema in its
+`README.md`); checks `tests/test_nmf_cookbook.py`.
+
+**Protocol.** Each criterion (listed in `lab/cookbook.py::CRITERIA`, repeated below) was fixed before the
+final runs. Batch learning throughout, exact inference, $\beta=\gamma=1$, rates $(\eta,\rho\eta,\rho\eta)$, stopping at
+learning residual $10^{-8}$ (least squares $10^{-10}$) or a step cap. Seeds: initial weights 0-4 on data
+seed 0, plus data seeds 1-2 at initial seed 0 (7 runs), unless stated. A run whose block stopped with
+`M_not_pd` counts as a failure even if its score passes.
+
+**Status vocabulary.** *Reproduced*: a circuit of section 2 computes it. *One extra block*: it needs one
+ingredient the page's circuit does not have, named. *Partly*: the circuit reproduces one factor or one
+aspect; what differs is stated. *Not reproduced*: tried and failed.
+
+**Two blocks added here.** (i) The **covariance rule**: the whitening circuit with its Hebbian and
+anti-Hebbian terms computed from centred rates, $\langle(y-\bar y)(x-\bar x)^\top\rangle$ and
+$\langle(y-\bar y)(y-\bar y)^\top\rangle$ (a running mean per neuron). Because the signed response $y=M^{-1}Wx$ is
+linear, this is exactly the circuit trained on centred inputs, and the block then responds to the
+uncentred input with $F=M^{-1}W$ [proved]. (ii) The **associator**: $\Delta V=\eta(\langle z\,y^\top\rangle-V)$, the
+feedforward rule of 2.3 with the post-synaptic activity clamped to a second signal $z$; from $V=0$,
+$V_n=(1-(1-\eta)^n)\langle zy^\top\rangle$ [proved]. Both are local; neither is part of the page's circuit.
+
+**Tuning (disclosed).** The datasets and rates were chosen in exploratory runs (not kept) on numpy-generated
+data before the final generators: the mixing matrix of 12.4 was replaced after a first choice was nearly
+singular (covariance eigenvalue ratio about 400; whitening diverged); the stage-2 initialisation of 12.4 was changed from signed
+($w_{\rm scale}=0.3$; 2/6 runs lost a unit) to $|N(0,0.1^2)|$; whitening rates were lowered (two to four values
+tried per dataset, 12.4-12.6) until the blocks converged on seed 0; the place-code width of 12.2 was
+tried at 1 and 1.5 lattice spacings (both reported); the movie of 12.5 was chosen among a 1-d spring, a
+1-d triangle-wave "bounce", a parabolic bounce, linear position sensors and a circling ball (the first four
+fail, below); the sparse penalty of 12.3 at $\lambda=0.01$ and $0.03$ silenced 3 and 9 of 10 units, so
+$\lambda=0.002$ is reported.
+
+### 12.1 Compression: PCA
+
+- **Data** `pca_cloud`: $d=3$, $T=300$, exact zero mean, sample covariance exactly $V\,\mathrm{diag}(2,0.8,0.05)V^\top$.
+- **Textbook** (`sklearn.decomposition.PCA(2)`): $X\approx UZ$, $U^\top U=I_2$, $\min\|X-UU^\top X\|_F^2$; $U$ = top-2 eigenvectors of $C$.
+- **Circuit**: 4.1 (signed, $p=2$), $k=2$, $\eta=0.05$, $\rho=1$, $w_{\rm scale}=0.1$.
+- **Criterion**: largest principal-angle sine between the rows of $F=M^{-1}W$ and the PCA components $<10^{-4}$.
+- **Result [measured: `cookbook_pca.json`; verified: `cookbook::test_pca_circuit_finds_principal_plane_up_to_rotation`]**:
+  7/7 runs, sine $\le2.1\times10^{-8}$, output variances $= 2, 0.8$, 375-380 steps. **Status: reproduced** (4.1 is the proof).
+- **Caveat**: outputs are the PCA scores mixed by an orthogonal $Q$ (a rotation, or a rotation with a
+  reflection; $\det Q=\pm1$ depends on the sign convention of the PCA components) that depends on the initial
+  weights; a neuron is not a principal component.
+
+### 12.2 Grouping: clustering
+
+- **Data** `blobs`: 5 groups of 50 points in the plane, sd 0.12, fixed centres, centred.
+- **Textbook** (`sklearn.cluster.KMeans(5, n_init=10)`): $\min_{\mu,z}\sum_t\|x_t-\mu_{z_t}\|^2$, i.e. $X\approx MZ$ with $Z$ one-hot
+  columns. Equivalent to $\max\operatorname{tr}(H^\top KH)$ over normalised indicators $H$ ($H^\top H=I$), which on that set equals
+  $\min\|K-HH^\top\|_F^2$; relaxing the indicator set to $H\ge0$ in this reconstruction form gives symmetric NMF
+  $K\approx HH^\top$ [cited: Ding, He & Simon 2005].
+- **Circuit**: 4.3 at $\alpha=0$ (nonneg, $p=2$), $k=5$, $\eta=0.3$, $\rho=1$, cap 10000 steps: a symmetric NMF of the
+  Gram $K$ without the orthogonality. Hard assignment = the neuron with the largest response. Two inputs: the
+  raw coordinates, and a **place code** `place_code` (36 Gaussian bumps on a $6\times6$ grid over $[-1.4,1.4]^2$,
+  sd = lattice spacing 0.56), which makes $K$ approximately a Gaussian kernel of the distance.
+- **Criterion**: adjusted Rand index (ARI) $\ge0.95$ against the truth and against k-means (k-means itself: ARI 1.000, 7/7).
+- **Result [measured: `cookbook_clustering.json`; verified: `cookbook::test_clustering_needs_a_local_code`]**:
+
+| input | ARI vs truth | pass | convergence |
+|---|---|---|---|
+| raw coordinates | 0.698-0.711 | 0/7 | 441-3077 steps |
+| place code, width 1 spacing | 1.000 | 7/7 | 6/7 at the cap, residual $3\times10^{-8}$-$2.3\times10^{-6}$ (assignments settled) |
+| place code, width 1.5 spacings | 0.781-0.980 (5 runs) | 1/5 | all at the cap |
+
+  **Status: one extra block (a fixed place code of the input).**
+- **Reading.** With $\alpha=0$ there is no threshold, so the response is positively homogeneous,
+  $y(cx)=c\,y(x)$ for $c>0$ [proved]: at fixed weights the largest-response assignment depends only on a point's
+  direction from the origin (here the centre of the data), never on its distance. Groups at similar
+  directions are merged, a group straddling directions is split. A local code makes the similarity depend on
+  distance [heuristic]. Width: 7/7 at one lattice spacing, 1/5 at 1.5 (two widths tried; no width condition
+  is established). Pehlevan & Chklovskii (2014) report clustering by this circuit [cited]; we did not
+  reproduce it on raw coordinates.
+
+### 12.3 Parts: NMF (the bars)
+
+- **Data** `bars`: $5\times5$ images, 10 parts (5 horizontal, 5 vertical bars), each on independently with
+  probability 0.2, image = sum of its bars, so $X=AH$ exactly; $T=300$.
+- **Textbook** (`sklearn.decomposition.NMF(10)`, Frobenius loss): $\min_{A,H\ge0}\|X-AH\|_F^2$.
+- **Circuit**: 4.3 at $\alpha=0$, $k=10$, $\eta=0.3$, $\rho=1$, $W_0=|N(0,0.1^2)|$, cap 10000; variant nonneg_l1 $\lambda=0.002$.
+- **Criterion**: each bar matched (Hungarian) to one neuron whose response correlates with the bar's presence at $r\ge0.9$.
+- **Result [measured: `cookbook_nmf.json`; verified: `cookbook::test_bars_one_neuron_per_bar`]**: dense 7/7 (smallest
+  matched $r$ 0.932-0.951; 6376-10000 steps, two runs at the cap with residual $\le5.1\times10^{-7}$; 26-39 s each).
+  NMF: smallest $r$ 0.9966-1.000 (7 runs, nndsvda and random inits). Sparse ($\lambda=0.002$): 6/7; one data seed
+  ended with 9 live units and one bar unmatched. **Status: partly.**
+- **What differs** [proved for the weights; measured for the numbers]: the circuit fits the similarity
+  $X^\top X\approx Y^\top Y$, not $X$. Since $A^\top A=5I+$ (one shared pixel per horizontal-vertical pair) $\ne cI$, $Y=cH$ is
+  not an exact fit, so responses are close to, not equal to, presences. The other factor is not produced:
+  a weight row is $W_a=\langle y_ax^\top\rangle$, the response-weighted mean image, i.e. the neuron's bar plus the bars that
+  co-occur with it. Only 34-39% of each matched row's weight lies on its bar; mean weight on the bar is
+  2.1-2.5 times the mean off it. NMF's parts are the bars.
+
+### 12.4 Unmixing: nonnegative ICA by composing two blocks
+
+- **Data** `nica_mixtures`: three independent nonnegative sources (0/1 telegraph, sparse exponential spikes,
+  half-wave rectified oscillation), unit variance, $T=1500$, all well-grounded (each within 0.05 of zero
+  about half the time); sample correlations between sources up to 0.070. Mixed by a fixed $3\times3$ positive $A$
+  (condition 4.5).
+- **Textbook**: FastICA (`sklearn.decomposition.FastICA(3)`): whiten, then rotate to maximise non-Gaussianity.
+  Model $X=AS$; the factorization is $X\approx A\hat S$ with independent rows of $\hat S$.
+- **Composition** (Pehlevan, Mohan & Chklovskii 2017, after Plumbley's nonnegative ICA): **stage 1** the
+  whitening block with the covariance rule (signed, $p=1$, $k=3$, $\eta=0.01$, $\rho=6$, $w_{\rm scale}=0.3$), applied to the
+  uncentred mixtures, $h=Fx$; **stage 2** the rectified circuit with lateral decay (4.3, $\alpha=0$, $k=3$, $\eta=0.3$,
+  $\rho=1$, $W_0=|N(0,0.1^2)|$) on $h$.
+- **Why it works [proved, given the cited theorem].** Stage 1 gives $F\,\mathrm{Cov}(x)F^\top=I$; if $\mathrm{Cov}(s)=I$ then
+  $FA=:Q$ is orthogonal and, because the mean is not removed from $h$, $H^\top H=S^\top Q^\top QS=S^\top S$: the uncentred
+  Gram of the whitened mixtures is that of the sources, and stage 2 seeks $Y\ge0$ with $Y^\top Y\approx H^\top H$. For
+  nonnegative well-grounded sources the only orthogonal $Q$ with $Qs\ge0$ for all samples are permutations
+  [cited: Plumbley 2003, Theorem 1], so $Y=S$ up to order is the exact nonnegative factor (finite-sample source
+  correlations make it approximate). PMC 2017 apply the centred whitening to the uncentred mixtures for this
+  reason ("otherwise one would not be able to use the constraint that the sources are nonnegative").
+- **Criterion**: after matching, smallest correlation of an output with its source $\ge0.95$.
+- **Result [measured: `cookbook_ica.json`, data seeds 0-4 x initial seeds 0-4; verified (one seed):
+  `cookbook::test_nonnegative_ica_by_composition`]**:
+
+| | smallest matched $r$ | pass |
+|---|---|---|
+| **composition** (stage 1 then stage 2) | 0.9984-0.9995 where stage 1 converged | 21/25; all 4 failures are stage 1 losing positive definiteness (`M_not_pd`, initial seed 4, 4 of 5 data seeds); at $\eta=0.005$ those 4 converge and pass (0.9989-0.9994) |
+| FastICA | 0.9986-0.9996 (25 runs) | 25/25 |
+| stage 1 alone (whitened, still mixed; $|r|$) | 0.535-0.817 | 0/25 |
+| stage 2 alone on the raw mixtures | 0.720-0.749 (initial seed 0) | 0/5 |
+| uncentred whitening (the page's $p=1$ circuit as is, at $\rho=2\rho^*=16$-$18$, $\eta=0.005$, so that it converges) then stage 2 | 0.928-0.962 | 1/5 |
+| same pipeline, signed (centred) sources | negative ($-0.76$ to $-0.69$): some source is not matched | 0/5 (FastICA 0.9986-0.9996) |
+
+  Steps: stage 1 1824-1939 (3768-3776 at the halved rate), stage 2 147-5000 (two runs and one retry at the 5000
+  cap, all with $r\ge0.999$).
+  **Status: one extra block (mean-subtracted plasticity in stage 1)**; the two stages are the page's blocks.
+- **The uncentred control [proved].** Whitening the second moment $\langle xx^\top\rangle$ instead gives
+  $H^\top H=S^\top R^{-1}S$ with $R=\langle ss^\top\rangle=\mathrm{Cov}(s)+\bar s\bar s^\top$ (square invertible $A$): with $\mathrm{Cov}(s)=I$, the source
+  Gram minus the rank-one term $(S^\top\bar s)(\bar s^\top S)/(1+\|\bar s\|^2)$. Here it degrades the result (0.93-0.96)
+  rather than destroying it.
+- **Signed sources** [cited, not run]. The composition needs nonnegative, well-grounded sources. For general
+  (signed) sources, Bahroun, Chklovskii & Sengupta (2021, NeurIPS) derive a normative ICA network whose
+  plasticity is modulated by the total output activity (we read the abstract only). Lipshutz, Pehlevan &
+  Chklovskii (2022, Biol. Cybern. 116:557, "Biologically plausible single-layer networks for nonnegative
+  independent component analysis") is again **nonnegative** ICA, in one layer with interneurons instead of
+  two stages: it is not a signed-source result.
+
+### 12.5 Dynamics from a movie: CCA of past and future windows
+
+- **Data** `orbit_movie`: a ball (Gaussian blob, sd 1 px) circling at radius 2.1 px in a $7\times7$ movie, phase step
+  $2\pi/25+N(0,0.05^2)$ (the rotation of section 1 drawn as a picture: the ball's $x,y$ are $\cos\phi,\sin\phi$), i.i.d.
+  pixel noise sd 0.3 in every frame (the unpredictable nuisance; 67% of the pixel variance).
+  Delay lines give past $p_t=(f_t,f_{t-1})$ and future $q_t=(f_{t+1},f_{t+2})$, 98 dimensions each, $T=800$.
+- **Textbook** (`sklearn.cross_decomposition.CCA(2)`): the top canonical pairs, i.e. the rank-2 truncated SVD of the
+  whitened time-delay cross-covariance $R=C_{qq}^{-1/2}C_{qp}C_{pp}^{-1/2}$ (centred), the factorization behind
+  subspace identification, DMD-type and data-driven Koopman methods. Canonical correlations 0.95-0.96 (×2,
+  the orbit), then 0.89-0.91 (×2, its second harmonic), 0.75-0.80. Closed-form SVD and sklearn agree (smallest
+  canonical correlation between their variates $>0.99999$).
+- **Composition**: (1) a whitening block on each centred window ($k=d=98$, $\eta=0.004$, $\rho=2$, $w_{\rm scale}=0.3$);
+  (2) an associator from the whitened past to the whitened future, $V=\langle z_qz_p^\top\rangle$; (3) a PCA circuit
+  (signed, $p=2$, $k=2$, $\eta=0.05$) on $u=Vz_p$.
+- **Why it works [proved; verified with exact whitening matrices: `cookbook::test_predictive_map_is_whitening_then_association`].**
+  A whitening block gives $z=Q\,C^{-1/2}x_c$ for some orthogonal $Q$ (4.1-4.2). Then $V=Q_qRQ_p^\top$ and
+  $u=Vz_p=Q_q\,(R\,C_{pp}^{-1/2})\,p_c=Q_q\,B\,p_c$ with $B$ the predictive map of 4.7.1 (centred): so 4.7.1's offline step is a
+  composition of two whitening blocks and an associator, and $u^\top u$ is its Gram. $\mathrm{Cov}(u)=Q_qRR^\top Q_q^\top$, so the
+  PCA block's outputs span the top-2 past canonical variates scaled by the canonical correlations.
+- **Criteria**: (a) smallest canonical correlation between the circuit's 2 outputs and the reference's 2 past
+  variates $\ge0.99$; (b) in-sample $R^2$ of $\cos\phi$ and $\sin\phi$ from the outputs $\ge0.9$ each.
+- **Result [measured: `cookbook_dynamics.json`, 5 movie seeds]**: 4/5 pass. Seeds 0-3: agreement $\ge1-2.2\times10^{-9}$; $R^2$ 0.912-0.937 for $\cos\phi$ and $\sin\phi$,
+  equal to the reference CCA's to 4 digits; each whitening block 4977-4985 steps (about 75 s per seed), the
+  associator 40 steps, the PCA block 2944-3472 steps; $u^\top u$ equals the offline predictive Gram ($B^\top B$ relative
+  error $1.4\times10^{-9}$). Seed 4: the future window's whitening block lost positive definiteness at step 26646
+  (covariance error 0.07 there) and again at half the rate (step 6631); its scores met both criteria (agreement
+  0.99995, $R^2\ge0.92$) but the run counts as a failure; the cause was not established.
+  **Status: one extra block (the associator), given delay lines and centred windows.** The circuit recovers
+  the phase *despite* the pixel noise; its linear outputs still carry some (6-8% of each top past variate's energy comes from
+  the pixel noise, 5 seeds, computed for the reference CCA variates, which the circuit's span), so "discards the noise" would overstate it.
+- **What is not a circuit with local rules**: the delay lines that stack frames into windows (wiring); the
+  associator needs the future and the delayed past at the same synapse, which the delay line supplies; and
+  the centring: the runs subtract each window's exact mean before training and inference. A covariance rule
+  (section 12, introduction) would make that local, but it was not what was run here. Everything else is
+  learned by local rules.
+- **The movies that failed [measured: `cookbook_dynamics.json` `spring_negative`; verified:
+  `cookbook::test_movie_cca_recovers_orbit_phase_and_spring_misses_velocity`].** A ball on a spring (1-d strip of 12
+  pixels, the same phase process, noise and windows): the top two canonical variates are the position
+  ($|r|$ with $\cos\phi$ 0.94-0.96) and its second harmonic ($|r|$ with $\cos2\phi$ 0.83-0.86); $R^2$ of $\sin\phi$ (the
+  velocity) $\le0.002$ from the top 2 and $\le0.16$ from the top 6 (5 seeds). In exploration a triangle-wave
+  bounce, a parabolic bounce and four linear position sensors behaved alike ($R^2(\sin\phi)\le0.24$). Reading
+  [heuristic]: at this frame rate the displacement per frame is small against the noise, and pixel
+  rendering makes the position's harmonics more predictable than the velocity; linear CCA of two-frame
+  windows recovers a phase only when a single frame shows it (the circling ball). A bouncing ball under
+  gravity is therefore **not** shown.
+
+### 12.6 Least squares and the pseudo-inverse
+
+- **Data** `rbf_regression`: $z=\sin2\pi u+u/2+N(0,0.15^2)$ at 200 points; features $x$ = 5 Gaussian bumps (sd 0.6
+  spacing), scaled so $\sigma_{\min}(C)=0.1$ (condition 15.6-17.3).
+- **Textbook** (`numpy.linalg.lstsq`): $\min_\beta\|z-\beta X\|^2$, $\beta=C_{zx}C^{-1}=zX^+$: a factorization $z\approx\beta X$ with one
+  factor ($X$) fixed.
+- **Composition**: whitening block ($k=d=5$, uncentred, $\eta=0.005$, $\rho=3$) then the associator from its outputs
+  $y=Fx$ to the target, $V=\langle zy^\top\rangle$; read out $\hat\beta=VF$.
+- **Why it works [proved].** At the whitening fixed point $FCF^\top=I$ with $F$ square, so $F$ is invertible and
+  $F^\top F=C^{-1}$; then $VF=C_{zx}F^\top F=C_{zx}C^{-1}$. With $k<d$, $F$'s rows span the top-$k$ eigenspace (4.2.2) and
+  $F^\top F=V_k\Lambda_k^{-1}V_k^\top$, the pseudo-inverse of $C$ truncated to that subspace: principal-components regression.
+  This needs the principal fixed point; 4.2.2 also allows fixed points on any $k$ positive eigendirections, which
+  are unstable (4.2.3) but would give the pseudo-inverse on the wrong subspace. All 7 truncated runs reached the
+  principal one [measured].
+- **Criterion**: relative error of $\hat\beta$ and of $F^\top F$ against $C^{-1}$ $\le10^{-6}$.
+- **Result [measured: `cookbook_lstsq.json`; verified: `cookbook::test_least_squares_from_whitening_and_associator`]**: 7/7,
+  $\hat\beta$ error $7\times10^{-12}$-$2.8\times10^{-11}$, $F^\top F$ error $\le2\times10^{-11}$, 4136-4233 steps; truncated $k=3$: $F^\top F$ equals the
+  truncated pseudo-inverse to $5.5\times10^{-10}$. At $\eta=0.02$ the whitening block lost positive definiteness from
+  2 of 5 initial states. **Status: one extra block (the associator).**
+- **Solving without inverting [proved; verified, same test].** The signed activity dynamics $\dot y=u-My$ converge
+  to $M^{-1}u$ for $M\succ0$ at rate $\lambda_{\min}(M)$; Euler steps of size $1/\lambda_{\max}$ reach relative error $10^{-10}$ in
+  335-373 iterations at the learned $M$ (condition 15.6-17.3). This is 2.2's statement, not new: the fast loop
+  solves a linear system with the lateral matrix; the slow rules then make that matrix $C^{1/2}$-like (here
+  $\mathrm{eig}(M)=\sigma_i$, 4.2.2).
+
+### 12.7 Summary
+
+| application | textbook | wiring | status | key number (smallest over runs) |
+|---|---|---|---|---|
+| compression | PCA | linear neurons, lateral decay | reproduced | subspace sine $\le2.1\times10^{-8}$ (7/7) |
+| grouping | k-means | place code → rectified neurons, decay | one extra block (place code) | ARI 1.000 (7/7); raw input 0.70 (0/7) |
+| parts | NMF | rectified neurons, decay | partly (responses yes, parts no) | bar $r\ge0.932$ (7/7); NMF 0.997 |
+| unmixing | nonnegative ICA | whitening (covariance rule) → rectified, decay | one extra block (mean-subtracted plasticity) | $r\ge0.9984$ when stage 1 converged (21/25 first try, 25/25 with retry) |
+| dynamics | CCA past/future | delay lines, centring → 2 whitening → associator → PCA | one extra block (associator) | agreement $\ge0.999999998$, $R^2\ge0.91$ (4/5; one whitening block failed) |
+| least squares | lstsq | whitening → associator | one extra block (associator) | $\hat\beta$ error $\le2.8\times10^{-11}$ (7/7) |
+
 
 ---
 

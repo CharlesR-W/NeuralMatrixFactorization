@@ -245,7 +245,7 @@ input[type=range] { accent-color: var(--fg); }
 .circuit text.c-tier { font: 11px var(--sans); fill: var(--ink-2); }
 .circuit tspan.c-tier-q { fill: var(--mute); }
 .circuit .c-mark { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3.5 2.5; }
-.circuit text.c-mark-l { font: 600 11px var(--sans); fill: var(--fg); }
+.circuit text.c-mark-l { font: 600 11px var(--sans); fill: var(--fg); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
 
 /* ---------- zoo: card grid of presets ---------- */
 .zoo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; font-family: var(--sans); }
@@ -300,10 +300,13 @@ input[type=range] { accent-color: var(--fg); }
 .step-line { margin: 0; font: 15px/1.5 var(--serif); color: var(--fg); text-wrap: pretty; }
 .step-next { margin-left: 8px; border: 0; background: none; padding: 0; font: 600 12.5px/1.4 var(--sans); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .step-next:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
-/* a cumulative figure's slot for a step not yet reached: its final size and a ghost label at >= 900 px; nothing below */
-.step-ghost { position: relative; }
-.step-ghost > * { visibility: hidden; }
-.step-ghost::after { content: attr(data-ghost); position: absolute; inset: 0; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px;
+/* a cumulative figure's slot for a step not yet reached takes no space and shows nothing: figures grow as steps are
+   reached. Only an opted-in slot (ui.steps ghost(el, step, {reserve: true}): .step-reserve) keeps its final size and a
+   ghost label, at figure widths >= 900 px; nothing below that */
+.step-ghost:not(.step-reserve) { display: none !important; }
+.step-ghost.step-reserve { position: relative; }
+.step-ghost.step-reserve > * { visibility: hidden; }
+.step-ghost.step-reserve::after { content: attr(data-ghost); position: absolute; inset: 0; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px;
   font: 12.5px/1.3 var(--sans); color: var(--mute-2); }
 @container fig (max-width: 899.98px) { .step-ghost { display: none !important; } }
 
@@ -326,7 +329,7 @@ input[type=range] { accent-color: var(--fg); }
 .fp-rule[data-role="M"], .fp-name[data-role="M"] { --rc: var(--c-M); --rc-t: var(--c-M-text); }
 
 /* ---------- the equation box (js/eqbox.js) ---------- */
-.eqbox { --eq-fs: 13.5px; display: grid; gap: 8px; font: 12px/1.4 var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+.eqbox { --eq-fs: 12px; display: grid; gap: 8px; font: 12px/1.4 var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 10px 12px 10px; min-width: 0; }
 .eq-head { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
 .eq-name { font: 640 14px/1.3 var(--sans); color: var(--fg); text-wrap: balance; }
@@ -337,8 +340,11 @@ input[type=range] { accent-color: var(--fg); }
 .eq-tl { font: 11px/1.3 var(--sans); color: var(--mute); }
 .eq-tl b { font: 650 10.5px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-right: 6px; }
 .eq-lines { display: grid; gap: 2px; min-width: 0; }
-.eq-line { font-size: var(--eq-fs); overflow-x: auto; overflow-y: hidden; padding: 1px 0; min-width: 0; scrollbar-width: thin; }
-.eq-line .katex { font-size: 1.05em; }
+/* one line each, never wrapped: each rule is its own line and long expressions break onto a continuation line
+   (.eq-cont) by design; eqbox.js shrinks a line that still overflows a host narrower than the 260 px rail */
+.eq-line { font-size: var(--eq-fs); overflow-x: auto; overflow-y: hidden; padding: 1px 0; min-width: 0; scrollbar-width: none; }
+.eq-line .katex { font-size: 1.05em; white-space: nowrap; }
+.eq-line.eq-cont { padding-left: .8em; }
 .eq-pair { display: grid; gap: 0; }
 .eq-pl { font: 10.5px/1.3 var(--sans); color: var(--mute); }
 .eq-pair.eq-cmp .eq-line { color: var(--ink-2); opacity: .8; }
@@ -346,10 +352,12 @@ input[type=range] { accent-color: var(--fg); }
 .eq-fl { font: 11px/1.3 var(--sans); color: var(--mute); }
 .eq-fit .eq-line { color: var(--ink-2); }
 .eq-compact-line:empty { display: none; }
+.eq-compact-line { display: flex; flex-wrap: wrap; column-gap: 1.4em; row-gap: 0; }
+.eq-compact-line .eq-line { flex: none; max-width: 100%; overflow: visible; }
 .eqbox[data-mode="compact"] { padding: 4px 8px; gap: 0; border-style: dashed; background: transparent; }
 .eqbox[data-mode="compact"] .eq-tier, .eqbox[data-mode="compact"] .eq-fit, .eqbox[data-mode="compact"] .eq-head { display: none; }
-.eq-info { font: 11.5px/1.35 var(--sans); color: var(--ink-2); min-height: 0; }
-.eqbox.has-marks .eq-info { min-height: 1.35em; }
+.eq-info { font: 11.5px/1.35 var(--sans); color: var(--ink-2); }
+.eq-info:empty { display: none; }
 .eq-info .dial-badge { font-size: 9.5px; width: 15px; height: 15px; border-width: 1.3px; }
 /* marked tier: a 3 px --fg rule and full ink; the other tiers drop to --ink-2 */
 .eqbox[data-mark~="inference"] .eq-tier[data-tier="inference"], .eqbox[data-mark~="learning"] .eq-tier[data-tier="learning"] { border-left-color: var(--fg); }
@@ -360,11 +368,15 @@ input[type=range] { accent-color: var(--fg); }
 .eqbox:is([data-mark~="inference"], [data-mark~="learning"]) .eq-fit .eq-line { color: var(--ink-2); }
 .eqbox[data-mark~="fit"] .eq-tier .eq-line { color: var(--ink-2); }
 /* progressive display (reveal): an unrevealed part keeps its place, so the box never moves between steps */
-.eqbox:not([data-reveal~="name"]) .eq-head > * { visibility: hidden; }
-.eqbox:not([data-reveal~="tiers"]) .eq-tl { visibility: hidden; }
+/* reveal: a part not revealed takes no space; the box is only as tall as what it shows (a figure that wants a stable
+   height across steps reserves it in its own host) */
+.eqbox:not([data-reveal~="name"]) .eq-head,
+.eqbox:not([data-reveal~="tiers"]) .eq-tl,
 .eqbox:not([data-reveal~="inference"]) .eq-tier[data-tier="inference"] .eq-lines,
 .eqbox:not([data-reveal~="learning"]) .eq-tier[data-tier="learning"] .eq-lines,
-.eqbox:not([data-reveal~="fit"]) .eq-fit { visibility: hidden; }
+.eqbox:not([data-reveal~="tiers"]):not([data-reveal~="inference"]) .eq-tier[data-tier="inference"],
+.eqbox:not([data-reveal~="tiers"]):not([data-reveal~="learning"]) .eq-tier[data-tier="learning"],
+.eqbox:not([data-reveal~="fit"]) .eq-fit { display: none; }
 /* a dial's term: highlighted (eq-hl, the old zoo's hz-chg look) with its badge just before it, only while marked */
 .eqbox .eq-badge { display: none; }
 .eqbox .eq-badge.eq-on, .eqbox[data-mode="compact"] .eq-badge { display: inline-block; }
@@ -381,6 +393,8 @@ input[type=range] { accent-color: var(--fg); }
 .eq-blank .eq-badge { margin: 0; }
 .eq-tag { font: 600 .62em/1 var(--sans) !important; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .eq-tag * { font: inherit !important; }
+.eq-cond { font: .74em/1 var(--sans) !important; color: var(--mute); }
+.eq-cond * { font: inherit !important; }
 /* compare mode: the two averages highlighted in both lines while learning is marked */
 .eqbox[data-mode="compare"][data-mark~="learning"] .eq-avg { box-shadow: inset 0 -1.5px 0 var(--fg); }
 

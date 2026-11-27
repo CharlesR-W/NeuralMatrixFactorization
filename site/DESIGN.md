@@ -17,6 +17,13 @@ is what the shell does.
 shell's self-tests (the equation box's resolver gate and the routing cases; a failure prints in red and logs a
 console error). Its markup is `content/kit.html` and its code `js/kit.js`: copy from there.
 
+**Shell changes of 2026-11-27 (after the section authors' reports).** The equation box sets one rule per line and
+fits a 260 px rail at 12 px maths (5.3); a part it does not reveal takes no space; its compare line reads "least
+squares, for comparison" with "when invertible", `rest` is glossed "at an exact batch fixed point", the CCA header
+names the past scores, and the constraint's badge stands before the argmin. Step-chip ghosts take no space unless a
+slot opts in with `{reserve: true}` (5.4): figures grow as steps are reached. The circuit's mark label sits above the
+topmost outline in either order of marks (section 9). No signature changed.
+
 ## 0. Running it
 
 ```bash
@@ -45,14 +52,16 @@ site/
   js/sketch.js        the network sketch (section 5.2)                                                    (shell)
   js/eqbox.js         the equation box and its resolver (section 5.3)                                     (shell)
   js/ring.js          ring plot (section 8);  js/circuit.js  circuit diagram (section 8)                  (shell)
+  js/engine/          the in-browser simulator for live runs (js/engine/ENGINE.md); sections import it, read-only
   js/palette.js       colours for JS (reads tokens.css, follows theme changes)                            (shell)
   content/kit.html, js/kit.js                     the component kit and the shell's self-tests            (shell)
   vendor/             KaTeX 0.16 and fonts (Source Serif 4, Inter, JetBrains Mono); nothing from a CDN
 
   content/<id>.html   one section's fragment                                     (that section's author)
-  js/sec_<id>.js      its module (+ helpers js/sec_<id>_*.js)                    (that section's author)
+  js/sec_<id>.js      its module (+ helpers js/sec_<id>_*.js: today sec_hero_catalog, sec_dials_util,
+                      sec_readout_util, sec_readout_tiling)                      (that section's author)
   css/sec_<id>.css    its styles, every rule scoped under #<id>                  (that section's author)
-  js/entries.js       the gallery row and cookbook card (section 5.5)            (WP1)
+  js/entries.js       the gallery row and cookbook card (section 5.6; not yet written)   (WP1)
   data/<id>/          its precomputed data                                       (that section's author)
   data/presets.json, data/fixtures/, data/README.md      the lab's preset manifest and fixtures   (the lab, read-only here)
   data/cookbook/      the cookbook's files and sample payloads                   (the lab, read-only here)
@@ -61,17 +70,15 @@ site/
 An author edits only their section's files. Shared files are changed only by the shell owner: if you need a new
 component, a new colour or a shared style, ask for it rather than forking one into your section.
 
-**Owners (blueprint 3, section 8).** WP1 `intro`, `cookbook`, `js/entries.js` (deletes the `zoo` files); WP2
-`alternate`; WP3 `hero` and `sec_hero_catalog.js` (deletes the `rankone` files); WP4 `dials` and
-`sec_dials_util.js` (deletes the `homeo`, `nonlin`, `similarity` files, `sec_nonlin_util.js`,
-`sec_similarity_pred.js`); WP5 `versus`, `readout`; WP6 `close`, `more`, `docs/DEPRECATED.md`, `README.md`.
+**Owners (blueprint 3, section 8).** WP1 `intro`, `cookbook`, `js/entries.js` (deletes the `zoo` files, which
+are still in the tree); WP2 `alternate`; WP3 `hero` and `sec_hero_catalog.js`; WP4 `dials` and `sec_dials_util.js`;
+WP5 `versus`, `readout` and their helpers; WP6 `close`, `more`, `docs/DEPRECATED.md`, `README.md`.
 
-**Stubs.** The shell wrote scaffolds so the page builds: `content/{alternate,dials,cookbook,close}.html`,
-`js/sec_{alternate,dials,cookbook}.js` (an empty `init`), `css/sec_{alternate,dials,cookbook,close}.css`. Each
-carries its section's question, its lede, its figures' questions and ids, and its dropdown's ids, with placeholders
-and a "Stub" line. The section's author owns the stub from now on and replaces it; the shell does not touch it again.
-The retired sections (`rankone`, `homeo`, `nonlin`, `similarity`, `zoo`) are no longer on the page or in
-`index.html`; their files stay until their absorbing author deletes them.
+**Stubs.** The shell wrote scaffolds so the page could build before its sections existed; `alternate`, `dials` and
+`close` have replaced theirs, and `cookbook` (with `intro`) is being built by WP1. The shell does not touch a
+section's files. The retired sections (`rankone`, `homeo`, `nonlin`, `similarity`, `zoo`) are no longer on the page
+or in `index.html`; the files of the first four are deleted, and the `zoo` files stay until WP1 deletes them. Their
+ids and keys still route (section 2, `OLD_ANCHORS`).
 
 ## 2. The page: sections, parts, dials, URL state
 
@@ -356,7 +363,8 @@ three dials, two stat tiles and "More controls"). The viewer goes in `view` (its
 under it in `below`. Narrower, the rail becomes a block above the view, sketch first. `lead` (optional) sits at the
 top of the main column when wide and comes **first of all** when narrow, before the rail: the hero puts its circuit
 drawing there (the drawing is its sketch), so a phone reader meets the network before its equations. Empty slots
-take no space. The equation box never moves between the steps of a stepped figure. Without `sideFirst`,
+take no space. The equation box keeps its place in the rail between the steps of a stepped figure and grows as
+it gains tiers. Without `sideFirst`,
 `simLayout` is the old layout (view left, side right, stacks below 900 px of viewport).
 
 ### 5.2 The network sketch — `js/sketch.js`
@@ -374,7 +382,7 @@ const p = sketch(el, { kind: "pipe", stages: [
   edges: ["frames", "x̃", "y"], mark: null | 2 });
 p.slots;                // per stage: an empty div.sk-slot under each circuit stage (null otherwise), for eqbox compact
 s.update(opts); s.destroy(); s.el;
-fiGlyph(shape, title?)  // the f-I curve as an SVG string in currentColor (use it instead of copying sec_nonlin_util's)
+fiGlyph(shape, title?)  // the f-I curve as an SVG string in currentColor: the page's one f-I glyph, never redrawn
 ```
 
 A small static schematic of the network or pipeline a figure is about, with the element the reader is asked about
@@ -389,9 +397,17 @@ where the figure already draws the same network. Put it in the rail first; wrap 
 ### 5.3 The equation box — `js/eqbox.js`
 
 One component, the same everywhere from `alternate` to `readout`. A header (what this state computes, from the
-resolver), then INFERENCE (fast · the activity settles) and LEARNING (slow · the synapses change), each at most two
-lines, then "together they fit" (muted). It never explains itself beyond its labels; one per figure (except the
-cookbook grid's compact lines).
+resolver), then INFERENCE (fast · the activity settles) and LEARNING (slow · the synapses change), then "together
+they fit" (muted). It never explains itself beyond its labels; one per figure (except the cookbook grid's compact
+lines).
+
+**Lines and size.** Every line is set on its own and never wraps: one rule per line (ΔW, then ΔM, then Δθ when
+shifted; in `rest`, W, then M, then θ; k-means' two parts of inference likewise). An expression too long for the rail
+breaks at a fixed point onto an indented continuation line: the inference after its argmin when there is a shift or
+an activity cost, the fit before its cost (or constraint) when there is a cost or a shift. The maths is 12 px (×1.05
+for KaTeX), sized so that every line of every preset state, mode and mark fits a **260 px** rail (checked in the
+kit); in a narrower host a line that would overflow shrinks (to at most 80 %) instead of wrapping. Do not widen the
+rail to make the box fit.
 
 ```js
 import { eqbox, resolve, changedDials, settingName, STATES, PLAIN } from "./eqbox.js";
@@ -407,7 +423,9 @@ const box = eqbox(el, {
 box.set({ state, mode, mark, blank, reveal, online, name });   // any subset
 box.info;  box.el;  box.destroy();
 resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex], learning: [tex],
-  fit, compact, nonlocal, replay, settings: { 1, 2, 3 } (page names), changed: [n], p, dataset, text: { inference, learning, fit, compact } }
+  fit, fitLines: [tex], compact, compactParts: [tex], nonlocal, replay, settings: { 1, 2, 3 } (page names), changed: [n],
+  p, dataset, text: { inference, learning, fit, compact } }
+  // one array entry per displayed line; a continuation line starts with "\quad "; fit is fitLines on one line
 ```
 
 - **States.** A preset id from `data/presets.json` `states` (all 24 resolve; the table `STATES` holds each one's
@@ -420,18 +438,24 @@ resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qua
 - **Modes.** `circuit` (default); `kmeans` (`alternate`: tier glosses "patterns fixed" / "codes fixed", inference
   $y=\arg\min\lVert x-Ay\rVert^2$ with one-hot codes, learning "each centre ← the mean of its points (an empty group
   keeps its centre)", fit $\lVert X-AY\rVert^2$); `compare` (hero steps 2 and 3: in each tier a muted line
-  "unconstrained reconstruction, for comparison" above the circuit's line "circuit", $A^\top$ and $W$ indigo,
-  $A^\top A$ and $M$ plum, no arrow; with LEARNING marked the two averages are underlined in both lines); `rest`
-  (`readout`: the learning tier shows the end of learning, $W=\langle yx^\top\rangle$, $M=\langle yy^\top\rangle$);
-  `compact` (one line of the terms that differ from the plain circuit, each after its badge, or "the plain circuit";
-  no header, no tiers).
+  "least squares, for comparison" above the circuit's lines "circuit", $A^\top$ and $W$ indigo, $A^\top A$ and $M$
+  plum, no arrow; the learning comparison is $A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}$ "when invertible";
+  with LEARNING marked the two averages are underlined in both); `rest` (`readout`: the learning tier, glossed "at an
+  exact batch fixed point", shows what the synapses then hold, $W=\langle yx^\top\rangle$ and $M=\langle
+  yy^\top\rangle$; MATH.md 0.3: with lateral decay they **track** the averages while learning and **equal** them only
+  at an exact batch fixed point, which a stopped run need not be); `compact` (the terms that differ from the plain
+  circuit, each after its badge, or "the plain circuit", in a row that wraps between dials, never inside one; no
+  header, no tiers).
 - **mark.** Dial numbers highlight that dial's terms (class `eq-hl`, the old zoo's `hz-chg` look) with a 0.8 em badge
-  just before each; several at once (`[2, 3]`); `"changed"` marks every dial whose setting differs from the plain
+  just before each (the constraint's badge stands before the argmin, at full size, not in its subscript); several at
+  once (`[2, 3]`); `"changed"` marks every dial whose setting differs from the plain
   circuit (linear, decay, geometric): use it at the hero's "All". A tier name gives that tier a 3 px `--fg` rule and
   full ink, the others `--ink-2`. Pointing at, tapping or focusing a highlighted term shows "② factor shape:
-  rectified" under the box until the next one. Marking never re-typesets.
-- **reveal** hides parts but keeps their place, so the box never moves or resizes within a mode; maths is typeset
-  only when the formulas change, never per frame. Calling `set` in an animation frame with an unchanged state is
+  rectified" under the box until the next one (the line takes no space until then). Marking never re-typesets.
+- **reveal** shows parts progressively, and a part not shown **takes no space**: the box is only as tall as what it
+  shows (with `["tiers"]` alone, just the two tier labels; without `"name"`, no header). A figure that wants a stable
+  height across steps reserves it in its own host; the box does not. Maths is typeset only when the formulas change,
+  never per frame. Calling `set` in an animation frame with an unchanged state is
   cheap but pointless: call it on step or state changes.
 - **online: true** rewrites the three moment terms ($yx^\top$, $yy^\top$, $y$) as one sample's and adds "one sample"
   to the learning gloss.
@@ -449,7 +473,8 @@ resolve(state, { online, status }) -> { kind, id, name, nameHtml, qualifier, qua
   recording" · Symmetric NMF of the input similarities, "not NMF of the data" · … with an activity cost · Similarity
   fit with an activity cost · Principal subspace of the shifted similarity · Symmetric NMF of the shifted similarity
   (… with an activity cost), "a nonnegative fit; negative targets cannot be met" · Symmetric NMF of the predictive
-  similarity, "features computed offline" · Canonical-correlation (CCA) subspace, "features computed offline" ·
+  similarity, "features computed offline" · Canonical-correlation (CCA) subspace of past scores (MATH.md 0.8.3: the
+  principal solution spans the past canonical scores), "features computed offline" ·
   Symmetric NMF of a shuffled predictive similarity (control) · Symmetric NMF of the increments' similarities
   (control) · The term dial n sets · k-means (Lloyd's algorithm). Use `resolve(id).name` in panel headings rather
   than retyping them.
@@ -464,7 +489,7 @@ const st = ui.steps({ parent, items: [{ id: "net", label: "Network", text: "One 
   onChange: id => { show(id); ctx.setParams({ step: id === "net" && !otherKeys() ? null : id }); },
   onInvalid: (bad, first) => ctx.setParams({ step: null }, { keepAnchor: true }) });
 ctx.onParams(q => { st.set(q.get("step") ?? "net"); show(st.get()); });   // set() is silent: no onChange
-st.get(); st.ghost(slotEl, "learn"); st.line; st.destroy();
+st.get(); st.ghost(slotEl, "learn"); st.ghost(slotEl, "learn", { reserve: true }); st.line; st.destroy();
 ```
 
 Markup: `div.steps` (`role="tablist"`, arrow keys, Home/End) of chips "1 Network · 2 Inference · … · All" (a number
@@ -472,9 +497,14 @@ and a label of at most 12 characters; the item `all` is unnumbered), then `p.ste
 sentence (may contain `$TeX$`) and a "next →" button. An unknown value falls back to the first step and calls
 `onInvalid`. The caller writes the URL: it removes `step` at the first step **only** when no other key of its section
 is set; otherwise it writes the first step explicitly (the hero writes `hero.step=net` whenever a playground key
-remains). **Cumulative figures**: `st.ghost(el, stepId)` registers a slot that appears at `stepId`; before it, the
-slot keeps its final size and shows a one-line ghost label in `--mute-2` ("step 3 · learning") at figure widths of
-900 px and more, and takes no space below that. Phone: the chips wrap, labels never truncate.
+remains). **Cumulative figures grow as steps are reached.** `st.ghost(el, stepId)` registers a slot that appears at
+`stepId`; before it the slot takes **no space and shows nothing** (class `step-ghost`, `display: none`), so step 1
+shows only what step 1 is about, with no empty frames for what is to come. Only with `{ reserve: true }` does a slot
+keep its final size before its step, with a one-line dashed ghost label in `--mute-2` ("step 3 · learning", or the
+label alone for an unnumbered step: "All"), at figure widths of 900 px and more; use it only where a slot's
+appearance would otherwise move something the reader is looking at. A section that toggles `step-ghost` itself gets
+the same: add `step-reserve` to keep the space. A chart in a slot that was hidden must redraw when shown (the shell's
+charts do, through `sized`). Phone: the chips wrap, labels never truncate.
 
 **When a figure gets steps.** Only if it shows three or more ideas that build on one base view and cannot be split
 into simpler figures without redrawing that view; otherwise one view and at most one control. On this page: the hero,
@@ -656,7 +686,10 @@ receptive fields over a dataset on a circle; neuron $a$'s response is a closed c
 inputs (outlined squares, x colour) along the bottom, neurons (outlined circles, y colour) above, $W$ edges, $M$ arcs
 above the neuron row. Edge colour is the sign on the diverging map; width and opacity grow with $|w|/w_{\max}$. Node
 fill shows `x` / `y`. `tiers: true` adds the sketch's tier labels at the left and `mark` / `markLabel` its dashed mark
-(`"x" | "y" | "W" | "M" | ["W", "M"]`), so the hero's drawing can be its sketch. `hit = {kind: "x" | "y", i}`;
+(`"x" | "y" | "W" | "M" | ["W", "M"]`, in either order), so the hero's drawing can be its sketch. The label sits above
+the topmost outline, right-aligned, with a halo in the surface colour; with `M` marked the arcs start lower to make
+room for it. $W$'s outline starts below the neuron labels; with $W$ alone marked, the label sits inside its top right
+corner. `hit = {kind: "x" | "y", i}`;
 `c.highlight(hit | null)`; elements are built once per shape and restyled on `update({W, M, x, y})`.
 
 ## 10. Performance and lifecycle
@@ -703,7 +736,7 @@ fill shows `x` / `y`. `tiers: true` adds the sketch's tier labels at the left an
    closed when you are not looking.
 3. Screenshots at 1440 × 900 and 390 × 844, light and dark (toggle with `playwright-cli click "#theme-toggle"`), and
    at 1,000 px for a rail figure; look at them for overlaps, clipped labels, raw TeX, colours that vanish in one
-   theme, and layout jumps between steps.
+   theme, and layout jumps between steps (other than the figure growing as a step adds its parts).
 4. Check the section against the template (section 3): its h2 and figure titles are questions, the lede answers, one
    dropdown, at most two stat tiles and three primary controls per figure, steps only where section 5.4 allows, no
    `h3`, callouts or side notes, no "section N" anywhere (fragments and module strings).

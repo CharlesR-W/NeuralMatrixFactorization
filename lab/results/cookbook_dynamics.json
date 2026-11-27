@@ -1,0 +1,504 @@
+{
+ "generated": {
+  "command": "uv run python lab/cookbook.py dynamics",
+  "git": "63db5c1",
+  "date": "2026-11-27"
+ },
+ "n_block_failed": 1,
+ "n_retry_pass": 0,
+ "application": "dynamics from a movie (CCA of past and future windows)",
+ "criterion": "(a) smallest canonical correlation between the circuit's 2 outputs and the reference CCA's top-2 past canonical variates >= 0.99; (b) in-sample R^2 of cos and sin of the orbit phase from the 2 outputs >= 0.9 each",
+ "whitening": {
+  "eta": 0.004,
+  "rho": 2.0,
+  "w_scale": 0.3,
+  "n_steps": 40000,
+  "tol": 1e-08
+ },
+ "pca": {
+  "eta": 0.05,
+  "rho": 1.0,
+  "w_scale": 0.1,
+  "n_steps": 20000,
+  "tol": 1e-08
+ },
+ "runs": [
+  {
+   "seed": 0,
+   "seconds": 75.6,
+   "whiten_past": {
+    "steps": 4977,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_future": {
+    "steps": 4980,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_cov_err": 6.146864128808716e-10,
+   "associator_steps": 40,
+   "pca": {
+    "steps": 3472,
+    "reason": "converged",
+    "converged": true
+   },
+   "pca_learn_res": 9.972138303436771e-09,
+   "BtB_rel_err": 1.402892983409758e-09,
+   "canonical_corrs": [
+    0.9579678150617322,
+    0.9526364213078942,
+    0.9070651774551539,
+    0.9017637584975946,
+    0.7743521806158017,
+    0.7501407580403597
+   ],
+   "sklearn_vs_closed_form": 0.9999999979203699,
+   "agreement": 0.9999999979110799,
+   "r2_circuit": [
+    0.934109738052616,
+    0.929092013561547
+   ],
+   "r2_reference": [
+    0.9341148868426971,
+    0.9290949488694951
+   ],
+   "blocks_converged": true,
+   "pass": true
+  },
+  {
+   "seed": 1,
+   "seconds": 74.4,
+   "whiten_past": {
+    "steps": 4979,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_future": {
+    "steps": 4985,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_cov_err": 6.458726886648947e-10,
+   "associator_steps": 40,
+   "pca": {
+    "steps": 2944,
+    "reason": "converged",
+    "converged": true
+   },
+   "pca_learn_res": 9.956894404793732e-09,
+   "BtB_rel_err": 1.424841521018802e-09,
+   "canonical_corrs": [
+    0.9522271213560208,
+    0.9480331877404968,
+    0.8978924088778377,
+    0.888888872993935,
+    0.7986691006097856,
+    0.772290679672543
+   ],
+   "sklearn_vs_closed_form": 0.99999999845511,
+   "agreement": 0.999999998447936,
+   "r2_circuit": [
+    0.9246720468937765,
+    0.927353764794558
+   ],
+   "r2_reference": [
+    0.9246691747994777,
+    0.9273535035171628
+   ],
+   "blocks_converged": true,
+   "pass": true
+  },
+  {
+   "seed": 2,
+   "seconds": 76.1,
+   "whiten_past": {
+    "steps": 4979,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_future": {
+    "steps": 4977,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_cov_err": 5.357557730789608e-10,
+   "associator_steps": 40,
+   "pca": {
+    "steps": 3109,
+    "reason": "converged",
+    "converged": true
+   },
+   "pca_learn_res": 9.992104247385944e-09,
+   "BtB_rel_err": 1.4350480858144151e-09,
+   "canonical_corrs": [
+    0.9555708486878276,
+    0.9513661481670638,
+    0.9012475618475754,
+    0.8972780905018245,
+    0.7865105500521383,
+    0.7609581039072261
+   ],
+   "sklearn_vs_closed_form": 0.9999999983575433,
+   "agreement": 0.9999999983609029,
+   "r2_circuit": [
+    0.9370027580629912,
+    0.9289596615926926
+   ],
+   "r2_reference": [
+    0.9370022764131266,
+    0.9289624749854354
+   ],
+   "blocks_converged": true,
+   "pass": true
+  },
+  {
+   "seed": 3,
+   "seconds": 75.1,
+   "whiten_past": {
+    "steps": 4978,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_future": {
+    "steps": 4979,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_cov_err": 5.693583382537781e-10,
+   "associator_steps": 40,
+   "pca": {
+    "steps": 3299,
+    "reason": "converged",
+    "converged": true
+   },
+   "pca_learn_res": 9.9579981799619e-09,
+   "BtB_rel_err": 1.380088952632931e-09,
+   "canonical_corrs": [
+    0.9495336865129398,
+    0.9463480716420782,
+    0.9015965348122658,
+    0.8965930175070383,
+    0.7867627098401063,
+    0.7758736496919829
+   ],
+   "sklearn_vs_closed_form": 0.9999999978076034,
+   "agreement": 0.9999999978169399,
+   "r2_circuit": [
+    0.913962045167136,
+    0.9117353338575614
+   ],
+   "r2_reference": [
+    0.9139766763741316,
+    0.9117326044187998
+   ],
+   "blocks_converged": true,
+   "pass": true
+  },
+  {
+   "seed": 4,
+   "seconds": 226.8,
+   "whiten_past": {
+    "steps": 4980,
+    "reason": "converged",
+    "converged": true
+   },
+   "whiten_future": {
+    "steps": 26646,
+    "reason": "M_not_pd",
+    "converged": false
+   },
+   "whiten_cov_err": 0.08001712493094093,
+   "associator_steps": 40,
+   "pca": {
+    "steps": 3792,
+    "reason": "converged",
+    "converged": true
+   },
+   "pca_learn_res": 9.959326825426467e-09,
+   "BtB_rel_err": 0.06852080288111413,
+   "canonical_corrs": [
+    0.9510765688664266,
+    0.9492653307216294,
+    0.9081711808750755,
+    0.9041465941056499,
+    0.772045970850965,
+    0.7487988976230838
+   ],
+   "sklearn_vs_closed_form": 0.9999999970913194,
+   "agreement": 0.999948411832733,
+   "r2_circuit": [
+    0.9219783296294553,
+    0.9232565302295809
+   ],
+   "r2_reference": [
+    0.9216718075799676,
+    0.922913625945275
+   ],
+   "blocks_converged": false,
+   "pass": false,
+   "retry_half_rate": {
+    "whiten_past": {
+     "steps": 9969,
+     "reason": "converged",
+     "converged": true
+    },
+    "whiten_future": {
+     "steps": 6631,
+     "reason": "M_not_pd",
+     "converged": false
+    },
+    "pca": {
+     "steps": 3798,
+     "reason": "converged",
+     "converged": true
+    },
+    "agreement": 0.9999205742141686,
+    "r2_circuit": [
+     0.9216513324832752,
+     0.9233848368016082
+    ],
+    "pass": false
+   }
+  }
+ ],
+ "n_pass": 4,
+ "n_runs": 5,
+ "agreement": {
+  "min": 0.999948411832733,
+  "max": 0.999999998447936,
+  "all": [
+   0.9999999979110799,
+   0.999999998447936,
+   0.9999999983609029,
+   0.9999999978169399,
+   0.999948411832733
+  ]
+ },
+ "r2_circuit_min": {
+  "min": 0.9117353338575614,
+  "max": 0.929092013561547,
+  "all": [
+   0.929092013561547,
+   0.9246720468937765,
+   0.9289596615926926,
+   0.9117353338575614,
+   0.9219783296294553
+  ]
+ },
+ "r2_reference_min": {
+  "min": 0.9117326044187998,
+  "max": 0.9290949488694951,
+  "all": [
+   0.9290949488694951,
+   0.9246691747994777,
+   0.9289624749854354,
+   0.9117326044187998,
+   0.9216718075799676
+  ]
+ },
+ "whiten_steps": {
+  "min": 4977.0,
+  "max": 26646.0,
+  "all": [
+   4977.0,
+   4979.0,
+   4979.0,
+   4978.0,
+   4980.0,
+   4980.0,
+   4985.0,
+   4977.0,
+   4979.0,
+   26646.0
+  ]
+ },
+ "spring_negative": [
+  {
+   "seed": 0,
+   "r2_top2": [
+    0.9000466111572503,
+    0.002088217647905566
+   ],
+   "r2_top6": [
+    0.9189964484442786,
+    0.15965045181923343
+   ],
+   "canonical_corrs": [
+    0.8825089321799734,
+    0.7290949957735349,
+    0.5345070464958827,
+    0.510069030318716,
+    0.4384634169916137,
+    0.3020399457623616
+   ],
+   "top2_vs_harmonics": {
+    "cos1": [
+     0.947,
+     0.05
+    ],
+    "sin1": [
+     0.038,
+     0.026
+    ],
+    "cos2": [
+     0.045,
+     0.833
+    ],
+    "sin2": [
+     0.01,
+     0.077
+    ]
+   }
+  },
+  {
+   "seed": 1,
+   "r2_top2": [
+    0.8749485994375572,
+    6.147459057881388e-05
+   ],
+   "r2_top6": [
+    0.9066239590983688,
+    0.09333599542209625
+   ],
+   "canonical_corrs": [
+    0.8879624027482413,
+    0.715610796686604,
+    0.4977220638611986,
+    0.4934579146301015,
+    0.47023368209477795,
+    0.2840192830863373
+   ],
+   "top2_vs_harmonics": {
+    "cos1": [
+     0.935,
+     0.004
+    ],
+    "sin1": [
+     0.005,
+     0.006
+    ],
+    "cos2": [
+     0.009,
+     0.858
+    ],
+    "sin2": [
+     0.008,
+     0.037
+    ]
+   }
+  },
+  {
+   "seed": 2,
+   "r2_top2": [
+    0.888330527153936,
+    4.808033283187907e-05
+   ],
+   "r2_top6": [
+    0.9105378813992063,
+    0.07097072585962816
+   ],
+   "canonical_corrs": [
+    0.8839191660912747,
+    0.7093476165560518,
+    0.5113965350759793,
+    0.46156535214509387,
+    0.4389080321667644,
+    0.32523311121237275
+   ],
+   "top2_vs_harmonics": {
+    "cos1": [
+     0.942,
+     0.016
+    ],
+    "sin1": [
+     0.007,
+     0.001
+    ],
+    "cos2": [
+     0.012,
+     0.848
+    ],
+    "sin2": [
+     0.034,
+     0.077
+    ]
+   }
+  },
+  {
+   "seed": 3,
+   "r2_top2": [
+    0.912382549274317,
+    0.0007375960874150822
+   ],
+   "r2_top6": [
+    0.931090450729524,
+    0.1409691237124162
+   ],
+   "canonical_corrs": [
+    0.8877761001960179,
+    0.7147636188763515,
+    0.48264748794952306,
+    0.47317394652808253,
+    0.4322601754643976,
+    0.3420719513286546
+   ],
+   "top2_vs_harmonics": {
+    "cos1": [
+     0.955,
+     0.007
+    ],
+    "sin1": [
+     0.011,
+     0.025
+    ],
+    "cos2": [
+     0.012,
+     0.845
+    ],
+    "sin2": [
+     0.01,
+     0.049
+    ]
+   }
+  },
+  {
+   "seed": 4,
+   "r2_top2": [
+    0.8950736482031026,
+    0.0013756018157924377
+   ],
+   "r2_top6": [
+    0.9191037062649499,
+    0.16368687735736354
+   ],
+   "canonical_corrs": [
+    0.8815032116405112,
+    0.73183307511251,
+    0.5473708646641332,
+    0.4857390953730522,
+    0.47707493122915806,
+    0.314411677280252
+   ],
+   "top2_vs_harmonics": {
+    "cos1": [
+     0.946,
+     0.005
+    ],
+    "sin1": [
+     0.031,
+     0.02
+    ],
+    "cos2": [
+     0.028,
+     0.835
+    ],
+    "sin2": [
+     0.014,
+     0.067
+    ]
+   }
+  }
+ ],
+ "status": "one_extra_block"
+}

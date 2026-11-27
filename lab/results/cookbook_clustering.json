@@ -1,0 +1,402 @@
+{
+ "generated": {
+  "command": "uv run python lab/cookbook.py clustering",
+  "git": "63db5c1",
+  "date": "2026-11-27"
+ },
+ "application": "grouping (clustering)",
+ "criterion": "adjusted Rand index of the hard assignment (largest response) >= 0.95 against the true groups and against k-means",
+ "circuit": {
+  "spec": {
+   "psi": "nonneg",
+   "lam": 0.0,
+   "alpha": 0.0,
+   "p": 2.0,
+   "beta": 1.0,
+   "gamma": 1.0
+  },
+  "k": 5,
+  "eta": 0.3,
+  "rho": 1.0,
+  "n_steps": 10000,
+  "tol": 1e-08
+ },
+ "variants": {
+  "raw": {
+   "variant": {
+    "encoding": "raw 2-d coordinates (centred)",
+    "w_scale": 0.5,
+    "nonneg_w": false
+   },
+   "runs": [
+    {
+     "data_seed": 0,
+     "seed": 0,
+     "steps": 2784,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.980817429032e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7040344910498387,
+     "ari_kmeans": 0.7040344910498387,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 1,
+     "steps": 3077,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.969660593218391e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7040344910498387,
+     "ari_kmeans": 0.7040344910498387,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 2,
+     "steps": 2991,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.984528375049541e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7040344910498387,
+     "ari_kmeans": 0.7040344910498387,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 3,
+     "steps": 441,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.791596054350544e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7108267820515587,
+     "ari_kmeans": 0.7108267820515587,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 4,
+     "steps": 464,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.980681674425665e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7045556976113171,
+     "ari_kmeans": 0.7045556976113171,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 1,
+     "seed": 0,
+     "steps": 1846,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.996872365559441e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7093000034457219,
+     "ari_kmeans": 0.7093000034457219,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 2,
+     "seed": 0,
+     "steps": 1042,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.957401933524949e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.6980940088136955,
+     "ari_kmeans": 0.6980940088136955,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    }
+   ],
+   "n_pass": 0,
+   "n_runs": 7,
+   "ari_truth": {
+    "min": 0.6980940088136955,
+    "max": 0.7108267820515587,
+    "all": [
+     0.7040344910498387,
+     0.7040344910498387,
+     0.7040344910498387,
+     0.7108267820515587,
+     0.7045556976113171,
+     0.7093000034457219,
+     0.6980940088136955
+    ]
+   },
+   "steps": {
+    "min": 441.0,
+    "max": 3077.0,
+    "all": [
+     2784.0,
+     3077.0,
+     2991.0,
+     441.0,
+     464.0,
+     1846.0,
+     1042.0
+    ]
+   }
+  },
+  "place": {
+   "variant": {
+    "encoding": "place code, 6 x 6 centres, width = spacing",
+    "width_factor": 1.0,
+    "w_scale": 0.1,
+    "nonneg_w": true
+   },
+   "runs": [
+    {
+     "data_seed": 0,
+     "seed": 0,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 1.351761616378112e-06,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 0,
+     "seed": 1,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 3.291412601645677e-08,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 0,
+     "seed": 2,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 1.515400152216334e-06,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 0,
+     "seed": 3,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 6.954941064857053e-07,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 0,
+     "seed": 4,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 2.3265756450814854e-06,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 1,
+     "seed": 0,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 4.846683282366538e-08,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    },
+    {
+     "data_seed": 2,
+     "seed": 0,
+     "steps": 8325,
+     "reason": "converged",
+     "converged": true,
+     "learn_res": 9.995510150038827e-09,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 1.0,
+     "ari_kmeans": 1.0,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    }
+   ],
+   "n_pass": 7,
+   "n_runs": 7,
+   "ari_truth": {
+    "min": 1.0,
+    "max": 1.0,
+    "all": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "steps": {
+    "min": 8325.0,
+    "max": 10000.0,
+    "all": [
+     10000.0,
+     10000.0,
+     10000.0,
+     10000.0,
+     10000.0,
+     10000.0,
+     8325.0
+    ]
+   }
+  },
+  "place_wide": {
+   "variant": {
+    "encoding": "place code, width = 1.5 x spacing",
+    "width_factor": 1.5,
+    "w_scale": 0.1,
+    "nonneg_w": true
+   },
+   "runs": [
+    {
+     "data_seed": 0,
+     "seed": 0,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 2.8300564442134396e-07,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.9216361872304343,
+     "ari_kmeans": 0.9216361872304343,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 1,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 5.670525067397064e-07,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.942806084133327,
+     "ari_kmeans": 0.942806084133327,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 2,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 3.977224337038532e-07,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.942806084133327,
+     "ari_kmeans": 0.942806084133327,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 3,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 7.136985234360342e-08,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.7813808627411307,
+     "ari_kmeans": 0.7813808627411307,
+     "kmeans_ari_truth": 1.0,
+     "pass": false
+    },
+    {
+     "data_seed": 0,
+     "seed": 4,
+     "steps": 10000,
+     "reason": "cap",
+     "converged": false,
+     "learn_res": 2.535329404875308e-08,
+     "live": 5,
+     "silent_points": 0,
+     "ari_truth": 0.9800849096794096,
+     "ari_kmeans": 0.9800849096794096,
+     "kmeans_ari_truth": 1.0,
+     "pass": true
+    }
+   ],
+   "n_pass": 1,
+   "n_runs": 5,
+   "ari_truth": {
+    "min": 0.7813808627411307,
+    "max": 0.9800849096794096,
+    "all": [
+     0.9216361872304343,
+     0.942806084133327,
+     0.942806084133327,
+     0.7813808627411307,
+     0.9800849096794096
+    ]
+   },
+   "steps": {
+    "min": 10000.0,
+    "max": 10000.0,
+    "all": [
+     10000.0,
+     10000.0,
+     10000.0,
+     10000.0,
+     10000.0
+    ]
+   }
+  }
+ },
+ "status": "one_extra_block"
+}

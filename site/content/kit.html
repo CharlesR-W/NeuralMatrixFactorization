@@ -31,12 +31,12 @@
 <div class="wide" data-slot="kit-eq-tests"></div>
 
 <h3 class="kit-h" id="kit-rail">The context rail, step chips and ghost slots</h3>
-<p>A stepped figure with the rail (<code>ui.simLayout({side: 260, sideFirst: true})</code>): sketch, then equation box, then controls on the left from a 760 px interior; above the view, sketch first, when narrower. Steps are cumulative: at 900 px and wider a slot not yet reached keeps its final size and shows a ghost label.</p>
+<p>A stepped figure with the rail (<code>ui.simLayout({side: 260, sideFirst: true})</code>): sketch, then equation box, then controls on the left from a 760 px interior; above the view, sketch first, when narrower. Steps are cumulative and the figure grows as they are reached: a slot not yet reached takes no space and shows nothing. The equation box, likewise, is only as tall as the tiers it shows.</p>
 <figure class="fig card wide" id="kit-fig-rail">
   <div class="fig-title fig-q">Where are the patterns, and where are the codes?</div>
   <div class="fig-sub">Choose a step; point at or tap a block.</div>
   <div data-slot="kit-rail"></div>
-  <figcaption>Fake data: six bars and sixteen images built from them. The equation box never moves between steps.</figcaption>
+  <figcaption>Fake data: six bars and sixteen images built from them. The equation box gains a tier per step.</figcaption>
 </figure>
 
 <h3 class="kit-h" id="kit-factor">The factorization picture (<code>factorPic</code> in <code>js/charts.js</code>)</h3>
@@ -118,7 +118,7 @@
   <div class="fig-title fig-q">Which neuron is which, in the circuit, the ring and the tiles?</div>
   <div class="fig-sub">Point at a neuron in any of the three.</div>
   <div data-slot="kit-objects"></div>
-  <figcaption>Edge colour is the sign of the weight on the diverging map (the colour its entry has in a heatmap of W or M); width is its magnitude. The circuit carries the sketch's tier labels and mark (<code>tiers: true, mark: "M"</code>), as the hero's drawing does.</figcaption>
+  <figcaption>Edge colour is the sign of the weight on the diverging map (the colour its entry has in a heatmap of W or M); width is its magnitude. The circuit carries the sketch's tier labels and mark (<code>tiers: true, mark: ["W", "M"]</code>), as the hero's drawing does; the label sits above the topmost outline, in either order of the marks.</figcaption>
 </figure>
 
 <h3 class="kit-h" id="kit-multiples">Small multiples</h3>

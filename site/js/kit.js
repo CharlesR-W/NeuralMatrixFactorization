@@ -183,7 +183,7 @@ const EXPECT = [
   ["ring.shifted.nonneg.decay", { name: "Symmetric NMF of the shifted similarity", qual: "a nonnegative fit; negative targets cannot be met", changed: [2, 3], inc: { inference: ["x-\\theta"], learning: ["\\Delta\\theta\\propto\\alpha\\,\\langle y\\rangle-\\theta"], fit: ["K-\\alpha\\mathbf 1\\mathbf 1^\\top", "Y\\ge0"] } }],
   ["ring.shifted.nonneg_l1.decay", { name: "Symmetric NMF of the shifted similarity, with an activity cost", changed: [2, 3], inc: { fit: ["K-\\alpha\\mathbf 1\\mathbf 1^\\top", "\\lambda\\langle\\mathbf 1^\\top y\\rangle"] } }],
   ["rotation.predictive.nonneg.decay", { name: "Symmetric NMF of the predictive similarity", qual: "features computed offline", changed: [2, 3], inc: { inference: ["\\tilde x"], learning: ["y\\tilde x^\\top"], fit: ["cGG^\\top"] } }],
-  ["rotation.predictive.signed.decay", { name: "Canonical-correlation (CCA) subspace", qual: "features computed offline", changed: [3], exc: { fit: ["Y\\ge0"] } }],
+  ["rotation.predictive.signed.decay", { name: "Canonical-correlation (CCA) subspace of past scores", qual: "features computed offline", changed: [3], exc: { fit: ["Y\\ge0"] } }],
   ["rotation.shuffled.nonneg.decay", { name: "Symmetric NMF of a shuffled predictive similarity (control)", qual: "features computed offline" }],
   ["rotation.increments.nonneg.decay", { name: "Symmetric NMF of the increments' similarities (control)", qual: "", changed: [2], inc: { fit: ["K-Y^\\top Y"] }, exc: { inference: ["\\tilde x"], fit: ["GG"] } }],
   // the two-dial change, the blanks, online, the settings form, k-means and the generic entry
@@ -273,7 +273,7 @@ function railDemo(box, ctx) {
   st.ghost(g2, "infer"); st.ghost(g3, "learn");
   show(st.get());
   ctx.onParams(q => { st.set(q.get("step") ?? "net"); show(st.get()); });
-  box.append(code('const L = ui.simLayout({parent, side: 260, sideFirst: true});   // L.side: sketch, eqbox, controls; L.lead: the hero\'s drawing\nconst st = ui.steps({parent, items, value: ctx.param("step", "net"), onChange: id => { show(id); ctx.setParams({step: id === "net" ? null : id}); }});\nst.ghost(slotEl, "learn");   // a cumulative slot: ghost label until step "learn" (>= 900 px), no space below\n// #kit?kit.step=learn opens at step 3'));
+  box.append(code('const L = ui.simLayout({parent, side: 260, sideFirst: true});   // L.side: sketch, eqbox, controls; L.lead: the hero\'s drawing\nconst st = ui.steps({parent, items, value: ctx.param("step", "net"), onChange: id => { show(id); ctx.setParams({step: id === "net" ? null : id}); }});\nst.ghost(slotEl, "learn");   // a cumulative slot: no space and nothing shown until step "learn"\n// (st.ghost(slotEl, "learn", {reserve: true}) keeps its place, with a ghost label, at >= 900 px: rarely wanted)\n// #kit?kit.step=learn opens at step 3'));
 }
 
 // ---------------------------------------------------------------- the factorization picture
@@ -454,7 +454,7 @@ function objects(box, sel) {
     { label: "positive weight", color: "--c-div-7", shape: "line" }, { label: "negative weight", color: "--c-div-1", shape: "line" }, { label: "neuron identity", color: "--c-cat-0", shape: "tile" }] });
   lg.el.style.marginTop = "14px";
   const W = Wof(F).map(r => r.map(v => v - 0.15)), M = Mof(F);
-  const c = circuit(cBox, { nIn: 4, nOut: K, W, M, height: 240, nodeColors: cols, tiers: true, mark: "M", markLabel: "these arcs", onHover: hit => sel.set(hit?.kind === "y" ? hit.i : null, c) });
+  const c = circuit(cBox, { nIn: 4, nOut: K, W, M, height: 240, nodeColors: cols, tiers: true, mark: ["W", "M"], markLabel: "these change", onHover: hit => sel.set(hit?.kind === "y" ? hit.i : null, c) });
   const r = ringPlot(rBox, { angles: theta, fields: F, size: 260, colors: cols, prefs: F.map((_, a) => TAU * a / K), onHover: a => sel.set(a, r) });
   const t = tiles(tBox, { factors: F, colors: cols, target: Kmat, tile: 56, onHover: a => sel.set(a, t) });
   sel.on((a, src) => { if (src !== c) c.highlight(a == null ? null : { kind: "y", i: a }); if (src !== r) r.highlight(a); t.highlight(a); });

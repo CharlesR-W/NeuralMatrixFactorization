@@ -10,7 +10,9 @@
 //     mark: [] | [1] | [1, 3] | ["inference"] | ["learning"] | ["fit"] | "changed",   // "changed": every dial whose
 //                                                                  // setting differs from the plain circuit ("All")
 //     blank: null | 1 | 2 | 3,          // dial n's term shown as an empty box holding its badge
-//     reveal: ["tiers", "inference", "learning", "fit", "name"],    // progressive display; default all
+//     reveal: ["tiers", "inference", "learning", "fit", "name"],    // progressive display; default all. A part not
+//                                                                  // revealed takes no space: the box is as tall as
+//                                                                  // what it shows
 //     online: false,                    // true: one sample's yxᵀ, yyᵀ, y instead of the batch averages
 //     name: null,                       // override the header
 //   });
@@ -19,8 +21,11 @@
 //   box.info          // the current resolve() result;   box.el;   box.destroy()
 //
 //   resolve(state, {online, status}) -> {kind, id, name, nameHtml, qualifier, qualifierIn, inference: [tex],
-//     learning: [tex], fit: tex, compact: tex, nonlocal, replay, settings: {1, 2, 3}, changed: [n], p, dataset,
-//     text: {inference, learning, fit, compact}}   (text: the same formulas as plain TeX, without the mark-up)
+//     learning: [tex], fit: tex, fitLines: [tex], compact: tex, compactParts: [tex], nonlocal, replay,
+//     settings: {1, 2, 3}, changed: [n], p, dataset, text: {inference, learning, fit, compact}}
+//     (text: the same formulas as plain TeX, without the mark-up). Each array entry is one displayed line: one rule
+//     per line (ΔW, then ΔM, then Δθ); an expression too long for a 260 px rail continues on a line that starts with
+//     "\quad " (shown indented). fit is fitLines on one line.
 //   STATES: the resolver's table, keyed by the manifest's preset ids (site/data/presets.json `states`), holding each
 //     state's dials and spec exactly as the manifest writes them; the kit checks it against the manifest.
 //
@@ -138,11 +143,12 @@ export function resolve(state, { online = false, status = null } = {}) {
 }
 
 function base(kind, extra) {
-  return { kind, id: null, name: "", nameHtml: "", qualifier: "", qualifierIn: "box", inference: [], learning: [], fit: "", compact: "",
+  return { kind, id: null, name: "", nameHtml: "", qualifier: "", qualifierIn: "box", inference: [], learning: [], fit: "", fitLines: null, compact: "",
     nonlocal: false, replay: false, settings: {}, changed: [], p: null, dataset: null, ...extra };
 }
 function finish(r) {
   r.nameHtml = r.nameHtml || esc(r.name);
+  if (!r.fitLines) r.fitLines = [r.fit];
   r.text = { inference: r.inference.map(stripTex).join(" ; "), learning: r.learning.map(stripTex).join(" ; "), fit: stripTex(r.fit), compact: stripTex(r.compact) };
   return r;
 }
@@ -155,7 +161,7 @@ function unavailable(id, why) {
 function kmeans() {
   return finish(base("kmeans", {
     id: "kmeans", name: "k-means (Lloyd's algorithm)",
-    inference: ["y=\\arg\\min_y\\lVert x-Ay\\rVert^2,\\quad y=\\text{one 1, the rest 0}"],
+    inference: ["y=\\arg\\min_y\\lVert x-Ay\\rVert^2", "y=\\text{one 1, the rest 0}"],
     learning: ["\\text{each centre}\\leftarrow\\text{the mean of its points}", "\\text{(an empty group keeps its centre)}"],
     fit: "\\lVert X-AY\\rVert^2",
   }));
@@ -175,7 +181,7 @@ function circuitOf(row, { online }) {
   else if (matrix === "predictive_shuffled") { r.name = "Symmetric NMF of a shuffled predictive similarity (control)"; r.qualifier = "features computed offline"; }
   else if (matrix === "increments_geometric") { r.name = "Symmetric NMF of the increments' similarities (control)"; }
   else if (kind === "predictive") {
-    r.name = nn ? "Symmetric NMF of the predictive similarity" + (l1 ? ", with an activity cost" : "") : "Canonical-correlation (CCA) subspace";
+    r.name = nn ? "Symmetric NMF of the predictive similarity" + (l1 ? ", with an activity cost" : "") : "Canonical-correlation (CCA) subspace of past scores";
     r.qualifier = "features computed offline";
   } else if (kind === "shifted") {
     if (constraint === "signed") r.name = "Principal subspace of the shifted similarity";
@@ -194,43 +200,56 @@ function circuitOf(row, { online }) {
   return finish(r);
 }
 
-// the formulas, with each dial's terms wrapped (T) so that marking toggles classes only
+// the formulas, with each dial's terms wrapped (T) so that marking toggles classes only. Every rule is its own line;
+// an expression too long for a 260 px rail breaks at a fixed point onto a continuation line (CONT, indented 1 em).
+const CONT = "\\quad ";
+const unCont = s => s.replace(/^\\quad /, "");
 function formulas({ p, nn, l1, kind, penalty, constraint }, { online, blank = null }) {
   const avg = s => (online ? s : `\\langle ${s}\\rangle`);
   const xin = kind === "predictive" ? T(3, "\\tilde x") : "x";
-  // inference: y = argmin_{constraint} 1/2 y'My - y'(drive) + cost
-  const sub = blank === 2 ? "y" : nn ? T(2, "y\\ge0") : "y";
+  // inference: y = argmin_{constraint} 1/2 y'My - y'(drive) + cost. The constraint's badge stands before the argmin,
+  // at full size, not inside the subscript.
+  const head = blank !== 2 && nn ? `y=${B(2)}\\arg\\min_{\\htmlClass{eq-t eq-d2}{y\\ge0}}` : "y=\\arg\\min_{y}";
   const cost = blank === 2 ? `+${BLANK(2)}` : !l1 ? "" : constraint === "nonneg_l1" ? `+${T(2, "\\lambda\\mathbf 1^\\top y")}` : `+${T(2, "\\lambda\\lVert y\\rVert_1")}`;
   const drive = kind === "shifted" ? `(\\cW{W}${xin}${T(3, "-\\theta")})` : `\\cW{W}${xin}`;
-  const inference = [`y=\\arg\\min_{${sub}}\\ \\tfrac12\\,y^\\top \\cM{M}y-y^\\top ${drive}${cost}`];
-  // learning: the two (three) rules
+  const body = `\\tfrac12\\,y^\\top \\cM{M}y-y^\\top ${drive}${cost}`;
+  const inference = kind === "shifted" || l1 ? [head, CONT + body] : [`${head}\\ ${body}`];
+  // learning: one line per rule
   const mTerm = blank === 1 ? BLANK(1) : penalty === "decay" ? T(1, "M") : penalty === "whiten" ? T(1, "I") : T(1, "M^{p-1}");
-  const rules = `\\Delta \\cW{W}\\propto ${AVG(avg(`y${xin}^\\top`))}-W\\qquad \\Delta \\cM{M}\\propto ${AVG(avg("yy^\\top"))}-${mTerm}` + (penalty !== "decay" && penalty !== "whiten" && blank !== 1 ? TAG("not local") : "");
-  const learning = [rules];
+  const learning = [`\\Delta \\cW{W}\\propto ${AVG(avg(`y${xin}^\\top`))}-W`,
+    `\\Delta \\cM{M}\\propto ${AVG(avg("yy^\\top"))}-${mTerm}` + (penalty !== "decay" && penalty !== "whiten" && blank !== 1 ? TAG("not local") : "")];
   if (kind === "shifted") learning.push(T(3, `\\Delta\\theta\\propto\\alpha\\,${avg("y")}-\\theta`));
-  // what the two steps fit together
-  const cons = blank === 2 ? "" : nn ? `,\\ ${T(2, "Y\\ge0")}` : "";
+  // what the two steps fit together: the main term, then (on its own line when long) the cost and the constraint
+  const cons = blank === 2 ? "" : nn ? T(2, "Y\\ge0") : "";
   const fcost = blank === 2 ? `+${BLANK(2)}` : !l1 ? "" : constraint === "nonneg_l1" ? `+${T(2, "\\lambda\\langle\\mathbf 1^\\top y\\rangle")}` : `+${T(2, "\\lambda\\langle\\lVert y\\rVert_1\\rangle")}`;
   const table = blank === 3 ? BLANK(3) : kind === "shifted" ? T(3, "K-\\alpha\\mathbf 1\\mathbf 1^\\top") : kind === "predictive" ? T(3, "cGG^\\top") : "K";
-  let fit;
-  if (blank === 1) fit = BLANK(1);
-  else if (penalty === "decay") fit = `\\tfrac14T^{-2}\\lVert ${table}-Y^\\top Y\\rVert^2${fcost}${cons}`;
-  else if (penalty === "whiten") fit = `\\max\\ \\lVert\\langle y${kind === "predictive" ? "\\tilde x" : "x"}^\\top\\rangle\\rVert^2\\ \\text{with}\\ ${T(1, "\\langle yy^\\top\\rangle\\preceq I")}${cons}`;
-  else fit = `-\\tfrac12\\lVert\\langle yx^\\top\\rangle\\rVert^2+${T(1, "\\tfrac{p-1}{2p}\\operatorname{tr}\\langle yy^\\top\\rangle^{p/(p-1)}")}`;
+  const withTail = (main, long) => {
+    if (!fcost && !cons) return [main];
+    if (!long) return [`${main}${fcost}${cons ? `,\\ ${cons}` : ""}`];
+    return fcost ? [main, CONT + fcost + (cons ? `,\\ ${cons}` : "")] : [`${main},`, CONT + cons];
+  };
+  let fitLines;
+  if (blank === 1) fitLines = [BLANK(1)];
+  else if (penalty === "decay") fitLines = withTail(`\\tfrac14T^{-2}\\lVert ${table}-Y^\\top Y\\rVert^2`, l1 || kind === "shifted");
+  else if (penalty === "whiten") fitLines = withTail(`\\max\\ \\lVert\\langle y${kind === "predictive" ? "\\tilde x" : "x"}^\\top\\rangle\\rVert^2\\ \\text{with}\\ ${T(1, "\\langle yy^\\top\\rangle\\preceq I")}`, true);
+  else fitLines = [`-\\tfrac12\\lVert\\langle yx^\\top\\rangle\\rVert^2+${T(1, "\\tfrac{p-1}{2p}\\operatorname{tr}\\langle yy^\\top\\rangle^{p/(p-1)}")}`];
+  const fit = fitLines.map(unCont).join(" ");
   // compact: only the terms that differ from the plain circuit, each after its badge
   const ch = [];
   if (penalty !== "decay") ch.push(`${B(1)}\\Delta M\\propto\\langle yy^\\top\\rangle-${penalty === "whiten" ? "I" : "M^{p-1}"}`);
   if (constraint !== "signed") ch.push(`${B(2)}${nn ? "y\\ge0" : ""}${nn && l1 ? ",\\ " : ""}${l1 ? (constraint === "nonneg_l1" ? "+\\lambda\\mathbf 1^\\top y" : "+\\lambda\\lVert y\\rVert_1") : ""}`);
   if (kind === "shifted") ch.push(`${B(3)}Wx-\\theta`);
   if (kind === "predictive") ch.push(`${B(3)}\\tilde x`);
-  const compact = ch.length ? ch.join("\\qquad ") : "\\text{the plain circuit}";
-  // end of learning (rest): what the synapses hold
+  const compactParts = ch.length ? ch : ["\\text{the plain circuit}"], compact = compactParts.join("\\qquad ");
+  // end of learning (rest): what the synapses hold at an exact batch fixed point (MATH.md 0.3: with lateral decay
+  // they track the averages while learning and equal them only there; a stopped run need not be one)
   const restM = penalty === "decay" ? `\\cM{M}=${AVG("\\langle yy^\\top\\rangle")}` : penalty === "whiten" ? `\\langle yy^\\top\\rangle=I` : `\\cM{M}^{p-1}=\\langle yy^\\top\\rangle`;
-  const rest = [`\\cW{W}=${AVG(`\\langle y${kind === "predictive" ? "\\tilde x" : "x"}^\\top\\rangle`)}\\qquad ${restM}` + (kind === "shifted" ? `\\qquad \\theta=\\alpha\\langle y\\rangle` : "")];
-  // compare (hero steps 2 and 3): the unconstrained reconstruction, for comparison, above the circuit's line
+  const rest = [`\\cW{W}=${AVG(`\\langle y${kind === "predictive" ? "\\tilde x" : "x"}^\\top\\rangle`)}`, restM];
+  if (kind === "shifted") rest.push("\\theta=\\alpha\\langle y\\rangle");
+  // compare (hero steps 2 and 3): least squares, for comparison, above the circuit's lines
   const cmpInference = "y=\\arg\\min_y\\ \\tfrac12\\,y^\\top(\\cM{A^\\top A})y-y^\\top(\\cW{A^\\top}x)";
-  const cmpLearning = `A=${AVG("\\langle xy^\\top\\rangle")}${AVG("\\langle yy^\\top\\rangle")}^{-1}`;
-  return { inference, learning, fit, compact, rest, cmpInference, cmpLearning };
+  const cmpLearning = `A=${AVG("\\langle xy^\\top\\rangle")}${AVG("\\langle yy^\\top\\rangle")}^{-1}\\ \\htmlClass{eq-cond}{\\text{when invertible}}`;
+  return { inference, learning, fit, fitLines, compact, compactParts, rest, cmpInference, cmpLearning };
 }
 
 function blankOf(n, baseId, { online }) {
@@ -245,6 +264,7 @@ function blankOf(n, baseId, { online }) {
 // ---------------------------------------------------------------- the component
 const TIER = {
   circuit: { inference: "fast · the activity settles", learning: "slow · the synapses change" },
+  rest: { inference: "fast · the activity settles", learning: "at an exact batch fixed point" },
   kmeans: { inference: "patterns fixed", learning: "codes fixed" },
 };
 const ALL = ["tiers", "inference", "learning", "fit", "name"];
@@ -266,15 +286,18 @@ export function eqbox(el, o = {}) {
   el.replaceChildren(root);
   let info = null, texKey = "", headKey = "";
 
+  // one line of maths; a line starting with CONT continues the one above (indented)
   const tex = (s, cls) => {
-    const d = h("div", { class: "eq-line" + (cls ? " " + cls : "") });
+    const cont = s.startsWith(CONT);
+    const d = h("div", { class: "eq-line" + (cont ? " eq-cont" : "") + (cls ? " " + cls : "") });
+    if (cont) s = unCont(s);
     if (window.katex) {
       try { window.katex.render(s, d, { throwOnError: false, macros: { ...MACROS }, trust: c => c.command === "\\htmlClass", strict: false }); }
       catch { d.textContent = s; }
     } else d.textContent = s;
     return d;
   };
-  const labelled = (label, s, cls) => h("div", { class: "eq-pair " + (cls || "") }, h("span", { class: "eq-pl", text: label }), tex(s));
+  const labelled = (label, lines, cls) => h("div", { class: "eq-pair " + (cls || "") }, h("span", { class: "eq-pl", text: label }), ...[].concat(lines).map(s => tex(s)));
 
   function render() {
     const r = info, mode = r.kind === "kmeans" ? "kmeans" : st.mode;
@@ -288,28 +311,28 @@ export function eqbox(el, o = {}) {
       head.hidden = mode === "compact";
       if (r.replay) nameEl.append(h("span", { class: "eq-replay", text: "replay" }));
     }
-    const tk = JSON.stringify([mode, r.id, r.kind, r.blank, st.online, r.inference, r.learning, r.fit, r.compact]);
+    const tk = JSON.stringify([mode, r.id, r.kind, r.blank, st.online, r.inference, r.learning, r.fitLines, r.compact]);
     if (tk === texKey) return;
     texKey = tk;
-    const g = TIER[mode === "kmeans" ? "kmeans" : "circuit"];
+    const g = TIER[mode === "kmeans" || mode === "rest" ? mode : "circuit"];
     inf.gl.textContent = g.inference; lrn.gl.textContent = g.learning + (st.online && mode !== "kmeans" ? " · one sample" : "");
     inf.lines.replaceChildren(); lrn.lines.replaceChildren(); fitLines.replaceChildren(); compactLine.replaceChildren();
-    if (mode === "compact") { compactLine.append(tex(r.compact)); return; }
+    // compact: the changed terms in a row that wraps between dials, never inside one
+    if (mode === "compact") { (r.compactParts || [r.compact]).forEach(s => compactLine.append(tex(s))); return; }
     if (mode === "compare" && r.cmpInference) {
-      inf.lines.append(labelled("unconstrained reconstruction, for comparison", r.cmpInference, "eq-cmp"), labelled("circuit", r.inference[0]));
-      lrn.lines.append(labelled("unconstrained reconstruction, for comparison", r.cmpLearning, "eq-cmp"), labelled("circuit", r.learning.join("\\qquad ")));
+      inf.lines.append(labelled("least squares, for comparison", r.cmpInference, "eq-cmp"), labelled("circuit", r.inference));
+      lrn.lines.append(labelled("least squares, for comparison", r.cmpLearning, "eq-cmp"), labelled("circuit", r.learning));
     } else {
       const L = mode === "rest" && r.rest ? r.rest : r.learning;
       r.inference.forEach(s => inf.lines.append(tex(s)));
       L.forEach(s => lrn.lines.append(tex(s)));
     }
-    fitLines.append(tex(r.fit));
+    r.fitLines.forEach(s => fitLines.append(tex(s)));
     // a highlighted term says which dial and setting it is (pointer, tap or focus; persists until the next one)
     root.querySelectorAll(".eq-t").forEach(t => {
       const n = +(/eq-d(\d)/.exec(t.className) || [])[1];
       t.dataset.dial = n;
     });
-    syncMarks();
   }
   function syncMarks() {
     const mk = st.mark === "changed" ? info.changed || [] : (st.mark || []);
@@ -322,7 +345,22 @@ export function eqbox(el, o = {}) {
       else { t.removeAttribute("tabindex"); t.removeAttribute("role"); t.removeAttribute("aria-label"); }
     });
     root.classList.toggle("has-marks", mk.some(m => typeof m === "number"));
+    fitWidth();
   }
+  // Every line is designed to fit a 260 px rail at the box's size. A host narrower than that shrinks an overflowing
+  // line (never below 80 %) instead of wrapping it; checked on each change and when the box's width changes.
+  let fitW = -1;
+  function fitWidth() {
+    fitW = root.clientWidth;
+    if (!fitW) return;
+    for (const l of root.querySelectorAll(".eq-line")) {
+      l.style.fontSize = "";
+      const w = l.parentElement.clientWidth, need = l.scrollWidth;   // the room the line has, not its own box
+      if (w && need > w + 0.5) l.style.fontSize = `${Math.max(0.8, w / need) * parseFloat(getComputedStyle(l).fontSize)}px`;
+    }
+  }
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (root.clientWidth !== fitW) fitWidth(); }) : null;
+  ro?.observe(root);
   const say = n => { const D = DIALS[n - 1]; return D ? `dial ${n}, ${D.name}: ${info.settings?.[n] ?? ""}` : ""; };
   const showInfo = n => { const D = DIALS[n - 1]; if (!D) return; infoEl.innerHTML = `${dialBadgeHtml(n)} ${D.name}: ${esc(info.settings?.[n] ?? "")}`; renderMath(infoEl); };
   const pick = e => { const t = e.target.closest?.(".eq-t.eq-hl"); if (t && root.contains(t)) showInfo(+t.dataset.dial); };
@@ -342,5 +380,5 @@ export function eqbox(el, o = {}) {
     syncMarks();
   }
   set({});
-  return { el: root, set, get info() { return info; }, destroy() { el.replaceChildren(); } };
+  return { el: root, set, get info() { return info; }, destroy() { ro?.disconnect(); el.replaceChildren(); } };
 }

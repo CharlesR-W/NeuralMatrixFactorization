@@ -16,7 +16,8 @@
 //   nodeColors: css[] (nOut) to give neurons an identity colour ring (e.g. the colour of their tile or field).
 //   tiers: the two tier labels of the network sketch (js/sketch.js) at the left, "y · settles (inference)" level with
 //     the neurons and "W, M · change (learning)" level with the weights, so the hero's drawing can be its sketch.
-//   mark / markLabel: the sketch's mark, a dashed --fg outline around a group with a short label (<= 3 words).
+//   mark / markLabel: the sketch's mark, a dashed --fg outline around a group with a short label (<= 3 words), set
+//     above the topmost outline (inside W's top right corner when W alone is marked), in any order of the marks.
 // hit = {kind: "x" | "y", i}. Hovering a node highlights its synapses and dims the rest.
 // Methods: update(partial), highlight(hit | null) (no callback), destroy().
 import { P, cmap, rgbToCss, resolve } from "./palette.js";
@@ -43,7 +44,9 @@ export function circuit(el, o) {
     const wEdges = [], mEdges = [];
     for (let a = 0; a < nOut; a++) for (let j = 0; j < nIn; j++)
       wEdges.push({ a, j, el: svgEl("line", { x1: inX[j], y1: yBot - s, x2: outX[a], y2: yTop + r, "stroke-linecap": "round" }, gW) });
-    const archTop = 10;
+    // with a mark label above the arcs (M marked), the arcs start lower so the label clears the outline
+    const marks = [].concat(st.mark || []), labelTop = st.markLabel && marks.includes("M");
+    const archTop = labelTop ? 20 : 10;
     for (let a = 0; a < nOut; a++) for (let b = a + 1; b < nOut; b++) {
       const x0 = outX[a], x1 = outX[b], hgt = Math.min(yTop - r - archTop, 10 + (yTop - r - archTop) * (b - a) / Math.max(1, nOut - 1));
       const d = `M${x0},${yTop - r} C${x0},${yTop - r - hgt * 1.33} ${x1},${yTop - r - hgt * 1.33} ${x1},${yTop - r}`;
@@ -70,12 +73,16 @@ export function circuit(el, o) {
       tier((yTop + yBot) / 2 + 4, "W, M · change", "(learning)");
     }
     // the sketch's mark: a dashed outline around the group the reader is asked about, and its label
-    const marks = [].concat(st.mark || []), boxes = [];
+    const boxes = [], wTop = yTop + r + (fits(nOut, 18) ? 19 : 6);   // W's outline starts below the neuron labels
     const box = k => k === "x" ? [padL - 4, yBot - 2 * s - 4, span + 8, 2 * s + 8] : k === "y" ? [padL - 4, yTop - r - 5, span + 8, 2 * r + 10]
-      : k === "W" ? [padL - 4, yTop + r + 6, span + 8, yBot - s - yTop - r - 12] : k === "M" ? [padL - 4, archTop - 4, span + 8, yTop - r - archTop + 2] : null;
+      : k === "W" ? [padL - 4, wTop, span + 8, yBot - s - 6 - wTop] : k === "M" ? [padL - 4, archTop - 4, span + 8, yTop - r - archTop + 2] : null;
     for (const k of marks) { const b = box(k); if (!b) continue; boxes.push(b); svgEl("rect", { x: b[0], y: b[1], width: b[2], height: b[3], rx: 5, class: "c-mark" }, svg); }
+    // the label sits above the topmost outline, right-aligned, whatever order the marks are given in. Only W's outline
+    // has the neuron labels just above it: there the label goes inside the outline's top right corner instead.
     if (boxes.length && st.markLabel) {
-      const b = boxes[0], t = svgEl("text", { x: b[0] + b[2], y: Math.max(11, b[1] - 4), "text-anchor": "end", class: "c-mark-l" }, svg); t.textContent = st.markLabel;
+      const b = boxes.reduce((a, c) => (c[1] < a[1] ? c : a)), inside = b[1] > yTop;
+      const t = svgEl("text", { x: b[0] + b[2] - (inside ? 6 : 0), y: inside ? b[1] + 14 : Math.max(11, b[1] - 5), "text-anchor": "end", class: "c-mark-l" }, svg);
+      t.textContent = st.markLabel;
     }
     parts = { svg, wEdges, mEdges, inNodes, outNodes, outRing, groups, r, s };
     // hover on nodes

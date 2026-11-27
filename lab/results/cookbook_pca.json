@@ -1,0 +1,203 @@
+{
+ "generated": {
+  "command": "uv run python lab/cookbook.py pca",
+  "git": "63db5c1",
+  "date": "2026-11-27"
+ },
+ "application": "compression (PCA)",
+ "criterion": "largest principal-angle sine between the circuit's filter rows F = M^-1 W and the top-2 PCA components < 1e-4 (learning residual < 1e-8)",
+ "circuit": {
+  "spec": {
+   "psi": "signed",
+   "lam": 0.0,
+   "alpha": 0.0,
+   "p": 2.0,
+   "beta": 1.0,
+   "gamma": 1.0
+  },
+  "k": 2,
+  "eta": 0.05,
+  "rho": 1.0,
+  "w_scale": 0.1,
+  "n_steps": 5000,
+  "tol": 1e-08
+ },
+ "runs": [
+  {
+   "data_seed": 0,
+   "seed": 0,
+   "steps": 375,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.761789818234063e-09,
+   "max_sine": 0.0,
+   "output_variances": [
+    2.0000000000000013,
+    0.7999999999999998
+   ],
+   "pca_variances": [
+    2.0066889632107032,
+    0.8026755852842811
+   ],
+   "Q_det": -1.0,
+   "rotation_deg": 26.86383111627575,
+   "Q_orthogonality": 1.1102230246251565e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 1,
+   "steps": 380,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.642226166755827e-09,
+   "max_sine": 2.1073424255447017e-08,
+   "output_variances": [
+    1.9999999999999996,
+    0.7999999999999997
+   ],
+   "pca_variances": [
+    2.0066889632107032,
+    0.8026755852842811
+   ],
+   "Q_det": -1.0000000000000002,
+   "rotation_deg": -14.384030249796565,
+   "Q_orthogonality": 8.881784197001252e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 2,
+   "steps": 379,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.841038478076305e-09,
+   "max_sine": 0.0,
+   "output_variances": [
+    2.0000000000000013,
+    0.8000000000000007
+   ],
+   "pca_variances": [
+    2.0066889632107032,
+    0.8026755852842811
+   ],
+   "Q_det": 1.0000000000000007,
+   "rotation_deg": -107.51840958870028,
+   "Q_orthogonality": 6.661338147750939e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 3,
+   "steps": 380,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.812185918286874e-09,
+   "max_sine": 0.0,
+   "output_variances": [
+    2.0000000000000004,
+    0.8000000000000003
+   ],
+   "pca_variances": [
+    2.0066889632107032,
+    0.8026755852842811
+   ],
+   "Q_det": -0.9999999999999998,
+   "rotation_deg": 122.16693961653324,
+   "Q_orthogonality": 6.944692038058818e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 4,
+   "steps": 377,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.795309086586259e-09,
+   "max_sine": 1.4901161193847656e-08,
+   "output_variances": [
+    2.0000000000000018,
+    0.8000000000000005
+   ],
+   "pca_variances": [
+    2.0066889632107032,
+    0.8026755852842811
+   ],
+   "Q_det": -1.0,
+   "rotation_deg": 126.49999281510068,
+   "Q_orthogonality": 3.094881157021294e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 1,
+   "seed": 0,
+   "steps": 377,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.789391639456178e-09,
+   "max_sine": 0.0,
+   "output_variances": [
+    1.999999999999997,
+    0.7999999999999995
+   ],
+   "pca_variances": [
+    2.0066889632107,
+    0.8026755852842797
+   ],
+   "Q_det": -1.0000000000000004,
+   "rotation_deg": -154.76601419753422,
+   "Q_orthogonality": 6.661338147750939e-16,
+   "pass": true
+  },
+  {
+   "data_seed": 2,
+   "seed": 0,
+   "steps": 378,
+   "reason": "converged",
+   "converged": true,
+   "learn_res": 9.631234608844848e-09,
+   "max_sine": 1.4901161193847656e-08,
+   "output_variances": [
+    2.0,
+    0.7999999999999997
+   ],
+   "pca_variances": [
+    2.006688963210703,
+    0.8026755852842808
+   ],
+   "Q_det": 1.0000000000000013,
+   "rotation_deg": -53.33204320746486,
+   "Q_orthogonality": 1.5543122344752192e-15,
+   "pass": true
+  }
+ ],
+ "n_pass": 7,
+ "n_runs": 7,
+ "status": "reproduced",
+ "steps": {
+  "min": 375.0,
+  "max": 380.0,
+  "all": [
+   375.0,
+   380.0,
+   379.0,
+   380.0,
+   377.0,
+   377.0,
+   378.0
+  ]
+ },
+ "max_sine": {
+  "min": 0.0,
+  "max": 2.1073424255447017e-08,
+  "all": [
+   0.0,
+   2.1073424255447017e-08,
+   0.0,
+   0.0,
+   1.4901161193847656e-08,
+   0.0,
+   1.4901161193847656e-08
+  ]
+ }
+}

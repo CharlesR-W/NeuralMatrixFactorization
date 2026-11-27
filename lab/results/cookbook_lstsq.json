@@ -1,0 +1,272 @@
+{
+ "generated": {
+  "command": "uv run python lab/cookbook.py lstsq",
+  "git": "63db5c1",
+  "date": "2026-11-27"
+ },
+ "application": "least squares / pseudo-inverse",
+ "criterion": "relative error of the regression weights against numpy.linalg.lstsq <= 1e-6, and of F'F against C^-1 <= 1e-6 (learning residual < 1e-10)",
+ "whitening": {
+  "eta": 0.005,
+  "rho": 3.0,
+  "w_scale": 0.3,
+  "n_steps": 60000,
+  "tol": 1e-10
+ },
+ "fast_rate_runs": [
+  {
+   "seed": 0,
+   "eta": 0.02,
+   "steps": 1043,
+   "reason": "converged",
+   "converged": true
+  },
+  {
+   "seed": 1,
+   "eta": 0.02,
+   "steps": 1041,
+   "reason": "converged",
+   "converged": true
+  },
+  {
+   "seed": 2,
+   "eta": 0.02,
+   "steps": 688,
+   "reason": "M_not_pd",
+   "converged": false
+  },
+  {
+   "seed": 3,
+   "eta": 0.02,
+   "steps": 16,
+   "reason": "M_not_pd",
+   "converged": false
+  },
+  {
+   "seed": 4,
+   "eta": 0.02,
+   "steps": 1026,
+   "reason": "converged",
+   "converged": true
+  }
+ ],
+ "runs": [
+  {
+   "data_seed": 0,
+   "seed": 0,
+   "whitening": {
+    "steps": 4191,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.956884358734648e-11,
+   "rho_star": 1.4480189355464974,
+   "cond_C": 17.261145040825607,
+   "FtF_vs_Cinv": 1.206400571121097e-11,
+   "beta_rel_err": 1.9643146076288635e-11,
+   "associator_steps": 40,
+   "settle_iterations": 373,
+   "settle_cond_M": 17.261145037838926,
+   "settle_rel_err": 9.614397815312356e-11,
+   "truncated_k3": {
+    "steps": 7096,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 5.452739075200576e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 1,
+   "whitening": {
+    "steps": 4177,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.980197132046962e-11,
+   "rho_star": 1.4480189355464974,
+   "cond_C": 17.261145040825607,
+   "FtF_vs_Cinv": 1.5961392390542642e-11,
+   "beta_rel_err": 2.188252519121707e-11,
+   "associator_steps": 40,
+   "settle_iterations": 373,
+   "settle_cond_M": 17.261145045109778,
+   "settle_rel_err": 9.61437988952652e-11,
+   "truncated_k3": {
+    "steps": 6462,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 5.448251250365796e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 2,
+   "whitening": {
+    "steps": 4219,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.953671720262634e-11,
+   "rho_star": 1.4480189355464974,
+   "cond_C": 17.261145040825607,
+   "FtF_vs_Cinv": 9.142273812148635e-12,
+   "beta_rel_err": 2.788099393308645e-11,
+   "associator_steps": 40,
+   "settle_iterations": 373,
+   "settle_cond_M": 17.261145040317327,
+   "settle_rel_err": 9.614403573053512e-11,
+   "truncated_k3": {
+    "steps": 7042,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 5.450809706093329e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 3,
+   "whitening": {
+    "steps": 4233,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.99878666634043e-11,
+   "rho_star": 1.4480189355464974,
+   "cond_C": 17.261145040825607,
+   "FtF_vs_Cinv": 1.3129712280963102e-11,
+   "beta_rel_err": 7.301377225673929e-12,
+   "associator_steps": 40,
+   "settle_iterations": 373,
+   "settle_cond_M": 17.261145041683655,
+   "settle_rel_err": 9.614413681913233e-11,
+   "truncated_k3": {
+    "steps": 7344,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 5.46245993092743e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 0,
+   "seed": 4,
+   "whitening": {
+    "steps": 4136,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.998498043564403e-11,
+   "rho_star": 1.4480189355464974,
+   "cond_C": 17.261145040825607,
+   "FtF_vs_Cinv": 1.427097139741679e-11,
+   "beta_rel_err": 1.638408031934878e-11,
+   "associator_steps": 40,
+   "settle_iterations": 373,
+   "settle_cond_M": 17.261145041887684,
+   "settle_rel_err": 9.614400897758983e-11,
+   "truncated_k3": {
+    "steps": 7167,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 5.464698101174857e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 1,
+   "seed": 0,
+   "whitening": {
+    "steps": 4201,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.983839710568324e-11,
+   "rho_star": 1.2844354735156944,
+   "cond_C": 15.603440815906644,
+   "FtF_vs_Cinv": 1.0412783699091146e-11,
+   "beta_rel_err": 1.9593400036690858e-11,
+   "associator_steps": 40,
+   "settle_iterations": 336,
+   "settle_cond_M": 15.60344081399234,
+   "settle_rel_err": 9.669720505551711e-11,
+   "truncated_k3": {
+    "steps": 6236,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 3.635269191203029e-10
+   },
+   "pass": true
+  },
+  {
+   "data_seed": 2,
+   "seed": 0,
+   "whitening": {
+    "steps": 4198,
+    "reason": "converged",
+    "converged": true
+   },
+   "learn_res": 9.952780630981524e-11,
+   "rho_star": 1.2802076021378774,
+   "cond_C": 15.560537974354258,
+   "FtF_vs_Cinv": 1.3275905703299137e-11,
+   "beta_rel_err": 1.6127606870153344e-11,
+   "associator_steps": 40,
+   "settle_iterations": 335,
+   "settle_cond_M": 15.560537972159592,
+   "settle_rel_err": 9.698554579909852e-11,
+   "truncated_k3": {
+    "steps": 6935,
+    "reason": "converged",
+    "converged": true,
+    "FtF_vs_pinv3": 4.5233204203463364e-10
+   },
+   "pass": true
+  }
+ ],
+ "n_pass": 7,
+ "n_runs": 7,
+ "beta_rel_err": {
+  "min": 7.301377225673929e-12,
+  "max": 2.788099393308645e-11,
+  "all": [
+   1.9643146076288635e-11,
+   2.188252519121707e-11,
+   2.788099393308645e-11,
+   7.301377225673929e-12,
+   1.638408031934878e-11,
+   1.9593400036690858e-11,
+   1.6127606870153344e-11
+  ]
+ },
+ "FtF_vs_Cinv": {
+  "min": 9.142273812148635e-12,
+  "max": 1.5961392390542642e-11,
+  "all": [
+   1.206400571121097e-11,
+   1.5961392390542642e-11,
+   9.142273812148635e-12,
+   1.3129712280963102e-11,
+   1.427097139741679e-11,
+   1.0412783699091146e-11,
+   1.3275905703299137e-11
+  ]
+ },
+ "whitening_steps": {
+  "min": 4136.0,
+  "max": 4233.0,
+  "all": [
+   4191.0,
+   4177.0,
+   4219.0,
+   4233.0,
+   4136.0,
+   4201.0,
+   4198.0
+  ]
+ },
+ "status": "one_extra_block"
+}

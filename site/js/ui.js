@@ -628,15 +628,17 @@ export function simLayout(o = {}) {
 
 // ---------------------------------------------------------------- step chips (blueprint 3.5)
 // steps({parent, items: [{id, label, text?}], value, onChange(id), onInvalid?(badId, fallbackId), next?: "next →"})
-//   -> {el, set(id, {silent = true}), get(), ghost(slotEl, stepId), destroy()}
+//   -> {el, set(id, {silent = true}), get(), ghost(slotEl, stepId, {reserve = false}), destroy()}
 // A tablist of chips ("1 Network · 2 Inference · … · All"; the item with id "all" is unnumbered), arrow keys move,
 // and under it p.step-line: the current step's sentence (items[i].text, may contain $TeX$) and a "next →" button.
 // Clicking a chip, an arrow key or "next" calls onChange(id); the caller writes the URL (ctx.setParams) and shows
 // the step. set(id) (default silent) updates chips and sentence without onChange: use it from ctx.onParams. An
 // unknown id falls back to the first step and calls onInvalid(bad, first), so the caller can correct its key with
 // {keepAnchor: true}. ghost(el, stepId): in a cumulative figure, el belongs to step stepId; while an earlier step is
-// shown it keeps its final size and shows a one-line ghost label ("step 3 · learning") at figure widths >= 900 px,
-// and takes no space below that. Steps never advance on scroll or a timer. At most five chips.
+// shown it takes no space and shows nothing, so the figure grows as steps are reached. Only with {reserve: true}
+// does it keep its final size and show a one-line ghost label ("step 3 · learning", or the label alone for an
+// unnumbered step such as "All") at figure widths >= 900 px (and no space below that). Steps never advance on scroll
+// or a timer. At most five chips.
 export function steps(o) {
   const items = o.items.slice(0, 5);
   const numOf = it => (it.id === "all" ? "" : String(items.filter(x => x.id !== "all").indexOf(it) + 1));
@@ -670,7 +672,9 @@ export function steps(o) {
       const gi = items.findIndex(x => x.id === g.step), all = id === "all";
       const before = !all && gi > i;
       g.el.classList.toggle("step-ghost", before);
-      if (before) g.el.dataset.ghost = `step ${numOf(items[gi]) || items[gi].label} · ${String(items[gi].label).replace(/<[^>]+>/g, "").toLowerCase()}`;
+      g.el.classList.toggle("step-reserve", before && g.reserve);
+      const n = numOf(items[gi]), lab = String(items[gi].label).replace(/<[^>]+>/g, "");
+      if (before) g.el.dataset.ghost = n ? `step ${n} · ${lab.toLowerCase()}` : lab; else delete g.el.dataset.ghost;
     }
   }
   function go(i) { const it = items[i]; if (!it || it.id === cur) return; show(it.id); o.onChange?.(it.id); }
@@ -681,7 +685,7 @@ export function steps(o) {
     show(to); if (!silent) o.onChange?.(to);
   }
   set(o.value ?? items[0].id);
-  return put({ el, set, get: () => cur, line, ghost(slot, step) { ghosts.push({ el: slot, step }); show(cur); }, destroy() { el.remove(); } }, o.parent);
+  return put({ el, set, get: () => cur, line, ghost(slot, step, { reserve = false } = {}) { ghosts.push({ el: slot, step, reserve }); show(cur); }, destroy() { el.remove(); } }, o.parent);
 }
 
 // ---------------------------------------------------------------- scrolly: sticky figure + scrolling captions
