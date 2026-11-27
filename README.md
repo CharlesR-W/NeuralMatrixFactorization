@@ -1,10 +1,10 @@
 # Neurons as Matrix Factorization Machines
 
-An interactive companion site to the essay of the same name. Its thesis: a population of neurons with Hebbian
-feedforward weights and anti-Hebbian lateral weights learns a constrained factorization of a matrix built from its
-inputs. One circuit, three dials: the input statistics pick the matrix, the neuron's nonlinearity picks the shape of
-the factors, and the homeostatic term of the lateral rule picks the normalization. The figures run the circuit live
-in the browser on small synthetic datasets.
+An interactive companion site to the essay of the same name. In the circuit it studies, Hebbian feedforward and
+anti-Hebbian lateral updates follow a factorization objective. One circuit, three dials: the input features and any
+similarity shift choose the target matrix, the activity rule sets the factor constraints or penalties, and the lateral
+rule sets the normalization. The interactive circuit runs live in the browser on small synthetic datasets; some
+figures use saved reference checkpoints, and one failed whitening run is shown as a labelled replay.
 
 ## The site
 
