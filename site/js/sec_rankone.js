@@ -16,8 +16,8 @@ const CODES = [
 ];
 const CODE_NOTE = {
   nn: "Rectified neurons. Each tile is a block on the diagonal: a neuron adds similarity only between stimuli it responds to together.",
-  pca: "Signed neurons, rotated to principal axes. Each tile is a wave over the whole matrix, and later tiles add finer detail.",
-  learned: "The same signed code as the circuit learned it: a seed-dependent mixture of the principal axes, with an identical sum.",
+  pca: "Signed neurons, rotated to principal axes. The first tile is the constant mode; the next six are three pairs of waves, each pair finer than the last.",
+  learned: "The same signed code as the circuit learned it: a seed-dependent mixture of the principal axes. With all seven tiles in, its sum equals the principal-axes sum.",
 };
 
 export async function init(root, ctx) {
@@ -123,7 +123,7 @@ export async function init(root, ctx) {
     onHover: a => { st.hov = a; drawSelection(); },
     onClick: a => { st.on.has(a) ? st.on.delete(a) : st.on.add(a); nSl.set(st.on.size); writeParams(); drawSums(); },
     tooltip: a => ui.tipRows(`neuron ${a + 1}`, [{ name: "in the sum", value: st.on.has(a) ? "yes" : "no" },
-      { name: "its share of trace YᵀY", value: ui.fmtPct(dot(F()[a], F()[a]) / F().reduce((s, f) => s + dot(f, f), 0), 0) }], st.on.has(a) ? "click to take it out" : "click to put it back"),
+      { name: "share of the full seven-tile trace", value: ui.fmtPct(dot(F()[a], F()[a]) / F().reduce((s, f) => s + dot(f, f), 0), 0) }], st.on.has(a) ? "click to take it out" : "click to put it back"),
   });
   let tileSize = 0;
   const sizeStrip = () => { const w = stripBox.clientWidth, ts = w < 480 ? 40 : w < 900 ? 60 : 84; if (w && ts !== tileSize) { tileSize = ts; strip.update({ tile: ts }); markOff(); } };

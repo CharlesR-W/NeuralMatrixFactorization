@@ -17,8 +17,8 @@
       <text class="more-t more-tx" x="196" y="133">x</text><text class="more-t more-ty" x="152" y="70">y</text><text class="more-t more-tz" x="140" y="22">z</text>
       <text class="more-t more-tW" x="20" y="102">W</text><text class="more-t more-tV" x="70" y="34">V, −Vᵀ</text>
     </svg>
-    <div class="fig-title">Explicit excitatory and inhibitory populations</div>
-    <figcaption>The lateral term can run through interneurons: if $M = V^\top V$, then $\tfrac12 y^\top M y = \max_z \big(z^\top V y - \tfrac12\lVert z\rVert^2\big)$, so a population $z$ that settles at $z = Vy$ and inhibits back through $V^\top$ reproduces $-My$. Seung (2018) studies a related network with explicit Hebbian excitatory and anti-Hebbian inhibitory neurons; sign constraints on $V$ and a learning rule for it are extra requirements.</figcaption>
+    <div class="fig-title"><span class="more-tag">elementary · cited</span>An interneuron population can carry a factored lateral term</div>
+    <figcaption>If $M = V^\top V$, a population $z$ that settles at $z = Vy$ and inhibits back through $V^\top$ reproduces the lateral input $-My$ (<a href="#more-deriv-aux">identity</a>). Seung (2018) studies a related network with explicit Hebbian excitatory and anti-Hebbian inhibitory neurons; sign constraints on $V$ and a learning rule for it are extra requirements.</figcaption>
   </figure>
 
   <figure class="fig card more-card" id="more-fig-error">
@@ -32,8 +32,8 @@
       <text class="more-t more-tx" x="184" y="131">x</text><text class="more-t more-te" x="184" y="80">e = x − Dy</text><text class="more-t more-ty" x="170" y="26">y</text>
       <text class="more-t more-tD" x="16" y="46">−D, Dᵀ</text>
     </svg>
-    <div class="fig-title">Error populations for reconstruction losses</div>
-    <figcaption>A reconstruction loss factorizes the data matrix itself, $X \approx DY$, which is the generalized low-rank model template proper. Since $\tfrac12\lVert x - Dy\rVert^2 = \max_e \big(e^\top(x - Dy) - \tfrac12\lVert e\rVert^2\big)$, error neurons settle at $e = x - Dy$, drive the code through $D^\top e$, and the dictionary learns from $e\,y^\top$, as in predictive coding (Rao and Ballard 1999). Another loss changes only the error neurons' response: a Huber loss clips the error.</figcaption>
+    <div class="fig-title"><span class="more-tag">elementary · cited</span>Error neurons can carry the reconstruction residual</div>
+    <figcaption>A reconstruction loss factorizes the data matrix itself, $X \approx DY$: the generalized low-rank model template proper. Error neurons settle at $e = x - Dy$ (<a href="#more-deriv-aux">identity</a>), drive the code through $D^\top e$, and the dictionary learns from $e\,y^\top$, as in predictive coding (Rao and Ballard 1999); for a componentwise Huber loss with the same linear decoder, the error signal is the residual clipped at the Huber threshold.</figcaption>
   </figure>
 
   <figure class="fig card more-card" id="more-fig-gep">
@@ -48,15 +48,16 @@
       <text class="more-t more-tx" x="10" y="137">x</text><text class="more-t more-tx2" x="214" y="137">x′</text>
       <text class="more-t more-small" x="120" y="16" text-anchor="middle">neurons with two compartments</text>
     </svg>
-    <div class="fig-title">Generalized eigenproblems: CCA and slow features</div>
-    <figcaption>Lipshutz et al. (2023) write canonical correlation analysis, slow feature analysis and other tasks as $Av = \lambda Bv$ with $A = \langle \xi\xi^\top\rangle$ and $B$ built from the inputs; in similarity-matching form only the matrix changes, to $\xi_t^\top B^{\dagger}\xi_{t'}$. Their circuits have neurons with separate dendritic compartments and local but non-Hebbian rules, in which the update uses the output minus one compartment's current. Section 6's predictive similarity is a past-against-future relative of this matrix, with its features computed offline.</figcaption>
+    <div class="fig-title"><span class="more-tag">cited</span>CCA and slow feature analysis fit a generalized eigenproblem</div>
+    <figcaption>Lipshutz et al. (2023) write canonical correlation analysis, slow feature analysis and other tasks as $Av = \lambda Bv$; in similarity-matching form only the matrix changes, to $\xi_t^\top B^{\dagger}\xi_{t'}$. Their neurons have separate dendritic compartments, and the feedforward updates use compartment-specific signals: in CCA a synapse uses the output minus its compartment's current, and the slow-feature rule also uses activity across time steps.</figcaption>
   </figure>
 </div>
 
 <details class="deriv" id="more-deriv-aux">
   <summary>The two auxiliary-variable identities</summary>
   <p><span class="claim">elementary</span>For any vector $w$, $\max_z\big(z^\top w - \tfrac12\lVert z\rVert^2\big)=\tfrac12\lVert w\rVert^2$, attained at $z=w$ (complete the square). With $w = Vy$ this gives $\tfrac12\lVert Vy\rVert^2=\tfrac12 y^\top V^\top V y$, the lateral term for $M=V^\top V$; with $w = x - Dy$ it gives the squared reconstruction error. In both cases the maximiser is the steady state of a population with leak, $\dot z = w - z$. These two identities are standard and are not among the lab's numerical checks; neither circuit is simulated here.</p>
-  <p><span class="claim">cited</span>The generalized eigenproblem form, the compartment structure and the non-Hebbian rules are from Lipshutz et al. (2023), Sections IV to VII; the E/I network is from Seung (2018).</p>
+  <p>Both identities use unrestricted auxiliary vectors, so they do not by themselves make $z$ inhibitory or $e$ sign-constrained. For a convex loss $\rho$ the same step reads $\rho(x-Dy)=\max_e\big(e^\top(x-Dy)-\rho^*(e)\big)$; for the componentwise Huber loss the maximiser is the residual clipped at the threshold.</p>
+  <p><span class="claim">cited</span>Seung (2018) studies a related sign-constrained E/I network. The generalized eigenproblem form ($A=\langle\xi\xi^\top\rangle$, $B=\langle B_t\rangle$), the compartmental circuits and their non-Hebbian rules are from Lipshutz et al. (2023), Sections IV to VII. Section 6's predictive similarity is a past-against-future relative of this matrix, with its features computed offline.</p>
 </details>
 
 <h3 id="more-references">References</h3>

@@ -14,8 +14,8 @@ const DIALS = [
     brain: "Homeostatic terms of the plasticity rule", fact: "The regularizer or normalization",
     settings: [
       { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix (projection).", grid: "decay", g: "M" },
-      { id: "whiten", label: "target", brain: "Lateral weights chase a fixed target covariance.", fact: "The constraint $\\langle yy^\\top\\rangle = I$: whitening.", grid: "whiten", g: "I" },
-      { id: "power", label: "power", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\operatorname{tr}M^p$: output spectrum $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
+      { id: "whiten", label: "target", brain: "Lateral weights chase a fixed target covariance.", fact: "Target $I$: the saddle bounds $\\langle yy^\\top\\rangle \\preceq I$; with signed, unshifted outputs the retained modes are whitened.", grid: "whiten", g: "I" },
+      { id: "power", label: "power", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\propto\\operatorname{tr}M^p$; for signed, unshifted factors the output spectrum is $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
     ],
   },
   {
@@ -34,7 +34,7 @@ const DIALS = [
     settings: [
       { id: "geometric", label: "geometric", brain: "Stimuli count as similar when they look alike.", fact: "$K = X^\\top X$", grid: "geometric" },
       { id: "shifted", label: "shifted", brain: "The same, less a baseline held by an adaptive threshold.", fact: "$K_\\alpha = K - \\alpha\\mathbf 1\\mathbf 1^\\top$", grid: "shifted" },
-      { id: "predictive", label: "predictive", brain: "Stimuli count as similar when they predict alike.", fact: "$GG^\\top$, past against future (features fixed offline)", grid: "predictive" },
+      { id: "predictive", label: "predictive", brain: "Stimuli count as similar when they predict alike.", fact: "$cGG^\\top$: two pasts are similar when they predict alike (features and scale fixed offline).", grid: "predictive" },
     ],
   },
 ];
@@ -42,17 +42,17 @@ const DEFAULT = { m: "geometric", c: "nonneg", p: "decay" };
 
 // What the certified states learn, in words (MATH.md 4.1-4.7; measured items carry their qualifier).
 const RESULT = {
-  "ring.geometric.signed.decay": "The principal subspace: neurons are an arbitrary rotation of the top principal components, with fields spread over the whole ring.",
+  "ring.geometric.signed.decay": "The principal subspace, fixed up to a rotation of the neurons; in these ring runs every field spreads over the whole ring.",
   "ring.geometric.signed.whiten": "Whitening: the same principal subspace with a flat output spectrum.",
   "ring.geometric.signed.p1_5": "The $p$-family: the same subspace with output spectrum $\\sigma^{p-1}$ (here $p = 1.5$; the rule is not local).",
   "ring.shifted.signed.decay": "Signed factors of the shifted similarity.",
   "ring.geometric.nonneg.decay": "Seven evenly spaced bumps that tile the ring (in these runs; positivity alone does not guarantee even tiling).",
   "ring.shifted.nonneg.decay": "Narrower bumps that tile the ring: the shift pushes distant pairs below zero (in these runs).",
-  "ring.geometric.l1.decay": "Single bumps of either sign; a unit can fall silent.",
+  "ring.geometric.l1.decay": "In these ring runs, live units have single bumps of either sign; one run of five lost a unit.",
   "ring.geometric.nonneg_l1.decay": "Narrower nonnegative bumps (a chosen solution, started from the dense tiling).",
   "ring.shifted.nonneg_l1.decay": "Narrower shifted bumps (a chosen solution, started from the dense tiling).",
   "rotation.predictive.nonneg.decay": "Units that each cover an arc of a hidden rotation's phase (fixed predictive features; in this toy).",
-  "rotation.predictive.signed.decay": "Two signed units close to the cosine and sine of the rotation's phase (in this toy).",
+  "rotation.predictive.signed.decay": "Two signed units; in this toy a fit of their responses to the cosine and sine of the rotation's phase gives $R^2 = 0.96$.",
 };
 
 export async function init(root, ctx) {
@@ -167,13 +167,13 @@ export async function init(root, ctx) {
       r.kcell.querySelector(".is-dname").innerHTML = `<b>${d.num}</b> ${d.name}<span class="is-set">${s.label}</span>`;
     }
     const c = setting(DIALS[1]), p = setting(DIALS[0]), m = setting(DIALS[2]);
-    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$ is the net drive: feedforward input less the threshold and lateral inhibition. The self-weight sets the gain, $1/M_{aa}$.</div>`;
+    oFi.innerHTML = `${c.fi}<div class="is-small">Net drive $q_a = (Wx)_a - \\theta_a - \\sum_{b\\ne a} M_{ab}y_b$: input less the adaptive bias and inhibition from the other neurons. The self-weight sets the gain, $1/M_{aa}$.</div>`;
     fiBox.replaceChildren(fiIcon(c.id));
     const xin = m.id === "predictive" ? "\\tilde x" : "x";
     oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
       + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term uses only the two neurons a synapse joins."}</div>`;
     const cell = grid.find(g => g.matrix === m.grid && g.constraint === c.grid && g.penalty === p.grid);
-    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero">Run it in the circuit</a> (section 2).</div>`;
+    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero">Open the circuit</a> (section 2) to run it.</div>`;
     else if (cell) oField.innerHTML = `<span class="is-nc">Not certified.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
     else oField.innerHTML = `<span class="is-nc">Not available.</span>`;
     ctx.renderMath(box);
