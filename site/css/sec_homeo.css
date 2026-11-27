@@ -1,1 +1,94 @@
-/* Section "homeo": styles local to its figures. Owned by this section's author. Scope every rule under #homeo. */
+/* Section "homeo": layout local to its figures. Every rule scoped under #homeo. */
+#homeo .homeo-loading { font: 13px/1.5 var(--sans); margin: 0; }
+#homeo .homeo-slot-cloud { min-height: 560px; }
+#homeo .homeo-slot-pfamily { min-height: 560px; }
+#homeo .homeo-slot-stability { min-height: 720px; }
+#homeo .homeo-slot-lookup { min-height: 560px; }
+#homeo .homeo-note { font: 13px/1.5 var(--sans); color: var(--ink-2); margin: 6px 0 0; min-height: 1.5em; }
+#homeo .homeo-legend { margin-top: 8px; }
+
+/* the changed term of a rule, and the lookup's highlighted terms: a selection mark (chrome), not a data colour */
+#homeo .homeo-chg { background: color-mix(in srgb, var(--focus) 16%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) 70%, transparent); border-radius: 3px; padding: 0 2px; }
+
+/* figure 1 */
+#homeo .homeo-cloud-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 12px 32px; align-items: start; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line-2); }
+#homeo .homeo-eq-big .katex-display { margin: 10px 0 2px; text-align: left; }
+#homeo .homeo-eq-big .katex { font-size: 1.32em; }
+#homeo .homeo-cloud-side { display: grid; gap: 12px; }
+#homeo .homeo-cloud-row { --chart-min: 210px; gap: 18px 24px; }
+#homeo .homeo-cloud-cell { flex: 1 1 220px; max-width: 300px; }
+#homeo .homeo-bars-cell { flex: 1 1 220px; }
+#homeo .homeo-cloudcv { display: block; }
+
+/* figure 2 */
+#homeo .homeo-eq-side .katex-display { margin: 2px 0; text-align: left; }
+#homeo .homeo-badge { font: 13px/1.45 var(--sans); margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--wash); color: var(--ink-2); border-left: 3px solid var(--mute-2); }
+#homeo .homeo-badge.nonlocal { border-left-color: var(--accent); }
+#homeo .homeo-badge.local { border-left-color: var(--fg); }
+
+/* figure 3 */
+#homeo .homeo-plane svg text { font: 10.5px var(--sans); fill: var(--mute); }
+#homeo .homeo-plane svg text.ttl { font: 560 11.5px var(--sans); fill: var(--ink-2); }
+#homeo .homeo-plane svg text.homeo-plane-lab { font: italic 12px var(--serif); fill: var(--mute); }
+#homeo .homeo-plane svg text.homeo-plane-lab.strong { fill: var(--fg); font-style: normal; font-weight: 600; }
+#homeo .homeo-plane .grid line { stroke: var(--line-2); }
+#homeo .homeo-pt { cursor: pointer; outline: none; }
+#homeo .homeo-pt.measured { cursor: help; }
+#homeo .homeo-pt:focus-visible circle:first-child { stroke: var(--focus); stroke-width: 2; }
+#homeo .homeo-verdict { font: 13px/1.5 var(--sans); margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--wash); border-left: 3px solid var(--fg); color: var(--ink-2); }
+#homeo .homeo-verdict.below { border-left-color: var(--accent); }
+
+/* figure 4: the lookup */
+#homeo .homeo-lk { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
+#homeo .homeo-lk-list { display: flex; flex-direction: column; gap: 2px; }
+#homeo .homeo-lk-group { margin: 12px 0 4px; }
+#homeo .homeo-lk-group:first-child { margin-top: 0; }
+#homeo .homeo-lk-btn { display: flex; align-items: baseline; gap: 10px; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 5px 10px; font: 13.5px/1.35 var(--sans); color: var(--ink-2); cursor: pointer; }
+#homeo .homeo-lk-btn:hover { background: var(--wash); color: var(--fg); }
+#homeo .homeo-lk-btn[aria-checked="true"] { background: var(--surface); color: var(--fg); font-weight: 580; border-color: var(--line); box-shadow: 0 1px 2px var(--shadow-c), inset 3px 0 0 var(--focus); }
+#homeo .homeo-lk-btn.unshipped { color: var(--mute); }
+#homeo .homeo-lk-sym { flex: none; min-width: 3.6em; color: var(--fg); }
+#homeo .homeo-lk-eqs { display: grid; gap: 14px; min-width: 0; }
+#homeo .homeo-lk-card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 6px; background: var(--surface); min-width: 0; }
+#homeo .homeo-lk-eqrow { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 4px 10px; align-items: center; border-top: 1px solid var(--line-2); }
+#homeo .homeo-lk-card .side-h + .homeo-lk-eqrow { border-top: 0; }
+#homeo .homeo-lk-k { font: 600 11px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--mute); }
+#homeo .homeo-lk-tex { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+#homeo .homeo-lk-tex .katex-display { margin: 8px 0; text-align: left; }
+#homeo [class*="homeo-hx-"] { border-radius: 3px; transition: background-color .15s, box-shadow .15s; }
+#homeo .homeo-on { background: color-mix(in srgb, var(--focus) 18%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--focus) 75%, transparent); }
+#homeo .homeo-on .homeo-on { background: transparent; box-shadow: none; }
+#homeo .homeo-lk-detail { border-left: 3px solid var(--focus); padding: 4px 0 4px 14px; font: 14px/1.55 var(--sans); color: var(--ink-2); min-width: 0; }
+#homeo .homeo-lk-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+#homeo .homeo-lk-title { font: 640 15.5px/1.35 var(--sans); color: var(--fg); }
+#homeo .homeo-tag { font: 600 10.5px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 0 6px; border-radius: 4px; background: var(--wash); color: var(--ink-2); border: 1px solid var(--line); }
+#homeo .homeo-lk-rel { margin: 6px 0 4px; }
+#homeo .homeo-lk-kv { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 4px 10px; align-items: baseline; margin: 3px 0; }
+#homeo .homeo-lk-kv > div { min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+#homeo .homeo-lk-effect { margin: 8px 0 10px; }
+#homeo .homeo-lk-links { display: flex; flex-wrap: wrap; gap: 8px; }
+#homeo .homeo-lk-links .explore-link { font-size: 13px; }
+#homeo .homeo-lk-nodemo { font-size: 13px; margin: 0; }
+
+@media (max-width: 980px) {
+  #homeo .homeo-cloud-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  #homeo .homeo-lk { grid-template-columns: minmax(0, 1fr); }
+  #homeo .homeo-lk-list { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  #homeo .homeo-lk-group { flex-basis: 100%; margin: 6px 0 0; }
+  #homeo .homeo-lk-btn { padding: 4px 8px; border-color: var(--line); }
+  #homeo .homeo-lk-sym { min-width: 0; }
+  #homeo .homeo-lk-eqrow, #homeo .homeo-lk-kv { grid-template-columns: minmax(0, 1fr); }
+  #homeo .homeo-lk-eqrow { padding-top: 6px; }
+  #homeo .homeo-lk-tex .katex { font-size: .9em; }
+  #homeo .homeo-lk-card { padding-left: 10px; padding-right: 8px; }
+  #homeo .homeo-cloud-cell { max-width: none; flex-basis: 100%; display: flex; flex-direction: column; align-items: center; }
+  #homeo .homeo-cloud-cell .chart-title { align-self: stretch; }
+  #homeo .homeo-slot-cloud, #homeo .homeo-slot-pfamily, #homeo .homeo-slot-lookup { min-height: 900px; }
+  #homeo .homeo-slot-stability { min-height: 1100px; }
+}
+#homeo .u-transport { min-width: 0; }
+#homeo .u-scrub-wrap { min-width: 0; }
+#homeo .u-tstatus { white-space: normal; text-align: right; }
+#homeo .homeo-cloud-side, #homeo .homeo-cloud-ctl { min-width: 0; }
