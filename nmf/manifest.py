@@ -184,10 +184,19 @@ def build(results_dir, out_dir=None):
         trans.append(t)
     (fx_dir / "prng.json").write_text(json.dumps(_prng_fixture(), indent=0))
     (fx_dir / "inference.json").write_text(json.dumps(presets._r(_inference_fixture(), 15), separators=(",", ":")))
+    hashes = sorted({r.get("source_sha256") for name, r in R.items()
+                     if name.startswith(("validate__", "transition__")) and isinstance(r, dict)} - {None})
+    local = presets.source_sha256()
     manifest = dict(
         schema_version=presets.SCHEMA_VERSION,
-        generated=dict(by="uv run python -m nmf.presets build <results_dir>", git=presets.git_rev(),
-                       date=datetime.date.today().isoformat(), results_dir=str(results_dir)),
+        generated=dict(by="uv run python -m nmf.presets build <results_dir>",
+                       git_at_build=presets.git_rev(), git_dirty_at_build=presets.git_dirty(),
+                       nmf_source_sha256_of_runs=hashes, nmf_source_sha256_at_build=local,
+                       consistent=(hashes == [local]),
+                       date=datetime.date.today().isoformat(), results_dir=str(results_dir),
+                       note="nmf_source_sha256 hashes nmf/*.py (presets.source_sha256); the runs and the build "
+                            "used the same code iff `consistent`. git_at_build is the commit checked out when "
+                            "the manifest was assembled (the outputs are committed afterwards)."),
         conventions=_conventions(),
         datasets=ds,
         dials=_dials(),

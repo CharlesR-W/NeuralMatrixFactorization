@@ -78,7 +78,7 @@ def errors(state_def, st):
             out["w_centre_vs_circmean_deg"] = float(np.degrees(np.abs(np.angle(np.exp(1j * (wc - fc))))[live].max()))
             out["peak_vs_circmean_deg"] = float(np.degrees(np.abs(np.angle(np.exp(1j * (peak - fc))))[live].max()))
             fs = analysis.field_stats(Y, D["theta"])
-            Cn = ro.coactivation(M)
+            Cn = ro.coactivation(sgn[:, None] * M * sgn[None, :])   # S M S
             ok = []
             idx = np.nonzero(live)[0]
             for a in idx:

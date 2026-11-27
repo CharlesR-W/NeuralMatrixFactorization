@@ -200,13 +200,29 @@ def initial_state(state, seed, X, cache=None):
     key = (src["id"], seed)
     if cache is not None and key in cache:
         return cache[key].copy()
-    r = run_batch_state(src, seed)
+    st = source_endpoint(src, seed)
     if cache is not None:
-        cache[key] = r["result"].state.copy()
-    return r["result"].state.copy()
+        cache[key] = st.copy()
+    return st.copy()
 
 
-def run_batch_state(state, seed, keep_checkpoints=False, start=None, n_steps=None):
+def source_endpoint(src, seed):
+    """The weights a browser has when it may warm-start from `src`: the source run from its own seed-s
+    initial state, stopped at the first step where its learning residual meets the browser criterion."""
+    return run_batch_state(src, seed, stop=src["criterion"].get("learn_res", 1e-4))["result"].state.copy()
+
+
+def source_sha256():
+    """Hash of the nmf/*.py sources that produced a result (recorded in the manifest)."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in sorted((ROOT / "nmf").glob("*.py")):
+        h.update(f.name.encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def run_batch_state(state, seed, keep_checkpoints=False, start=None, n_steps=None, stop=None):
     D = load_dataset(state["dataset"])
     X = D["X"]
     spec = spec_of(state)
@@ -222,7 +238,8 @@ def run_batch_state(state, seed, keep_checkpoints=False, start=None, n_steps=Non
         if not first and c.learn_residual(s, Y, X, spec) < crit:
             first.update(step=n, Y=Y.copy(), M=s.M.copy())
     n = n_steps or state["batch"]["max_steps"]
-    r = c.run_batch(st0, X, spec, rates_of(state), n, tol=state["batch"]["stop_learn_res"],
+    r = c.run_batch(st0, X, spec, rates_of(state), n,
+                    tol=state["batch"]["stop_learn_res"] if stop is None else stop,
                     record_every=10, infer_tol=FIXTURE_INFER_TOL, callback=cb)
     return dict(result=r, X=X, D=D, spec=spec, init=st0, checkpoints=ck, first_crossing=first)
 
@@ -317,18 +334,19 @@ def validate(state, seeds=VALIDATION_SEEDS, online_seeds=ONLINE_SEEDS):
         for sd in online_seeds:
             res["online"].append(dict(seed=sd, **summarise(state, run_online_state(state, sd))))
     res["seconds"] = time.time() - t0
+    res["source_sha256"] = source_sha256()
     return res
 
 
 def validate_transition(tr, seeds=(0, 1, 2)):
-    """Warm start: converge `frm` from its own seed-s start, then run `to` from those weights."""
+    """Warm start: learn `frm` from its own seed-s start until it meets its browser criterion, then run `to`
+    from those weights (the only switching point the manifest certifies)."""
     frm, to = STATE_BY_ID[tr["frm"]], STATE_BY_ID[tr["to"]]
     out = []
     for sd in seeds:
-        a = run_batch_state(frm, sd)
-        b = run_batch_state(to, sd, start=a["result"].state)
+        b = run_batch_state(to, sd, start=source_endpoint(frm, sd))
         out.append(dict(seed=sd, **summarise(to, b)))
-    return dict(frm=tr["frm"], to=tr["to"], runs=out)
+    return dict(frm=tr["frm"], to=tr["to"], runs=out, source_sha256=source_sha256())
 
 
 # ----------------------------------------------------------------------------- fixtures
@@ -377,11 +395,10 @@ def make_fixture(state, seed=0):
 
 
 def make_transition_fixture(tr, seed=0):
-    """Warm transition parity fixture: the source state's converged seed-0 weights (init) and the target
-    state's batch checkpoints from there."""
+    """Warm transition parity fixture: the source state's seed-0 weights at its browser criterion (init) and
+    the target state's batch checkpoints from there."""
     frm, to = STATE_BY_ID[tr["frm"]], STATE_BY_ID[tr["to"]]
-    a = run_batch_state(frm, seed)
-    b = run_batch_state(to, seed, start=a["result"].state, keep_checkpoints=True)
+    b = run_batch_state(to, seed, start=source_endpoint(frm, seed), keep_checkpoints=True)
     r = b["result"]
     return dict(frm=tr["frm"], to=tr["to"], seed=seed, infer_tol=FIXTURE_INFER_TOL, init=_state_json(b["init"]),
                 batch=dict(checkpoints={str(n): _r(v) for n, v in sorted(b["checkpoints"].items())},
@@ -418,6 +435,14 @@ def dataset_fixture(name):
     if "total" in D:
         out["total"] = D["total"]
     return out
+
+
+def git_dirty():
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "nmf"], capture_output=True, text=True, cwd=ROOT).stdout
+        return bool(out.strip())
+    except Exception:
+        return None
 
 
 def git_rev():

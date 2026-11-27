@@ -41,7 +41,8 @@ Standing assumptions unless stated: $\beta,\gamma>0$; $p\ge1$; $\lambda\ge0$; $M
 | $\beta$ / $\gamma$ / $p$ | feedforward decay / lateral gain or covariance target / lateral exponent |
 | $g(M)=\gamma M^{p-1}$ | subtractive term of the lateral rule ($\gamma I$ at $p=1$, $\gamma M$ at $p=2$) |
 | $\eta_W,\eta_M,\eta_\theta$ | learning rates; $\rho=\eta_M/\eta_W$ |
-| $u=Wx-\theta$; $h=u-My$ | drive; at the activity optimum $h\in\partial\psi(y)$ (the selected subgradient) |
+| $u=Wx-\theta$; $h=u-My$ | drive; at the activity optimum $h\in\partial\psi(y)$ (the selected subgradient; $h=0$ for signed) |
+| $q_a=u_a-\sum_{b\ne a}M_{ab}y_b$ | net drive of unit $a$ excluding its self-term ($q_a=h_a+M_{aa}y_a$); the f-I curve's argument |
 | $k$, $d$, $T$ | neurons, inputs, samples |
 
 Datasets shipped (deterministic; `nmf/data.py`; fixtures `site/data/fixtures/dataset_*.json`):
@@ -118,16 +119,16 @@ y=\arg\min_y\ \tfrac12y^\top My-y^\top u+\psi(y),\qquad u=Wx-\theta .
 $$
 A neural dynamics with the same fixed points is $\dot y=-y+\operatorname{prox}_\psi\big(y-(My-u)\big)$ (an LCA-type
 circuit [cited: Rozell et al. 2008]); the reference code does not simulate an ODE. Coordinate descent's
-coordinate map is the **f-I curve**, a function of the net drive $h_a=u_a-\sum_{b\ne a}M_{ab}y_b$:
+coordinate map is the **f-I curve**, a function of the net drive $q_a=u_a-\sum_{b\ne a}M_{ab}y_b$:
 
 **2.2.1 [proved; verified: `objective::test_coordinate_response_is_argmin`]**
 
 | $\psi$ | response $y_a$ | |
 |---|---|---|
-| signed | $h_a/M_{aa}$ | linear |
-| nonneg | $[h_a]_+/M_{aa}$ | rectified |
-| l1 | $\operatorname{sign}(h_a)[\,|h_a|-\lambda]_+/M_{aa}$ | soft threshold |
-| nonneg_l1 | $[h_a-\lambda]_+/M_{aa}$ | threshold-linear |
+| signed | $q_a/M_{aa}$ | linear |
+| nonneg | $[q_a]_+/M_{aa}$ | rectified |
+| l1 | $\operatorname{sign}(q_a)[\,|q_a|-\lambda]_+/M_{aa}$ | soft threshold |
+| nonneg_l1 | $[q_a-\lambda]_+/M_{aa}$ | threshold-linear |
 
 The threshold acts on the drive ($\lambda$, not $M_{aa}\lambda$). The slope on the active branch (the
 gain) is $1/M_{aa}$: **the self-weight sets the gain**. At a $p=2$ fixed point $M_{aa}=\langle y_a^2\rangle/\gamma$,
@@ -202,7 +203,10 @@ Proximal gradient on $J$ in factor space, $y_t\leftarrow\operatorname{prox}_{s\p
 infinitely fast synapses and one activity step per sweep"; the circuit is the opposite limit (fast
 activity, slow synapses). One iterate step uses all $T$ samples. For $p=1$ the iterate is a gradient step
 on $-\tfrac1{2\beta}(\|C_{yx}\|^2-\alpha\|\bar y\|^2)$ followed by the polar projection onto $C_{yy}=\gamma I$ (needs
-full row rank). The iterate reaches the p-family spectrum of 4.2.1 on the Gaussian set [verified:
+full row rank): it solves the signed **equality**-constrained whitening problem. The circuit with
+$M\succeq0$ solves the inequality version $C_{yy}\preceq\gamma I$; the two coincide on the unshifted positive
+modes (which saturate), but can differ with a shift (scalar $x=1$, $\alpha=2$: the inequality optimum is
+$y=0$, equality forces $|y|=\sqrt\gamma$). The iterate reaches the p-family spectrum of 4.2.1 on the Gaussian set [verified:
 `objective::test_factor_space_iterate_reaches_p_family_spectrum`,
 `objective::test_whitening_iterate_with_shift_decreases_objective`]. It also has fixed points with no
 circuit counterpart, e.g. $Y=0$ (singular $M_*$).
@@ -238,16 +242,18 @@ $y_{n+1}=\arg\min\tfrac12y^\top M_{n+1}y-y^\top(M_{n+1}y_n-aG_n)+a\psi(y)+(1-a)\
 term is nonnegative (subgradient inequality, with $\psi(y_n)=h_n^\top y_n$ for these positively homogeneous
 $\psi$) and zero on the face of $\psi$ containing $y_n$: a **hysteresis** that makes silent units switch on
 from a slowly moving drive rather than the instantaneous gradient. Dropping it gives the "EMA" proximal
-iterate (`nmf/iterate.py`, precond `ema`). Measured effect on the ring (seed 3, 300 steps, $\eta=0.2$):
+iterate (`nmf/iterate.py`, precond `ema`; the code implements the unit-gain case, $\beta=\gamma=1$, $a=\eta$,
+and `ema_memory` reproduces the circuit exactly in that case). Measured effect on the ring (seed 3, 300 steps, $\eta=0.2$):
 max code difference 15-34%, final objective within $1.1\times10^{-3}$ relative
 [measured: `lab/results/identity_memory.json`]; mean Gram misfit below 2.23% over the correspondence runs
 [measured: `lab/results/correspondence.json`].
 
 ### 3.3 Online epoch ↔ batch step
 
-**[heuristic]** With activities frozen over an epoch, $T$ online updates give
+**[heuristic]** With activities frozen over an epoch and $\beta=1$ (shipped), $T$ online updates give
 $W_T=(1-\eta_o)^TW_0+\eta_o\sum_j(1-\eta_o)^{T-j}A_{\pi_j}$ (with $A_t$ the sample statistics in visiting order
-$\pi$): in expectation over the order, one batch step with $\eta_b=1-(1-\eta_o)^T$.
+$\pi$): in expectation over the order, one batch step with $\eta_b=1-(1-\eta_o)^T$ (for general $\beta$,
+$\eta_b=[1-(1-\eta_o\beta)^T]/\beta$).
 **[measured: `lab/results/correspondence.json`, `ovb-*`; verified at one rate:
 `dynamics::test_online_epoch_matches_batch_step_small_rate`]** Protocol: one fit of $\eta_b=c(1-(1-\eta_o)^T)$
 per rate on seed 0, scored on seeds 1-2, 31 checkpoints (epochs = batch steps), misfit = mean of
@@ -308,7 +314,7 @@ whitening.
 ## 4. The zoo
 
 Shipped parameters are in `site/data/presets.json`; numbers below quote its `expected` blocks (seeds 0-4
-batch, 0-2 online, run `20261126-195733-presets4`) unless another file is named. Each entry is the saddle
+batch, 0-2 online, run `20261126-202700-presets5`) unless another file is named. Each entry is the saddle
 of 2.1 with one choice per dial ($\beta=\gamma=1$; rules per sample, batch uses the means):
 
 | entry | reduced objective $J(Y)$ | activity | $\Delta W\propto$ | $\Delta M\propto$ | $\Delta\theta\propto$ | stability / timescale |
@@ -316,10 +322,10 @@ of 2.1 with one choice per dial ($\beta=\gamma=1$; rules per sample, batch uses 
 | PCA subspace | $\frac1{4T^2}\|K-Y^\top Y\|^2$ | $y=M^{-1}Wx$ | $yx^\top-W$ | $yy^\top-M$ | – | $\rho>\rho^*(2)$, always $<1$ (4.2.3) |
 | whitening | $-\frac12\|C_{yx}\|^2$ s.t. $C_{yy}=\gamma I$ | $y=M^{-1}Wx$ | $yx^\top-W$ | $yy^\top-\gamma I$ | – | $\rho>\rho^*(1)$, can exceed 1; $\eta$ limited by $\sigma_{\min}$ |
 | p-family | 2.1.1 with $\psi=0$ | $y=M^{-1}Wx$ | $yx^\top-\beta W$ | $yy^\top-\gamma M^{p-1}$ (nonlocal) | – | $\rho>\rho^*(p)$ |
-| tiling | $\frac1{4T^2}\|K_\alpha-Y^\top Y\|^2$, $Y\ge0$ | $[h_a]_+/M_{aa}$ | $yx^\top-W$ | $yy^\top-M$ | $\alpha y-\theta$ | no theorem; measured (4.3) |
+| tiling | $\frac1{4T^2}\|K_\alpha-Y^\top Y\|^2$, $Y\ge0$ | $[q_a]_+/M_{aa}$ | $yx^\top-W$ | $yy^\top-M$ | $\alpha y-\theta$ | no theorem; measured (4.3) |
 | signed sparse | $+\lambda\langle\|y\|_1\rangle$ | soft threshold | $yx^\top-W$ | $yy^\top-M$ | – (shipped $\alpha=0$) | measured; units can fall silent (4.4) |
-| nonneg sparse | $+\lambda\langle\mathbf 1^\top y\rangle$, $Y\ge0$ | $[h_a-\lambda]_+/M_{aa}$ | $yx^\top-W$ | $yy^\top-M$ | $\alpha y-\theta$ | warm start chosen (4.5) |
-| predictive | $\frac1{4T^2}\|cGG^\top-Y^\top Y\|^2$, $Y\ge0$; inputs $\tilde x=Bp$ rescaled to $\langle\|\tilde x\|^2\rangle=1$ (fixes $c$) | $[h_a]_+/M_{aa}$ | $y\tilde x^\top-W$ | $yy^\top-M$ | – | measured (4.7) |
+| nonneg sparse | $+\lambda\langle\mathbf 1^\top y\rangle$, $Y\ge0$ | $[q_a-\lambda]_+/M_{aa}$ | $yx^\top-W$ | $yy^\top-M$ | $\alpha y-\theta$ | warm start chosen (4.5) |
+| predictive | $\frac1{4T^2}\|cGG^\top-Y^\top Y\|^2$, $Y\ge0$; inputs $\tilde x=Bp$ rescaled to $\langle\|\tilde x\|^2\rangle=1$ (fixes $c$) | $[q_a]_+/M_{aa}$ | $y\tilde x^\top-W$ | $yy^\top-M$ | – | measured (4.7) |
 
 ### 4.1 PCA subspace (signed, $p=2$, $\alpha=0$)
 
@@ -342,7 +348,7 @@ $$
 \boxed{s_i=\gamma\,(\sigma_i/\beta)^{p-1},\qquad i=1..k}
 $$
 (up to an output rotation $Q$). Derivation ($p>1$): write $Y=AX$ (components outside the row space of $X$
-only raise $C_{yy}$); for fixed output variances the trace inequality aligns the filters with the leading
+only raise $C_{yy}$; if $C$ is singular, $A$ is not unique, and "filters" means the canonical $YX^+$); for fixed output variances the trace inequality aligns the filters with the leading
 eigenvectors; the objective separates into $-\tfrac{s\sigma}{2\beta}+\tfrac{\gamma(p-1)}{2p}(s/\gamma)^{p/(p-1)}$ per mode,
 strictly convex in $s$, minimised at $(s/\gamma)^{1/(p-1)}=\sigma/\beta$. At $p=1$: maximise the captured variance
 $\tfrac1{2\beta}\sum_is_i\sigma_i$ subject to $s_i\le\gamma$, which saturates $s_i=\gamma$ on every retained mode
@@ -379,8 +385,9 @@ local result, not a global convergence theorem.
 
 **4.2.4 Discrete step size [measured: `lab/results/discrete_stability.json`; verified for five states:
 `dynamics::test_shipped_rates_inside_discrete_stability`, `dynamics::test_ring_whitening_large_rate_fails`].**
-The batch update is an Euler step of the flow; at the fixed point it is a strict linearised (transverse)
-contraction iff $\eta_W<\min_\lambda-2\operatorname{Re}\lambda/|\lambda|^2$ over the non-neutral Jacobian eigenvalues.
+The batch update is an Euler step of the flow; at the fixed point its linearisation has transverse
+spectral radius below one (asymptotic linear stability, not one-step contraction in every norm) iff
+$\eta_W<\min_\lambda-2\operatorname{Re}\lambda/|\lambda|^2$ over the non-neutral Jacobian eigenvalues.
 Whitening is stiff when the retained spectrum is spread (the fast rate scales like $1/\sigma_{\min}$). Ring:
 bound 0.026 at $p=1$ (shipped 0.005; from random starts 0.01 converged in 4/5 seeds, 0.02 in 0/5,
 `lab/results/ring_k7_scan.json` S-p1.0), 0.14 at $p=1.5$ (shipped 0.05), 1.0 at $p=2$, 0.10 at $p=3$, $\rho=8$
@@ -412,7 +419,8 @@ $s=\sigma^{p-1}$, and the ratio of the two learning rates must exceed $\rho^*$."
   The five seeds' objectives agree to about $10^{-8}$ relative (one shifted reference seed stopped at the
   step cap with residual $1.1\times10^{-6}$); the tiling is evenly spaced and its position on the ring is
   seed-dependent [measured]. The shift narrows the fields: distant pairs get negative target similarity,
-  which nonnegative tiles can only meet by not overlapping [heuristic].
+  and nonnegative tiles come closest to it by not overlapping (zero is the nearest feasible value)
+  [heuristic].
 - **Caveat [measured: `lab/results/ring_k9_scan.json`]**: with $k=9$ at $\alpha=0$ four seeds reach the
   same objective to 6 digits with spacing CV 0.10-0.17 and support ≈ 260°, still drifting after 20000
   steps. "Positivity alone tiles evenly" is not general; we ship $k=7$.
@@ -439,13 +447,15 @@ $s=\sigma^{p-1}$, and the ratio of the two learning rates must exceed $\rho^*$."
 - Objective $\tfrac1{4T^2}\|K_\alpha-Y^\top Y\|^2+\lambda\langle\mathbf 1^\top y\rangle$, $Y\ge0$; effective threshold $\lambda+\theta_a$.
 - **Warm start is a choice of solution [measured: `lab/results/ring_k7_scan.json`, NL-warm-* vs NL-rand-*].**
   From the converged dense tiling all 5 seeds keep 7 units. From random starts ($w_{\rm scale}=0.5$) most seeds
-  end with 5-6 units, and these reach a **lower** objective: at $\alpha=0$, $\lambda=0.005$, warm $J=-0.044972$
-  (7 units) vs random $-0.045238$ (6 units, 4/5 seeds); at the shipped shifted setting ($\alpha=0.2$,
-  $\lambda=0.01$) warm $-0.016592$ (7) vs random $-0.016678$ (6, one seed) and $-0.016165$ (5). We warm-start to
-  retain all seven units reproducibly; this is not evidence for a global optimum.
+  end with 5-6 units, and **some** of these reach a lower objective: at $\alpha=0$, $\lambda=0.005$, warm
+  $J=-0.044972$ (7 units) vs random $-0.045238$ (6 units, 4/5 seeds; the fifth, 5 units, $-0.044910$, is
+  worse); at the shipped shifted setting ($\alpha=0.2$, $\lambda=0.01$) warm $-0.016592$ (7) vs random
+  $-0.016592$ (7, one seed), $-0.016678$ (6, one seed, lower) and $-0.016165$ (5 units, three seeds, higher).
+  We warm-start (from the dense state at its browser criterion) to retain all seven units reproducibly;
+  this is a choice of solution, not evidence for a global optimum.
 - Widths [measured]: $\alpha=0$: 255° → 156° ($\lambda=0.005$, shipped), 147° (0.01), 132° (0.02);
   $\alpha=0.2$: 120° → 117° (0.005), 111° (0.01, shipped), 102° (0.02). Spacing CV ≤ 1e-3 at the shipped
-  settings (≤ 1.5e-3 at $\lambda=0.02$). Residual $10^{-4}$ after 19-24 steps from the warm start at the shipped
+  settings (≤ 1.5e-3 at $\lambda=0.02$). Residual $10^{-4}$ after 19-26 steps from the warm start at the shipped
   settings (20-60 over the sweep).
 
 ### 4.6 The 2×2 on the ring ($k=7$, $\alpha=0$, decay)
@@ -515,7 +525,7 @@ Steps = exact first step with learning residual below $10^{-4}$, seeds 0-4 (pres
 | ring geometric nonneg | 7 | 0.3 | 1 | – | – | 370-608 |
 | ring shifted nonneg | 7 | 0.3 | 1 | – | – | 171-200 |
 | ring geometric l1 | 7 | 0.2 | 1 | – | – | 936-2099 |
-| ring nonneg_l1, geometric / shifted (after the warm start) | 7 | 0.2 | 1 | – | – | 24 / 19 |
+| ring nonneg_l1, geometric / shifted (after the warm start) | 7 | 0.2 | 1 | – | – | 26 / 19-24 |
 | predictive nonneg | 6 | 0.3 | 1 | – | – | 441-1823 |
 | predictive shuffled / raw increments (controls) | 6 | 0.3 | 1 | – | – | 446-1182 / 614-865 |
 | predictive signed | 2 | 0.05 | 1 | ≈0 | 1.0 | 213-226 |
@@ -560,14 +570,15 @@ moment, the circular mean $\arg\sum_iW_{ai}e^{i\phi_i}$ equals the field's respo
 stimulus angle up to the code's aliasing (measured < $10^{-5}$°): a mean, **not the peak** [verified:
 `readout_nonneg::test_w_row_centre_is_field_circular_mean`; a skewed field 15°+ apart:
 `readout_nonneg::test_w_row_centre_differs_from_peak_for_skewed_field`]. For single-sign signed (l1) units
-flip the row and the field together by the sign of $\bar y_a$.
+flip the row and the field together by the sign of $\bar y_a$ ($S=\mathrm{diag}(\operatorname{sign}\bar y)$): use $SW$, $SY$
+and $SMS$, so the readouts do not depend on the arbitrary sign of each unit.
 
 **What an $M$ entry is [proved].** At $p=2$, $M_{ab}=\langle y_ay_b\rangle/\gamma$: **uncentred** co-activation
 (overlap, not a correlation coefficient); $M_{aa}=$ (field power)$/\gamma=1/$gain. The unnormalised $M_{ab}$
 mixes overlap with amplitude; $M_{ab}/\sqrt{M_{aa}M_{bb}}$ (cosine similarity of the fields) removes amplitudes.
 It orders neighbours when the fields' cross-correlation decreases with centre separation at the sampled
 separations (e.g. equally shaped unimodal translates) [heuristic in general; verified on the shipped
-tilings: the two largest normalised entries of each row are the two nearest centres, 7/7 units,
+tilings: the two largest normalised off-diagonal entries of each row are the two nearest centres, 7/7 units,
 `readout_nonneg::test_coactivation_orders_neighbours` (one seed), and at the seed-0 fixtures of all ring
 constrained states, batch and online, `lab/results/readout_errors.json`].
 
@@ -603,7 +614,8 @@ the shifted tiling [verified for that fixture: `readout_nonneg::test_frozen_infe
 **The $\alpha$ readout along trajectories [proved; verified: `dynamics::test_alpha_readout_holds_along_any_trajectory`].**
 With $\eta_\theta=\eta_W=\eta$ and $v^\top x=1$, $e_n=\theta_n-\alpha W_nv$ satisfies $e_{n+1}=(1-\eta\beta)e_n$ at every update,
 whatever the activity, batch or online. The identity is invariant if initialised consistently; otherwise
-the discrepancy decays geometrically (online at the shipped rates: $\hat\alpha=0.2$ to 3 digits,
+the discrepancy decays geometrically when $0<\eta\beta<2$, and the ratio estimate is accurate only for
+units with $(Wv)_a$ away from 0 (online at the shipped rates: $\hat\alpha=0.2$ to 3 digits,
 `lab/results/readout_errors.json`).
 
 ### 7.4 Worked non-identifiable cases
@@ -624,9 +636,10 @@ the discrepancy decays geometrically (online at the shipped rates: $\hat\alpha=0
 ### 7.5 Measured readout errors
 
 Source `lab/results/readout_errors.json`: seed-0 fixture final states of the live states only. "Batch" =
-reference end (residual ≤ 1.0e-8; l1 2.4e-8, nonneg_l1 1.6e-7); "online" = final state at the constant
-certified rate. Relative error = max entry difference / max entry of the reference quantity. Bounds are
-rounded outward.
+reference end (residual ≤ 1.02e-8; l1 2.4e-8, nonneg_l1 1.6e-7); "online" = final state at the constant
+certified rate. Relative error = max entry difference / max entry of the reference quantity, except the
+two covariance-block rows, which divide by $\max|C|$. Bounds are rounded outward. The l1 neighbour and
+centre measurements use the sign convention $S$ of 7.2.
 
 | readout | batch | online |
 |---|---|---|
@@ -665,8 +678,9 @@ one converged state, 7.2).
 5. **Shifted signed sparse (l1, $\alpha=0.2$)** gives seed-dependent solutions (3-4 distinct objective values in
    5 seeds, spacing CV 0.14-0.30, `lab/results/ring_k7_scan.json` L-a0.2-*): not offered.
 6. **$k=9$ unshifted nonnegative tiling is not evenly spaced** (4.3).
-7. **Sparse states from random starts lose units**, and those fewer-unit solutions have a *lower* objective
-   (4.5): the shipped sparse nonneg states are a chosen warm-started solution.
+7. **Sparse states from random starts often lose units**, and some fewer-unit solutions have a lower
+   objective than the warm-started seven-unit one (4.5): the shipped sparse nonneg states are a chosen
+   solution.
 8. **The plain-gradient step-size correspondence is not universal** (3.4): fitted $c$ 2.2-14; it breaks down
    at $2\eta$ in three configurations (one by collapsing to $Y=0$). Say "fitted", show the misfit.
 9. **The shuffled-pairing control is not at chance** (4.7.2).
@@ -682,9 +696,10 @@ one converged state, 7.2).
 
 ## 9. The preset manifest
 
-`site/data/presets.json` (run `20261126-195733-presets4`) lists 24 states (23 live, 1 replay), the 48-cell
+`site/data/presets.json` (run `20261126-202700-presets5`) lists 24 states (23 live, 1 replay), the 48-cell
 hero grid (3 matrix × 4 constraint × 4 penalty settings; each cell maps to a state or a greyed-out reason),
-21 validated warm transitions with parity fixtures (all other dial changes reset), expected values with
+21 validated warm transitions with parity fixtures (certified only when the source has met its browser
+criterion, the point validation starts from; all other dial changes reset), expected values with
 their 5-seed ranges and the readouts at the exact first crossing of the browser criterion, and a
 fixture per state. Schema, tolerances and the parity protocol: `site/data/README.md`. Checks:
 `presets::test_every_state_is_validated_with_fixture`, `presets::test_live_states_meet_their_budget`,

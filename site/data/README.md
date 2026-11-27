@@ -28,7 +28,7 @@ All matrices are nested row-major lists. Columns of `X` (d x T) and `Y` (k x T) 
 | `states` | list of certified states (below) |
 | `hero_grid` | all 48 combinations of matrix {geometric, shifted, predictive} x constraint {signed, nonneg, l1, nonneg_l1} x penalty {decay, whiten, p=1.5, p=3}: `{matrix, constraint, penalty, state}` with `state` an id, or `state: null` and a one-line `reason` for greying it out |
 | `unavailable` | the reasons, grouped (also used by `hero_grid`) |
-| `transitions` | `default: "reset"`; `warm`: list of `{from, to, validated, fixture}` pairs that keep W, M, theta when the dial changes. Every other change resets to the target state's own `init`. The fixture holds the source's converged seed-0 weights (`init`) and the target's batch checkpoints from there (`criterion_step` = first step with learn_res < 1e-4) |
+| `transitions` | `default: "reset"`; `warm`: list of `{from, to, validated, fixture}` pairs that may keep W, M, theta when the dial changes, **only if the source has already met its criterion** (learn_res < 1e-4); validation starts exactly there (seeds 0-2). Switching from a source that is still learning is not certified (it can lose units and miss the target's budget): reset to the target's own `init` instead. Every other change resets. The fixture holds the source's seed-0 weights at its criterion (`init`) and the target's batch checkpoints from there (`criterion_step` = first step with learn_res < 1e-4) |
 
 ### A state
 
@@ -40,7 +40,7 @@ All matrices are nested row-major lists. Columns of `X` (d x T) and `Y` (k x T) 
 | `k` | number of neurons (7 ring, 6 or 2 predictive, 4 gauss) |
 | `spec` | `{psi, lam, alpha, p, beta, gamma}` (MATH.md section 1) |
 | `rates` | `{eta_W, eta_M, eta_theta}` for batch learning |
-| `init` | `{kind: "random", w_scale, m0}`: W0 = w_scale * normal(k*d) row-major from PRNG stream 1 of the seed, M0 = m0 I, theta0 = 0. Or `{kind: "warm", source}`: start from the source state's converged weights (for the same seed). The fixture's `init` holds seed 0's actual start in both cases |
+| `init` | `{kind: "random", w_scale, m0}`: W0 = w_scale * normal(k*d) row-major from PRNG stream 1 of the seed, M0 = m0 I, theta0 = 0. Or `{kind: "warm", source}`: start from the source state's weights at the first step where the source (run from its own random init, same seed) meets its browser criterion learn_res < 1e-4. The fixture's `init` holds seed 0's actual start in both cases |
 | `batch` | `{max_steps, stop_learn_res}` of the reference run (1e-8, up to 20000 steps). The browser does not need to go this far |
 | `criterion` | `{learn_res: 1e-4}`: the browser's "converged" test; or `{expect_failure: true}` |
 | `live_budget_steps` | 1.5 x the slowest validation seed's steps to the criterion. For warm states this counts from the warm start |

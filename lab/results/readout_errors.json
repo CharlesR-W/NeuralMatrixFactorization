@@ -99,30 +99,30 @@
  },
  "ring.geometric.nonneg_l1.decay": {
   "batch": {
-   "learn_res": 1.50541e-07,
-   "kkt_gap_rel": 6.66493e-10,
-   "mean_rate_from_code_rel": 1.35277e-08,
+   "learn_res": 1.31019e-07,
+   "kkt_gap_rel": 5.88535e-10,
+   "mean_rate_from_code_rel": 1.17989e-08,
    "lam_hat": {
     "min": 0.005,
     "max": 0.005,
     "true": 0.005
    },
-   "w_centre_vs_circmean_deg": 9.6091e-06,
-   "peak_vs_circmean_deg": 1.46186,
+   "w_centre_vs_circmean_deg": 8.35077e-06,
+   "peak_vs_circmean_deg": 1.46681,
    "neighbour_order_from_M": 1.0,
    "frozen_inference_abs": 0.0
   },
   "online": {
    "learn_res": 0.0425981,
-   "kkt_gap_rel": 0.00470948,
-   "mean_rate_from_code_rel": 0.0470196,
+   "kkt_gap_rel": 0.00470949,
+   "mean_rate_from_code_rel": 0.0470198,
    "lam_hat": {
     "min": 0.00477194,
     "max": 0.00548925,
     "true": 0.005
    },
-   "w_centre_vs_circmean_deg": 1.76207,
-   "peak_vs_circmean_deg": 1.32148,
+   "w_centre_vs_circmean_deg": 1.76208,
+   "peak_vs_circmean_deg": 1.32147,
    "neighbour_order_from_M": 1.0,
    "frozen_inference_abs": 0.0
   }
@@ -166,10 +166,10 @@
  },
  "ring.shifted.nonneg_l1.decay": {
   "batch": {
-   "learn_res": 9.94222e-09,
-   "kkt_gap_rel": 1.41702e-09,
-   "mean_rate_from_code_rel": 4.87508e-09,
-   "mean_rate_from_theta_rel": 4.94055e-09,
+   "learn_res": 1.00086e-08,
+   "kkt_gap_rel": 4.06289e-10,
+   "mean_rate_from_code_rel": 1.50017e-09,
+   "mean_rate_from_theta_rel": 1.57337e-09,
    "alpha_hat": {
     "min": 0.2,
     "max": 0.2,
@@ -180,28 +180,28 @@
     "max": 0.01,
     "true": 0.01
    },
-   "w_centre_vs_circmean_deg": 8.22076e-07,
-   "peak_vs_circmean_deg": 1.25537,
+   "w_centre_vs_circmean_deg": 6.02961e-07,
+   "peak_vs_circmean_deg": 1.25545,
    "neighbour_order_from_M": 1.0,
    "frozen_inference_abs": 0.0
   },
   "online": {
-   "learn_res": 0.0382311,
-   "kkt_gap_rel": 0.0201444,
-   "mean_rate_from_code_rel": 0.0495809,
-   "mean_rate_from_theta_rel": 0.0495809,
+   "learn_res": 0.038231,
+   "kkt_gap_rel": 0.0201433,
+   "mean_rate_from_code_rel": 0.0495787,
+   "mean_rate_from_theta_rel": 0.0495787,
    "alpha_hat": {
     "min": 0.2,
     "max": 0.2,
     "true": 0.2
    },
    "lam_hat": {
-    "min": 0.00949925,
-    "max": 0.0111516,
+    "min": 0.00949927,
+    "max": 0.0111515,
     "true": 0.01
    },
-   "w_centre_vs_circmean_deg": 0.95953,
-   "peak_vs_circmean_deg": 1.44139,
+   "w_centre_vs_circmean_deg": 0.959425,
+   "peak_vs_circmean_deg": 1.43895,
    "neighbour_order_from_M": 1.0,
    "frozen_inference_abs": 0.0
   }
