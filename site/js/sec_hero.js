@@ -44,7 +44,10 @@ export async function init(root, ctx) {
       const Vd = new E.Mat(d, d); idx.forEach((src, dst) => { for (let r = 0; r < d; r++) Vd.a[r * d + dst] = V.a[r * d + src]; });
       eig = { w: idx.map(i => w[i]), V: Vd };
     }
-    const info = { name, ds, X, T, d, kind, angles, order, xmax, eig };
+    // rotation data: 400 noisy time steps; the ring plot shows each unit's mean response in 10° bins of the phase
+    const NB = 36, bin = kind === "rotation" ? angles.map(t => Math.min(NB - 1, Math.floor(t / TAU * NB))) : null;
+    const bins = bin ? { n: NB, of: bin, count: bin.reduce((c, b) => (c[b]++, c), new Float64Array(NB)), angles: Array.from({ length: NB }, (_, b) => (b + 0.5) / NB * TAU) } : null;
+    const info = { name, ds, X, T, d, kind, angles, order, xmax, eig, bins };
     dsCache.set(name, info);
     return info;
   }
@@ -252,16 +255,19 @@ export async function init(root, ctx) {
       ui.renderMath(fieldTitle);
     } else {
       const ring = D.kind === "ring";
-      fieldTitle.append(ui.h("span", { text: ring ? "Each neuron's response over the 120 stimuli on the ring" : "Each neuron's response over the rotation's phase (400 time steps)" }));
-      const dataColors = new Array(D.T).fill(null);
+      fieldTitle.append(ui.h("span", { text: ring ? "Each neuron's response over the 120 stimuli on the ring" : "Each neuron's mean response against the rotation's phase (10° bins)" }));
+      const nPts = ring ? D.T : D.bins.n, dataColors = new Array(nPts).fill(null);
       v.dataColors = dataColors;
-      v.fields = ringPlot(fieldBox, { angles: D.angles, fields: Array.from({ length: k }, () => new Float64Array(D.T)), colors: cols, range: S.ymax * 1.02, size: 300,
+      v.binned = ring ? null : Array.from({ length: k }, () => new Float64Array(nPts));
+      v.fields = ringPlot(fieldBox, { angles: ring ? D.angles : D.bins.angles, fields: Array.from({ length: k }, () => new Float64Array(nPts)), colors: cols, range: S.ymax * 1.02, size: 300,
         signed: S.spec.psi === "signed" || S.spec.psi === "l1", dataColors,
-        tooltip: (a, i) => { setStim(D.order.indexOf(i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: ring ? "stimulus angle" : "rotation phase", value: `${Math.round(D.angles[i] * 180 / Math.PI)}°` }, { name: "response", value: ui.fmt(last ? last.Y[a * D.T + i] : NaN), color: cols[a], shape: "line" }]); },
+        tooltip: (a, i) => {
+          if (!ring) { setStim(D.order.findIndex(t => D.bins.of[t] === i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: "rotation phase", value: `${Math.round(D.bins.angles[i] * 180 / Math.PI - 5)}–${Math.round(D.bins.angles[i] * 180 / Math.PI + 5)}°` }, { name: `mean response (${D.bins.count[i]} steps)`, value: ui.fmt(v.binned[a][i]), color: cols[a], shape: "line" }]); }
+          setStim(D.order.indexOf(i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(D.angles[i] * 180 / Math.PI)}°` }, { name: "response", value: ui.fmt(last ? last.Y[a * D.T + i] : NaN), color: cols[a], shape: "line" }]); },
         onHover: a => { sel.set(a, v.fields); if (a == null) stimHover = false; } });
       fieldNote.innerHTML = ring
         ? (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1" ? "Ticks outside the ring: the circular mean of each neuron's current row of $W$ over the inputs' preferred angles. At a batch fixed point it equals the field's circular mean (not its peak) up to the code's aliasing; during learning the two can differ (MATH.md 7.2)." : "Dots on the base circle are the stimuli; the dark dot is the one shown in the circuit.")
-        : "Each dot is one time step, placed at its rotation phase; the units never see the phase, only the features $\\tilde x$.";
+        : "Each curve averages a unit's responses over the time steps in each 10° bin of the rotation phase (the dots); the units never see the phase, only their inputs.";
     }
     ui.renderMath(fieldNote);
     // W and M
@@ -359,8 +365,14 @@ export async function init(root, ctx) {
     // fields
     if (D.kind === "gauss") views.fields.update({ values: filtersEig(matOf(f.W, k, D.d), matOf(f.M, k, k), D).a });
     else if (f.Y) {
-      const fields = Array.from({ length: k }, (_, a) => f.Y.subarray(a * D.T, (a + 1) * D.T));
-      const dc = views.dataColors; dc.fill(null); dc[s] = "--fg";
+      let fields = Array.from({ length: k }, (_, a) => f.Y.subarray(a * D.T, (a + 1) * D.T));
+      if (D.bins) {   // mean response per phase bin
+        const B = views.binned; B.forEach(r => r.fill(0));
+        for (let t = 0; t < D.T; t++) { const b = D.bins.of[t]; for (let a = 0; a < k; a++) B[a][b] += f.Y[a * D.T + t]; }
+        B.forEach(r => { for (let b = 0; b < r.length; b++) r[b] = D.bins.count[b] ? r[b] / D.bins.count[b] : 0; });
+        fields = B;
+      }
+      const dc = views.dataColors; dc.fill(null); dc[D.bins ? D.bins.of[s] : s] = "--fg";
       const prefs = D.kind === "ring" && (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1") ? Array.from(E.readouts.wRowCentre(matOf(f.W, k, D.d), D.ds.phi).centre) : null;
       views.fields.update({ fields, dataColors: dc, prefs });
     }
