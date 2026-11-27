@@ -1,21 +1,331 @@
-# What the short page removed
+# What the page has removed
 
-This file lists what was cut from the site on 2026-11-27, when the page was shortened, and where each item can
-still be found. The long page is the git tag `v1-long`. To see it again, run
-`git worktree add /var/tmp/nmf-long v1-long` and serve that worktree's `site/` directory (for example
-`python3 -m http.server 8766 --bind 127.0.0.1 -d /var/tmp/nmf-long/site`); to recover a single file, use
-`git show v1-long:site/js/<file>` (and the same for `site/content/` and `site/css/`). The claim behind each removed
-item is still in `docs/MATH.md`, in the section given, unless the entry says otherwise.
+The page has been cut twice, both times on 2026-11-27. This file lists what each round removed and where each item
+can still be found.
 
-## What the page is now
+1. **Round 1, the shortening.** The long page before it is the tag `v1-long`; the short page it produced is the tag
+   `v2-short`.
+2. **Round 2, the factorization-first rebuild**, at the author's request: matrix factorization first, then the
+   circuit, then recipes for known factorizations. It starts from `v2-short`; its result is on the branch
+   `v3-factorization` (not tagged yet).
 
-The page has three parts and a reference shelf, and no section numbers. Part I, the idea: `intro`, `rankone`,
+To see an earlier page, check out its tag and serve its `site/` directory, for example
+`git worktree add /var/tmp/nmf-short v2-short` and `python3 -m http.server 8766 --bind 127.0.0.1 -d
+/var/tmp/nmf-short/site` (`v1-long` for the long page). To recover a single file, use `git show v2-short:site/js/<file>`
+or `git show v1-long:site/js/<file>` (and the same for `site/content/` and `site/css/`). The claim behind each removed
+item is still in `docs/MATH.md`, in the section given, unless the entry says otherwise. Round 2 comes first below,
+then round 1, then the candidates to bring back from either round.
+
+## Round 2: the factorization-first rebuild (from `v2-short`)
+
+### What the page is now
+
+The page argues three things in order: matrix factorization is the basic abstraction; a circuit with local rules
+computes one, in two steps on two timescales; and here is how to wire that circuit for a known factorization, with how
+far each recipe worked. It has three parts and a reference shelf and no section numbers. Every section's h2 is a
+question and its lede the answer; every argued figure's title is a question.
+
+- **Part I, the template** (no neurons). `intro`, new content under the old id: the template $X\approx AY$ on a toy of
+  bars images (`intro-fig-template`) and a gallery of five reference methods (`intro-fig-gallery`: PCA, k-means,
+  NMF, nonnegative ICA, CCA). `alternate`, new: Lloyd's algorithm one move at a time (`alternate-fig-kmeans`),
+  where the two steps are named *inference* and *learning*.
+- **Part II, the circuit.** `hero`, the interactive, now in five steps (Network, Inference, Learning, What it fits,
+  All); it absorbed `rankone` and the old intro schematic. `dials`, new: three static comparisons of converged
+  states, one per dial (`dials-fig-norm`, `dials-fig-shape`, `dials-fig-matrix`), and one dropdown; it replaced
+  `homeo`, `nonlin` and `similarity`.
+- **Part III, recipes and readings.** `cookbook`, new: five cards built from the lab's results (`cookbook-grid`); it
+  replaced `zoo`. `versus`, now in three steps (linear, rectified, plain). `readout`, one figure in three steps
+  (weights, read, data). `close`, new and static, with no figure.
+- **Reference.** `more`.
+
+New shared components: the network sketch (`js/sketch.js`), the equation box (`js/eqbox.js`), the factorization
+picture (`factorPic` in `js/charts.js`), step chips (`ui.steps` in `js/ui.js`) and the gallery and cookbook entry
+(`js/entries.js`). The dials keep their numbers, names and setting names; they no longer have sections, and their
+badges appear only where a dial is cross-referenced.
+
+| | `v2-short` | now |
+|---|---|---|
+| height at 1440 px wide | 16,638 px | 14,728 px |
+| height at 390 px wide | 30,621 px | 26,949 px |
+| sections | 10 | 9 |
+| words in the section fragments (`wc -w`, markup and dropdowns included; text built by the modules not counted) | 7,975 | 8,656 |
+| figures | 13: 10 argued figures and the three small static diagrams in `more` | 14: 11 argued figures (the cookbook's five cards are one) and the same three diagrams |
+| maths dropdowns | 7 | 7: one in each argued section but `close` |
+| figure Details | 8 | 10 |
+| catalogue of presets | the zoo, 8 cards | none; the cookbook's 5 cards come from the lab's results, not from presets |
+| rows of the correspondence table (`versus-fig-table`) | 13 | 8 |
+
+Heights of removed figures below are measured on `v2-short` at 1440 px wide (in that session the page measured
+16,626 px).
+
+**Files deleted:** `site/content/{rankone,homeo,nonlin,similarity,zoo}.html`;
+`site/js/sec_{rankone,homeo,nonlin,nonlin_util,similarity,similarity_pred,zoo}.js`;
+`site/css/sec_{rankone,homeo,nonlin,similarity,zoo}.css`.
+
+### Removed, section by section
+
+"Now" says what took the item's place. Unlike round 1, the old dropdown paragraph ids were not kept on the
+paragraphs that carry their content: old links reach that content only through `OLD_ANCHORS` (below).
+
+#### Introduction (`intro`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Heading, lede and circuit paragraph | "neurons factorize a matrix built from their inputs": $W$, $M$, and decay making learning fit similarities | 2, 2.1.2, 2.3 | `intro.html` markup | "What is a matrix factorization for?"; neurons first appear in `hero` |
+| Schematic `intro-fig-schematic`, its three dial rows, 643 px | for each dial its brain meaning, a knob stepping through the settings and its factorization meaning; hovering lit that part of the circuit drawing | 2, 2.4 | `ROWS`, `knobSvg`, `focusRow`, `drawCircuit`; `.is-*`, `.intro-slot` | the dials are the hero's "All" step; the brain and factorization texts are gone; the old id lands on `hero-fig-main?hero.step=all` |
+| Schematic box "Inference dynamics" | the f-I formula per constraint, a small f-I icon, the full drive $q_a$ | 2.2, 2.2.1 | `fiPath`, `fiIcon`; `.is-fi*`, `.is-obox` | the equation box's inference tier; the four curves in `dials-deriv-fi` |
+| Schematic box "Plasticity rule" | $\Delta W$, $\Delta M$ for decay, whitening or $p=1.5$, $\Delta\theta$ when shifted, a locality note | 2.3, 4.7.1 | `oRule` | the equation box's learning tier, with its "not local" tag |
+| Schematic box "Receptive fields" | a result line for 11 states with a link into the circuit, or "Not offered" with its reason | 4.1-4.7, 8, 9 | `RESULT`, `REASONS`, `reasonText`; `.is-nc` | the reasons on the hero's greyed options; each state's gist under the figure at "All" |
+| Trust line `.intro-trust` | everything is small and synthetic, with a link to `more-trust` | 9 | the paragraph | the masthead byline |
+
+#### Rank-one tiles (`rankone`, merged into `hero`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| The section: heading, lede, prose, equation `rankone-eq-identity` | $Y^\top Y=\sum_af_af_a^\top\approx K=X^\top X$; what an entry of the sum means | 2.1.2 | `rankone.html`, `sec_rankone.js`, `sec_rankone.css` | the hero's step "What it fits" and `hero-deriv-tiles` with `hero-eq-tiles` |
+| Enlarged outer product (in `rankone-fig-tiles`, 496 px) | one tile $f_af_a^\top$ with the profile on two edges, a crosshair, a tooltip and the two stimuli marked on the ring | 2.1.2 | `outerProduct`; `.rankone-op`, `.rankone-opcv`, `.rankone-sw` | nothing |
+| Click-to-remove tiles and their note | taking tiles out of the sum ("Out of the sum: neurons …") | 2.1.2 | `st.on`, `drawSums`; `.rankone-note` | clicking a tile selects that neuron |
+| "Gram error" tile | $\lVert K-\text{sum of tiles}\rVert/\lVert K\rVert$ | 2.1.2, 4.3 | the `err` stat | the "relative Gram mismatch" tile at "All" |
+| Strip ending "$=Y^\top Y\approx K$", neurons ordered by angle | the tiles labelled $f_1f_1^\top,\dots$ with the sum and the target; rows sorted by circular mean | 2.1.2 | the `target`, `targetLabel`, `off` options of `tiles`; `orderByAngle` | the hero's strip with the sum and no target, beside `factorPic` $K\approx Y^\top\times Y$; the run's own row order |
+| Caption and Details | a bump on the diagonal; $K_{tt}=1$ on average; 1,772 steps | 4.3 | fragment | the hero's Details keep the 1,772 steps and the $10^{-8}$ residual; the $K_{tt}$ note is gone |
+| Dropdown `rankone-deriv-identity` with `rankone-eq-objective` | the identity, the Gram objective, Pehlevan et al., the rank bound, cp-rank | 2.1.2, 4.3 | fragment | `hero-deriv-tiles`, and the Pehlevan sentence after `hero-eq-gram` |
+
+#### The circuit (`hero`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Heading, lede, title and sub-line | "One circuit, three dials"; "Turn a dial; hover a neuron anywhere" | 2 | fragment | a question heading and lede; the title "Where are the neurons, and where are the factors?" |
+| "In the circuit now" box | the state's title, a replay badge, "$p$ lies between the settings of dial 1", the gist | 4, 9 | `nowBox`, `nowText`; `.hero-now*` | the equation box's header (with a replay tag); the gist under the figure at "All"; the "between the settings" note is gone |
+| $K$ and $Y^\top Y$ heatmap pair | linked target and Gram maps, with a note per $p$ ($p=2$ fits it up to $1/(4\gamma T^2)$; at $p=1$ the multipliers; otherwise "for comparison") | 2.1.2, 2.1.3 | `gTargetBox`, `gRespBox`, `gNote`, `linkHeatmaps`; `.hero-grams`, `.hero-gt`, `.hero-gr`, `.hero-gnote` | `factorPic` ($K\approx Y^\top\times Y$) at "What it fits" and at "All" when $p=2$, the table $Y$ otherwise; the notes are gone |
+| "Learning residual" tile | the largest relative update | 2.3 | the `lr` stat | one tile, the first that applies of whiteness, spectrum, phase lock and Gram mismatch, beside the row |
+| Dial 1 options $p=1.5$, $p=3$ in the main dial | the two non-local settings beside decay and whitening | 4.2 | — | a second dial "normalization, not local" under "More controls" |
+| Notes on the settings of the three main dials | a formula and a locality note per setting | 2.2.1, 2.3, 4.7 | removed by `bare()` | only the reasons on greyed options remain |
+| Ring ticks at each row of $W$'s circular mean, and their note | where each neuron's weights point | 7.2 | `prefs`, the `wRowCentre` call | `readout-fig-tiling` (already there at `v2-short`) |
+| Circuit title, note and four-item legend; ring titles and notes; Gaussian and rotation notes | "x → W → y with lateral −M", how the node fill reads, what the dots and phase bins mean | 4.2, 4.7 | `circTitle`, `circNote`, `fieldTitle`, `fieldNote` text, `gNote`; `.hero-cnote` | words beside the role symbols; a two-item sign legend; one caption per data set |
+| Autoplay | the playground ran when first seen | — | `autoplay: first` | no autoplay; the step "Learning" runs once, a link into "All" plays |
+| Parts of `hero-deriv-saddle` | $\nabla S=\tfrac12C_{yy}$; the $p=1$ argument (the supremum is 0 or $+\infty$, positive modes saturate it); the solver's numerics (Cholesky, $10^{-10}$, the dormant-unit rule $M_{aa}\le10^{-12}\max$) | 2.1.1, 2.1.3, 2.2 | fragment | one sentence on $p=1$; Cholesky and $10^{-10}$ in Details; the dormant-unit rule is not on the page |
+| Clause of the rectified tiling's gist | "(with nine neurons the spacing was uneven)" | 4.3, 8.6 | the `INFO` string | "each active over about 255°" |
+
+Moved, not removed: the "Weights and learning curves" disclosure and Details now show at "All" only; seed,
+batch or online, the sweep and the extra settings are under "More controls"; the output covariance is in the row.
+
+#### Dial 1: normalization (`homeo`, merged into `dials`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| p-family figure `homeo-fig-pfamily`, 565 px | the Gaussian cloud relearned live at nine values of $p$ from 1 to 3 | 4.2.1 | `pFamilyFigure`, its transport; `.homeo-slot`, `.homeo-view` | `dials-fig-norm`: decay against whitening only, static, as bars of input and output variance per mode |
+| $p$ slider | snapped to the nine validated presets | 4.2.1 | `slider`, `snapP` | $p=1.5$ and $3$ under the hero's "More controls"; $1.25$, $1.75$, $2.25$, $2.5$, $2.75$ load only by link (`hero.preset=`) |
+| Output-cloud panel | the outputs on the first two directions, with their second moment now and predicted | 4.2.1 | `cloudPlot`, `inputAxes`, `outputCoords`, `moment2`; `.homeo-cloud*` | nothing |
+| Log-log chart | $s_i$ against $\sigma_i$, one line per $p$, with the end points of earlier $p$ | 4.2.1 | `drawChart`, `tipAt`; `.homeo-chart-cell` | the per-mode bars for two presets |
+| Rule display with the "Local / Not local" badge; tiles "steps" and "largest deviation" | $\Delta M\propto\langle yy^\top\rangle-\gamma M^{p-1}$ with the changed term; the locality verdict; step count and the deviation from the law | 2.3, 4.2.1 | `drawSide`, `ui.stats`; `.homeo-eq-side`, `.homeo-chg`, `.homeo-badge` | the shared equation box with dial 1 marked; locality in `dials-deriv-locality`; the step counts (674, 701) in Details |
+| Dropdown `homeo-deriv-spectrum`, paragraph `homeo-deriv-target` | decay and whitening as the dual of $C_{yy}\preceq\gamma I$, with the "supremum is 0 or $+\infty$" step | 2.1.1-2.1.3 | fragment | `dials-deriv-spectrum`, without that step |
+| Spectrum paragraph and equation `homeo-eq-jp` | $J(Y)$ with $\operatorname{tr}(C_{yy}/\gamma)^{p/(p-1)}$, the convex term per mode, the ratios $s_i/s_j$ | 4.2.1 | fragment | the result only, `dials-eq-spectrum` |
+| "What $M$ stores" | $\operatorname{eig}M=\sigma_i/\beta$; $WW^\top=(\gamma/\beta)M^p$; $FC=\beta MF$ | 4.2.2 | fragment | $\operatorname{eig}M$ in `dials-deriv-spectrum`; the other two are gone |
+| Paragraphs `homeo-deriv-locality`, `homeo-deriv-stability` | locality only at $p=1,2$; the $\rho^*$ criterion with 1.27, 5.42, the 40 failed runs and the $\eta_W$ bound | 2.3, 4.2.3-4.2.4, Appendix A | ids | `dials-deriv-locality`, `dials-deriv-stability`; the flow equations, the count $k(k-1)/2$ and the Appendix A citation are gone |
+
+#### Dial 2: factor shape (`nonlin`, merged into `dials`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Live 2 × 2 grid `nonlin-fig-grid`, 852 px | four circuits learning on the ring; the rectified sparse one warm-started when the rectified one converged | 4.3-4.6 | `CELLS`, `makeSims`, `startWaiting`, `tick`, `drawFrame`, the transport; `.nonlin-grid`, `-cell`, `-head`, `-slot` | `dials-fig-shape`: three static ring panels (linear, rectified, rectified sparse) from the fixtures' final states, with support dots |
+| Signed sparse panel (`ring.geometric.l1.decay`) | single bumps of either sign | 4.4 | `CELLS.ss` | the hero only |
+| Seed selector (0-4) | reran all four cells | 5 | `seedSeg`, `clampSeed` | seed 0 only |
+| Row and column headers (sign × activity cost) | the grid's two factors | 2.2 | `.nonlin-corner`, `-colh`, `-rowh` | a heading per panel with its f-I glyph |
+| Tile strips per panel, with $Y^\top Y$ and $K$ and hover linking; notes and status lines per panel | each code's rank-one tiles; a one-line result; convergence | 2.1.2, 4.3-4.5 | `tiles`, `share`, `sizeTiles`; `.nonlin-tiles`, `-note`, `-status` | tiles only in the hero's "What it fits"; one caption |
+| `sec_nonlin_util.js` | `fiGlyph`, `dotChart`, `range`, `DEG` | — | the file | `fiGlyph` in `sketch.js`, `DEG` in `sec_dials_util.js`; `dotChart` is gone |
+| Dropdown `nonlin-deriv-shape`: paragraphs `nonlin-deriv-fi` and the rotation and positivity paragraphs | the f-I table, the threshold, the gain $1/M_{aa}$; $(QY)^\top QY=Y^\top Y$, permutations, cp-rank, disjoint supports | 2.2, 2.2.1, 4.1, 4.3 | fragment | `dials-deriv-fi` and `dials-deriv-symmetry`; "the $\ell_1$ cost restricts nothing" is gone |
+| Cited paragraph on NSM-1 | Sengupta et al. 2018, Prop. 1 | 4.3 (cited) | fragment | nothing |
+| Paragraph `nonlin-deriv-width` and the heuristic paragraph | widths 255-258° and 156°; the sparse case (213° in four seeds; 258° and six units in the fifth); $k=9$ spacing CV 0.10-0.17; why $\ell_1$ picks localized harmonics | 4.3-4.6, 8.6 | fragment | `dials-deriv-width` keeps the widths and the $k=9$ case; the fifth seed, "same objective to six digits" and the heuristic (but for one sentence) are gone |
+
+#### Dial 3: the matrix (`similarity`, merged into `dials` and, by link, `cookbook`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Predictive figure `similarity-fig-predictive`, 543 px | a rectified circuit learning live on the rotation toy's predictive features | 4.7 | `predictiveFigure`, `sec_similarity.js`, `sec_similarity_pred.js`; `.similarity-*` | no figure. The old id lands on `cookbook-dynamics`, a different pipeline (CCA of a movie by whitening, an associator and PCA, 12.5) |
+| Condition switch (predictive, shuffled pairing, raw increments) | the demo against its two controls | 4.7.2, 8.9 | `COND`, `condSeg`, `switchCond` | the hero's "All": "predictive" on dial 3, the two controls under "More controls" |
+| Target map ordered by phase; ring of fields against phase | $cGG^\top$ (or $\hat P^\top\hat P$); fields in 10° phase bins | 4.7.1-4.7.2 | `drawMatrix`, `binY` | the hero's factorization picture and ring for those states |
+| Tiles "phase lock" and "decode error"; the phase-lock validation chart | the live lock and in-sample decode error; five seeds against 16 shuffles | 4.7.2 | `ui.stats`, `dotChart`, `SHUF16`, `drawRefs`; `.similarity-side`, `-refhead`, `-refkey` | one phase-lock tile in the hero; decode errors only in the hero's gist lines; the chart is gone |
+| Paragraph `similarity-predictive` and the toy's Details | the toy, Zenari et al., "fixed features, not their rule"; phase step, nuisance dimensions, increments, decode definition | 4.7.1-4.7.2 | fragment | a caption sentence in the hero for the rotation states; one bridge sentence in `dials` |
+| Paragraph `similarity-shift` | $\alpha=0.2$ narrows the fields | 2.1.4, 4.3 | id | `dials-fig-matrix`: geometric against shifted, each a target map and a ring |
+| Dropdown `similarity-deriv-shift`: the shift paragraph with `similarity-eq-shift`; paragraph `similarity-deriv-predictive` with `similarity-eq-GG` | $K_\alpha$ as the dual of the threshold; real features while $\alpha\le0.2987$; $G$ and $GG^\top=T(BP)^\top(BP)$; canonical correlations 0.966 and 0.959; locks 0.876-0.877 and the controls' numbers | 2.1.4, 4.7.1-4.7.2 | fragment | `dials-deriv-shift` with `dials-eq-shift` (adds "$\alpha>\min K$"); the old predictive paragraph's link lands on `cookbook-deriv-dynamics`, which treats the movie, not these numbers |
+
+#### Rule = algorithm (`versus`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Code control and algorithm dial | linear or rectified, preconditioned or plain gradient: four combinations | 3.2, 3.4 | `CODES`, `ALGOS`, `DEFAULTS`, `codeSeg`, `algDial`, `readParams`, `writeParams`; `.versus-controls` | `ui.steps`: linear, rectified, plain, one line each |
+| "Rectified + plain gradient" view | the rectified code by the plain proximal step ($c=12.5$) | 3.4 | that branch of `describe` | its numbers in Details; old links go to "plain", which is linear |
+| Conditions paragraph, the display equation, the sub-line | the full conditions of the identity; `versus-eq-identity`; "Pick a code and an algorithm…" | 3.2 | prose, `.fig-sub` | the conditions in Details; the equation, with its id, in `versus-deriv-identity` |
+| Left panel's equations with numeric rates and the panel names | the circuit's inference and learning rules; "batch learning", "preconditioned by a running average", "plain proximal gradient" | 3.2 | `L.name`; `.versus-pname` | one line of rates; the rules in the rail's equation box, beside a sketch |
+| Right panel's parameter lines | "$a=\dots$; $M_0$ is the circuit's", "$h_n$: the previous step's subgradient" | 3.2.3 | the `versus-pars` lines | an underbrace "memory" on $(1-a)h_n$ |
+| Group header rows of the table (one per dial and "Not on a dial") | the rows grouped by dial | 2.4 | `.versus-grp` | a dial badge in each row |
+| Rows $\beta$, $p>1$ and gain $1/M_{aa}$ | their terms in the objective and the algorithm | 2.4 | three rows; `.versus-rule` | the paragraph `versus-deriv-rows` |
+| Rows "rectification" and "fixed threshold $\lambda$"; rows "similarity shift $\alpha$" and "adaptive threshold $\theta$" | the constraint and the $\ell_1$ weight; the shift and $\theta$ as its dual variable, $\theta^*=\alpha\bar y/\beta$ | 2.1.4, 2.4, 3.2.3 | four rows | two rows, "response curve" and "threshold $\theta$, shift $\alpha$"; "dual variable" in `versus-deriv-rows` |
+| Detail in the remaining cells and the table caption | $W_*=C_{yx}/\beta$, $S(M)$, the fit's constant, "$M$ is the multiplier"; "every row is exact", the per-stimulus note, $G$ | 2.4, 3.2 | cell and caption text | shorter cells; the caption "The algorithm column holds step by step, under the conditions above" |
+
+The table went from 13 rows ($\eta$; $W$; $\beta$; $M$; decay; whitening; $p>1$; rectification; $\lambda$; gain; $x$;
+$\alpha$; $\theta$) to 8 ($W$; $M$; $\eta$; decay; whitening; response curve; input $x$; $\theta$ with shift $\alpha$).
+
+#### Reading the weights (`readout`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Signed figure `readout-fig-signed`, 865 px | linear neurons under the four rules: $W$, $M$ and the read $\beta WW^\top M^{-1}$ against the true $C_{yy}$; $\beta\operatorname{eig}M$ against the output variances; tiles for $\hat p$ and the $C_{yy}$ error; a checkpoint slider | 7.1, 7.3, 7.5, 4.2.2 | `buildSigned`, `SIGNED`, `RULES`; in `sec_readout_util.js` `maxAbs`, `maxAbsDiff`, `secondMoment`, `symEigs`, `fmtLog`, `fmtIntTick`; `.ro-sg-*`, `.ro-slot-signed`, `.ro-step`, `.ro-given*` | its claims in `readout-deriv-signed`, with a measured sentence that $\hat p$ matches the rule to six digits; one sentence after the figure points there |
+| Opening fixed-point paragraph and the "rectified responses" bridge | $\beta W=\langle yx^\top\rangle$, $\gamma M^{p-1}=\langle yy^\top\rangle$; a row of $W$ as a response-weighted sum, $M$ as co-firing | 7, 7.2 | prose | the lede and Details |
+| Rule-parameter paragraph | $p$, $\alpha$, $\lambda$ can be identified; the two non-identifiable cases | 7.3, 7.4 | prose | a sentence in `readout-deriv-estimate` |
+| Tiling figure: code dial | rectified or rectified shifted, the shifted one the default | 7.2, 2.1.4 | `CODES`, `codeDial` | `ring.geometric.nonneg.decay` only |
+| Tiling figure: reveal toggle, veil and button; panel subtitles; fixed caption | the true fields hidden until revealed | 7.2 | `revT`, `revBtn`; `.ro-veil`, `.ro-btn`, `.ro-hidden`, `.ro-controls`, `.ro-tl-*` | steps "weights", "read", "data", with the columns not yet reached ghosted; a caption per step; a sketch and an equation box in the rail; the two tiles at the step "data" |
+
+#### Zoo (`zoo`, replaced by `cookbook`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| Eight cards (listed below) | a ring thumbnail, the dial settings with the changed ones marked, objective, rule, a tag | 4, 9 | `CARDS`, `thumbFor`, `dialRows`, `SHORT`; `sec_zoo.css` | five cookbook cards made from the lab's results; none links to a preset |
+| Lede, "All use $\beta=\gamma=1$…", the "open in the circuit" marking, the phone "formulas" toggle | what a card holds; which card was loaded in the hero | 4 | fragment; `mark`, the `heroState` listener; `.zoo-ftog`, `.zoo-fopen` | nothing |
+
+#### Sources and trust (`more`)
+
+| Item | What it showed | MATH.md | Removed | Now |
+|---|---|---|---|---|
+| How similarity matching works | the responses' similarities match the inputs'; synapses as auxiliary variables; local rules for decay and whitening | 2, 2.3 | prose | one clause, "rules come out Hebbian and anti-Hebbian" |
+| Sengupta's rectified eigenproblem; Lipshutz and Udell sentences | $[K_\alpha f]_+=\Lambda f$ and tiling "and other manifolds"; generalized eigenproblems; GLRM as vocabulary | 4.3, 11 (cited) | prose | "find localized fields that tile the ring"; Lipshutz only in the third card's caption; Udell cited for the template; new sources for Part I and the cookbook |
+| Trust note: the data sets and the process | the ring, the Gaussian cloud, the noisy rotation; online and warm-start validation; how "in these runs" and "we expect" read | 9, 8 | prose | "Every example is small and synthetic", with sentences on scikit-learn, the cookbook's verdicts and whitening that diverged |
+
+Also changed: the error-population card's dictionary is $A$, not $D$; the references went from 9 to 23, in
+alphabetical order (Izenman, Kim and Park, Plumbley 2003 and Roweis are listed but not linked from the text).
+
+### The zoo's retirement
+
+The zoo's eight cards at `v2-short`:
+
+| Preset | Card title | MATH.md |
+|---|---|---|
+| `ring.geometric.signed.decay` | PCA subspace | 4.1 |
+| `ring.geometric.signed.whiten` | Whitening | 4.2 |
+| `ring.geometric.signed.p3` | Sharpening, $p=3$ (not local) | 4.2, 2.3 |
+| `ring.geometric.nonneg.decay` | Rectified tiling | 4.3 |
+| `ring.geometric.l1.decay` | Sparse | 4.4 |
+| `ring.geometric.nonneg_l1.decay` | Rectified sparse (warm start) | 4.5 |
+| `ring.shifted.nonneg.decay` | Shifted tiling | 4.3, 2.1.4 |
+| `rotation.predictive.nonneg.decay` | Predictive tiling (features offline) | 4.7 |
+
+Every preset is still reachable in the hero's step "All". Its three dials give the twelve main states (dial 1 offers
+decay and whitening); "More controls" adds $p=1.5$ and $p=3$, the predictive demo's two controls and the Gaussian
+set, eighteen states in all. The other six (`gauss.signed.p1_25`, `p1_75`, `p2_25`, `p2_5`, `p2_75` and the replay
+`whiten_rho1`) load only by link. `#hero?hero.preset=<id>` loads any of the 24 states and opens at "All"; an unknown id
+loads the default with a notice. So all eight cards above and the seven presets of round 1's "Zoo cards removed"
+still load, by control and by link. No page text indexes them any more: the cookbook links to none, and `dials` links
+to three (`gauss.signed.p1_0`, `ring.geometric.signed.decay`, `ring.shifted.nonneg.decay`).
+
+Left behind and unused: `ui.zooCard` in `ui.js`, the `.zoo-*` rules in `kit.css`, the `objective` and `rule` strings
+in `sec_hero_catalog.js`, and the call `heroState.set` in `sec_hero.js`, which no section listens to now. A card
+grid would need `sec_zoo.js` back from `v2-short` (and, for a Gaussian thumbnail, from `v1-long`) and a section to
+hold it.
+
+### Retired URL keys
+
+`RETIRED_KEYS` and `rewriteKeys` in `site/js/main.js`. Old links still load; a retired key is dropped or rewritten.
+
+| Section | Keys gone | What happens |
+|---|---|---|
+| `intro` | `m`, `c`, `p` | dropped |
+| `rankone` | `a`, `on`, `n` (and round 1's `code`) | every key dropped |
+| `homeo` | `p` (and round 1's `rule`, `pt`, `term`) | every key dropped |
+| `nonlin` | `seed` (and round 1's `psi`, `neuron`, `state`) | every key dropped |
+| `similarity` | `input` (and round 1's `alpha`, `matrix`, `time`, `seed`) | every key dropped |
+| `zoo` | none existed | every key dropped |
+| `versus` | `code`, `brk` | rewritten as `versus.step`: any `brk=plain` gives `plain`; otherwise `nonneg` gives `rectified` and `signed` (or none) `linear`; an unknown code is dropped and the default applies; a `versus.step` in the link wins |
+| `readout` | `sgr`, `sgi`, `sgrev`, `tc`, `trev` | dropped; `trev=1` (or `true`) gives `readout.step=data` unless the link sets a step |
+
+`hero` keeps `preset`, `seed` and `mode` and gains `step` (`net`, `infer`, `learn`, `fit`, `all`); a link with a
+playground key and no step opens "All". `versus` and `readout` now read only `step`; `intro`, `alternate`,
+`dials`, `cookbook` and `close` have no keys. A link with `readout.tc=nns` (the old default, the shifted tiling) now
+shows the geometric tiling without saying so. Round 1's retired `readout` keys (`sgd`, `sgrun`, `trun`, `tbias`,
+`estd`, `estg`, `nk`, `ns`, `nm`, `np`, `ng`) are not in `RETIRED_KEYS`: they stay in the address, unread.
+
+### Old anchors
+
+`OLD_ANCHORS` in `site/js/main.js` (46 ids, the blueprint's table exactly) is consulted only for an id that is not on
+the page. A target may carry a query, which the link's own keys do not override.
+
+| Old id | Now lands on |
+|---|---|
+| `rankone`, `rankone-fig-tiles` | `hero-fig-main?hero.step=fit` |
+| `rankone-deriv-identity` | `hero-deriv-tiles` |
+| `intro-fig-schematic` | `hero-fig-main?hero.step=all` |
+| `intro-thesis` | `intro` |
+| `homeo`, `homeo-fig-pfamily`, `homeo-fig-cloud` | `dials-fig-norm` |
+| `homeo-deriv-spectrum`, `homeo-deriv-target` | `dials-deriv-spectrum` |
+| `homeo-deriv-locality`, `homeo-locality-note` | `dials-deriv-locality` |
+| `homeo-deriv-stability`, `homeo-fig-stability` | `dials-deriv-stability` |
+| `homeo-fig-lookup` | `versus-fig-table` |
+| `nonlin`, `nonlin-fig-grid` | `dials-fig-shape` |
+| `nonlin-deriv-shape` | `dials-deriv` |
+| `nonlin-deriv-fi`, `nonlin-fig-fi`, `nonlin-fi` | `dials-deriv-fi` |
+| `nonlin-deriv-width`, `nonlin-fig-tiling`, `nonlin-tiling` | `dials-deriv-width` |
+| `similarity`, `similarity-shift`, `similarity-fig-shift` | `dials-fig-matrix` |
+| `similarity-fig-predictive`, `similarity-predictive` | `cookbook-dynamics` |
+| `similarity-deriv-shift` | `dials-deriv-shift` |
+| `similarity-deriv-predictive` | `cookbook-deriv-dynamics` |
+| `readout-fig-signed`, `readout-fig-ledger`, `readout-tier1`, `readout-tier2`, `readout-fig-estimate`, `readout-fig-twins` | `readout-deriv-signed` |
+| `zoo`, `zoo-grid`, `zoo-base`, `zoo-penalty`, `zoo-constraint`, `zoo-matrix`, `zoo-two` | `cookbook` |
+| `zoo-fail` | `more-trust` |
+| `more-deriv-aux` | `more` |
+
+Any other id with a retired section's prefix lands at the top of its successor (`RETIRED` in `site/js/sections.js`:
+`rankone` → `hero`; `homeo`, `nonlin`, `similarity` → `dials`; `zoo` → `cookbook`). These include the headings
+`rankone-title`, `homeo-title`, `nonlin-title`, `similarity-title`, `zoo-title`; the equations
+`rankone-eq-identity`, `rankone-eq-objective`, `homeo-eq-jp`, `similarity-eq-GG`, `similarity-eq-shift` and round 1's
+unmapped `homeo-eq-j2`, `-mode`, `-rho`, `-c`, `nonlin-eq-coord`, `similarity-eq-G`; and the zoo's generated
+`zoo-card-*`, `zoo-forms-*` and round 1's `zoo-fail-*`. `versus-deriv-online` still lands on `versus`.
+
+Round 1's aliases now point straight at their round-2 targets. One moved although its old target still exists:
+`readout-tier2`, `readout-fig-estimate` and `readout-fig-twins` went to `readout-deriv-estimate` and now go to
+`readout-deriv-signed`. Three equation ids have an obvious successor but reach only the top of `dials` or `hero`:
+`similarity-eq-shift` (→ `dials-eq-shift`), `rankone-eq-identity` (→ `hero-eq-tiles`) and, less clearly,
+`homeo-eq-jp` (→ `dials-eq-spectrum`); and `rankone-title` reaches the top of `hero`, not its step "What it fits".
+
+Still on the page: `versus-deriv-hysteresis`, `versus-deriv-limits`, `readout-deriv-rows`, `readout-deriv-kkt`,
+`readout-deriv-estimate`, `versus-params`, `more-sources`, `more-trust`.
+
+### Shell changes
+
+- **Parts.** "The idea", "The three dials", "Reading it back" became "The template", "The circuit", "Recipes and
+  readings" (ids `tmpl`, `circ`, `use`), with new one-line blurbs; "Reference" holds only `more`.
+- **Navigation.** "Introduction" → "The template"; "Rank-one tiles" gone; "Two steps" new; "One circuit, three
+  dials" → "The circuit"; "Normalization", "Factor shape" and "The matrix" → one entry, "Three dials"; "Zoo" →
+  "Cookbook"; "Circuit as algorithm" → "Rule = algorithm"; "What it suggests" new.
+- **Masthead.** The subtitle no longer lists the dials: "Matrix factorization as the basic abstraction for what
+  neurons learn: the template, a circuit that computes it with local rules, and recipes for known factorizations."
+  The byline's "All data on this page are synthetic" became "Every example is small and synthetic; how far to trust
+  them is said at the end." Title, subtitle and byline are written from `PAGES` in `sections.js`.
+- **Dial badges** left the section kickers (removed), the rail, the phone sheet, the top bar's current label and the
+  Part II divider. `DIALS` gained `anchor` and `settings`, and its `sec` is `dials` for all three.
+- **Headings.** h2s are questions; figure titles are question lines (`.fig-title.fig-q`); every `figure.fig` is a
+  size container named `fig`.
+- **Pages.** `PAGES` allows a second page later; a "Pages" list in the navigation stays hidden while there is one,
+  and an alias may point to an id on another page (`file#id?query`).
+- **Routing**, in a fixed order: resolve an old id through `OLD_ANCHORS` (a target may carry a query, which wins per
+  key), else through the prefix map `RETIRED`; then rewrite retired keys; then apply the state. In-page links with
+  "?" now set only the sections they name. `resolveHash`, `rewriteKeys`, `mergeLinkQuery` and `parseHash` are
+  exported for the kit's routing tests.
+- **Components.** New: `sketch` and `fiGlyph` (`js/sketch.js`), `eqbox` (`js/eqbox.js`), `ui.steps`,
+  `charts.factorPic`, the entry (`js/entries.js`). Extended: `ui.simLayout` (`sideFirst`, `lead`, a 260 px context
+  rail), the transport's `onTick` (`{manual}`), `lineChart` (`tickValues`, `xTickValues`), `circuit` (`tiers`,
+  `mark`, `markLabel`). No exported function was removed from `ui.js`, `charts.js` or `circuit.js`; `main.js` lost
+  `dialOf` and `navLabel`, and the kit lost its zoo demo.
+
+## Round 1: the shortening (from `v1-long`)
+
+### What the short page was
+
+The short page (`v2-short`) had three parts and a reference shelf, and no section numbers. Part I, the idea: `intro`, `rankone`,
 `hero`. Part II, the three dials: `homeo` (dial 1, normalization), `nonlin` (dial 2, factor shape), `similarity`
 (dial 3, the matrix). Part III, reading it back: `versus` (moved here from just after `hero`) and `readout`.
-Reference: `zoo` and `more`. Each argued section makes one point with one figure (two in `versus` and `readout`)
-and has at most one maths dropdown.
+Reference: `zoo` and `more`. Each argued section made one point with one figure (two in `versus` and `readout`)
+and had at most one maths dropdown.
 
-| | `v1-long` | now |
+| | `v1-long` | `v2-short` |
 |---|---|---|
 | height at 1440 px wide | 37,273 px | 16,638 px |
 | height at 390 px wide | not measured | 30,621 px |
@@ -26,12 +336,12 @@ and has at most one maths dropdown.
 
 Heights of removed figures below are measured on `v1-long` at 1440 px wide.
 
-## Removed, section by section
+### Removed, section by section
 
 "Now" says what took the item's place. Where a dropdown was merged, its old id is on the paragraph that carries its
 content, so old links still open it.
 
-### Introduction (`intro`)
+#### Introduction (`intro`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -41,7 +351,7 @@ content, so old links still open it.
 | "The claim of this page" paragraph | the Hebbian and anti-Hebbian models are settings of one circuit, and the rest are close relatives | 2 | one paragraph | rewritten as the new heading, lead and circuit paragraph |
 | Schematic text | the full inference formula $q_a=(Wx)_a-\theta_a-\sum_{b\ne a}M_{ab}y_b$; "(positivity alone does not guarantee even tiling)"; "Not certified." | 2.2, 4.3 | strings in `sec_intro.js` | shorter text; "Not offered." |
 
-### Rank-one tiles (`rankone`)
+#### Rank-one tiles (`rankone`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -50,7 +360,7 @@ content, so old links still open it.
 | "First $n$" slider (`nSl`) and the "tiles in the sum" tile | put the first $n$ tiles into the sum | 2.1.2 | `nSl`, `isPrefix` | click tiles in and out |
 | Rotation paragraph of `rankone-deriv-identity` | $(QY)^\top(QY)=Y^\top Y$: signed neurons are fixed only up to a rotation; with $Y\ge0$ the only orthogonal maps that keep every code nonnegative are permutations | 4.1, 4.3 | — | moved into `nonlin-deriv-shape` |
 
-### One circuit, three dials (`hero`)
+#### One circuit, three dials (`hero`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -67,7 +377,7 @@ Moved, not removed: the $W$ and $M$ heatmaps and the objective and residual char
 "Weights and learning curves" under the figure; the target and response Gram panels are in the main view; the
 predictive controls and the Gaussian set are under "More controls".
 
-### Dial 1: normalization (`homeo`)
+#### Dial 1: normalization (`homeo`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -78,7 +388,7 @@ predictive controls and the Gaussian set are under "More controls".
 | p-family tiles $\rho$ and $\rho^*(p)$; the deviation-during-learning chart (`devChart`) | the rate ratio and its stability threshold at the current $p$; the largest deviation from the law against step | 4.2.1, 4.2.3 | `devBox`, `devChart`, `drawDev`; stats `rho`, `rs` | $\rho=2$ in Details; $\rho^*=1.27$ at $p=1$ in the dropdown; the current deviation stays as a tile, its history chart is gone |
 | Parts of the four dropdowns now merged into `homeo-deriv-spectrum` | the pair-block stability polynomial and its constant (`homeo-eq-c`), the growing-mode rate, step counts over seeds, the eigendecomposition formula for $(M^{p-1})_{ab}$ | 4.2.3, 4.2.4, Appendix A, 2.3 | — | nothing |
 
-### Dial 2: factor shape (`nonlin`)
+#### Dial 2: factor shape (`nonlin`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -87,7 +397,7 @@ predictive controls and the Gaussian set are under "More controls".
 | Callout "Where positivity did not tile evenly" | with nine neurons the same objective came with unevenly spaced fields, still drifting | 4.3, 8.6 | fragment markup | one sentence of prose; the numbers in `nonlin-deriv-width` |
 | Per-panel tiles, notes and recipe lines in the 2×2 grid | live units, support, Gram error and steps per panel; long notes; rates and initialisation | 4.3-4.6, 5 | per-cell `ui.stats`, `recipe` | one short line per panel; rates and starts in Details |
 
-### Dial 3: the matrix (`similarity`)
+#### Dial 3: the matrix (`similarity`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -100,7 +410,7 @@ predictive controls and the Gaussian set are under "More controls".
 | Callout "A demonstration with fixed features" | the features are computed offline; this is not Zenari et al.'s learning rule | 4.7.1 | `ui.callout` | one sentence in the prose |
 | h3s "Shifted similarity" and "Predictive similarity", their intro paragraph; equation `similarity-eq-G`; the Gram error 0.37 at $\alpha=0.2$ | sub-headings for the two halves; the displayed $G=P^\top C_{pp}^{-1}C_{pf}C_{ff}^{-1}F$; the Gram error that stays because a rectified code cannot reach the negative targets | 4.7.1, 4.3 | fragment | the two ids are on the prose paragraphs; $G$ is inline in the dropdown |
 
-### Circuit as algorithm (`versus`)
+#### Circuit as algorithm (`versus`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -114,7 +424,7 @@ predictive controls and the Gaussian set are under "More controls".
 | `versus-deriv-limits` beyond one paragraph | the $p=1$ iterate as a gradient step followed by a polar projection | 3.1 | fragment | the $p>1$ drive identity is kept (a paragraph, its equation and a closing sentence) |
 | Adam/Shampoo side note | the preconditioner likened to adaptive optimisers, by analogy only | 3.2.2 | side note | a heuristic paragraph in the dropdown |
 
-### Reading the weights (`readout`)
+#### Reading the weights (`readout`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -125,7 +435,7 @@ predictive controls and the Gaussian set are under "More controls".
 | Tiling figure: predicted fields with and without the bias (`biasT`), online weights, the sparse, sparse shifted and signed sparse codes, four tiles, the "inputs used" chips | fields predicted from the frozen weights, with or without $\theta$; the true fields' peak against their circular mean; mean rates and gains from the weights; the width of the predicted fields | 7.2, 7.5 | the `frozenFields` path, `signNormalise` path | two codes (rectified, rectified shifted) and two tiles |
 | Parts of the four dropdowns now merged into `readout-deriv-signed` | the commutator certificate and its step-0 caveat, every online error, lifetime sparseness, probe fields, the skewed-field example (peak and circular mean 15° apart), the sign normalisation for signed sparse codes, the diagonal KKT cases for $\ell_1$ and signed codes, the off-diagonal KKT term, the $\alpha$ readout along trajectories | 7.1-7.5 | — | nothing |
 
-### Zoo (`zoo`)
+#### Zoo (`zoo`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
@@ -133,14 +443,14 @@ predictive controls and the Gaussian set are under "More controls".
 | Five group headings and their prose (`zoo-base`, `zoo-penalty`, `zoo-constraint`, `zoo-matrix`, `zoo-two`) | cards grouped by which dial moved, three of the five groups with a sentence of result | 4 | `GROUPS` | one grid, `zoo-grid`, in dial order |
 | "How to read a card" box; each card's readout row and gist line | how to read thumbnails, dials and tags; what the weights reveal for each preset; a one-line result per card | 7, 4 | `.zoo-how`, the card `readout` and `gist` | nothing |
 
-### Sources and trust (`more`)
+#### Sources and trust (`more`)
 
 | Item | What it showed | MATH.md | Removed | Now |
 |---|---|---|---|---|
 | Dropdown `more-deriv-aux` | the two auxiliary-variable identities ($\max_z(z^\top w-\tfrac12\lVert z\rVert^2)=\tfrac12\lVert w\rVert^2$, giving the lateral term and the reconstruction error), their maximisers as the steady states of leaky populations $\dot z=w-z$, the caveat that unrestricted auxiliary variables impose no inhibitory or sign constraint, the general convex-loss form with the Huber case, and the citations to Seung (2018) and Lipshutz et al. (2023) | **not in MATH.md**: only in `v1-long:site/content/more.html` and, in a longer form, `docs/source_gpt_outline.md` | fragment markup | nothing; the Seung and Lipshutz citations remain in the captions and references |
 | Longer card captions, their status tags and the "(identity)" links; the kicker "Beyond this page" | fuller accounts of the three neighbours: Seung's E/I network, the error population with a Huber loss, the CCA and SFA compartments | cited (Seung; Rao and Ballard; Lipshutz, the only one listed in MATH.md 11) | `.more-tag` | captions of at most 25 words that link to the references |
 
-## Second pass, after review
+### Second pass, after review
 
 The short page was reviewed by a fresh reader, checked claim by claim against `docs/MATH.md`, and code-reviewed.
 The fixes removed or changed a few more things:
@@ -164,7 +474,9 @@ compression (for example a reversed gradient sign in `versus`, canonical correla
 `similarity`, and conditions missing from the correspondence and readout tables). All were corrected on the page;
 none needed a change to `docs/MATH.md`.
 
-## Zoo cards removed
+### Zoo cards removed
+
+Round 2 retired the zoo itself; where these presets load now is in round 2's "The zoo's retirement".
 
 These seven presets no longer have a card, but each still loads in the circuit by link,
 `#hero?hero.preset=<id>`, and from the hero's controls. A card needs its `objective` and `rule` strings back from
@@ -184,7 +496,7 @@ thumbnail code from `v1-long:site/js/sec_zoo.js`: the current thumbnail draws ri
 The two controls are still options of the predictive figure in `similarity`. The failure cards are in the zoo
 table above; the replay `gauss.signed.whiten_rho1` still loads in the hero.
 
-## Retired URL keys
+### Retired URL keys
 
 Old links that carry these keys still load the page; the key is ignored, or a value that no longer exists falls back
 to the default.
@@ -201,7 +513,12 @@ to the default.
 `intro` and `hero` keep all their keys. In the hero, `mode=online` with seed 3 or 4 now snaps to seed 0 with a note
 (online runs exist for seeds 0-2 only). In `rankone`, a link without `a` now enlarges neuron 4, not neuron 1.
 
-## Old anchors
+### Old anchors
+
+Round 2 retired most of the targets below. `OLD_ANCHORS` now sends each of these old ids straight to its round-2
+target (round 2's table); of the paragraph ids listed as still existing, only `versus-deriv-hysteresis`,
+`versus-deriv-limits`, `readout-deriv-rows`, `readout-deriv-kkt`, `readout-deriv-estimate` and `versus-params` are on
+the page now.
 
 `OLD_ANCHORS` in `site/js/main.js` sends these retired ids to where their content went:
 
@@ -233,7 +550,7 @@ These old ids still exist, as paragraphs inside their section's dropdown, which 
 `readout-deriv-kkt`, `readout-deriv-estimate`. The former h3s `similarity-shift` and `similarity-predictive` are
 now prose paragraphs, and `versus-params` is the correspondence table's title.
 
-## Shell changes
+### Shell changes
 
 - Section numbers are gone from the headings (`.sec-num`), the navigation (`.nav-num`) and the side-note labels
   (which were "3.1"-style and now count 1, 2, 3 down the page). No text refers to a page section by number any
@@ -249,31 +566,53 @@ now prose paragraphs, and `versus-params` is the correspondence table's title.
 
 ## Candidates to bring back
 
-These are the removed items a reader would most likely miss, judged against the author's original brief
-(`docs/source_author_request.md`): a zoo, pedagogical visuals, homeostatic and plasticity parameters set against the
-algorithm they stand for, and reading the answers off the weights.
+These are the removed items, from either round, that a reader would most likely miss. They are judged against the
+author's two briefs: the original one (`docs/source_author_request.md`: a zoo, pedagogical visuals, plasticity
+parameters set against the algorithm they stand for, reading the answers off the weights) and the request behind
+round 2 (factorization as the basic abstraction, the question before the viewer, less load per figure, "if I wanted
+to implement ICA, how would I do it?"). Costs are rough; heights are those of the removed figure.
 
-1. **The estimate figure** (`readout-fig-estimate`). It is the only place on the long page that read rule
-   parameters ($p$ with the gain ratio free, $\alpha$, $\lambda$) off trained weights, which is the brief's
-   "read off the answers" in its strongest form. Cost: medium; `buildEstimate` comes back from
-   `v1-long:site/js/sec_readout.js` into a module that has since changed, with its styles from
-   `v1-long:site/css/sec_readout.css` and the removed `chips()` helper; the engine's `estimateAlpha` and
-   `estimateLam` are still there; about 890 px.
-2. **The twins figure** (`readout-fig-twins`). It shows, rather than states, when the weights do not identify the
-   rule, the honest limit of weight-space interpretability. Cost: low; the module is self-contained, but it imports
-   `chips()`, which has to be restored in `sec_readout_util.js`; about 950 px.
-3. **The fitted correspondences** (the forest plot in `sec_versus_table.js`). The brief asks to identify
-   plasticity parameters with the algorithm's, and the original site plan asked for fitted matches beside the
-   exact identities; only two fitted steps survive, in the pair figure. Cost: medium; `drawForest` and `FITS` return as a
-   block under the static table (estimated at about 400 px when the cut was planned).
-4. **The synapse inspector** (hero). It is the one view in which a single synapse's Hebbian term meets its
-   homeostatic term, which is where each plasticity parameter acts. Cost: high; its code was interleaved with the
-   old `sec_hero.js`, which has been restructured; about 310 px.
-5. **The seven zoo presets and the failure cards.** The zoo is the one thing the author named, and the failure
-   cards were the page's only side-by-side record of what did not work. Cost: low for the ring and rotation
-   presets (add the ids to the list in `sec_zoo.js` and restore their `objective` and `rule` strings), more for
-   the Gaussian card, whose spectrum thumbnail has to come back too; low to medium for the failure cards (`FAILS`
-   in `v1-long:site/js/sec_zoo.js`); the failure grid was about 1,400 px.
-6. **The f-I widget** (`nonlin-fig-fi`). It is the clearest pedagogical visual of how an activity constraint
-   becomes a neuron's response curve, with a learned neuron's points lying on it. Cost: low; `sec_nonlin_fi.js`
-   is self-contained and everything it imports still exists; about 730 px.
+1. **Reading rule parameters from the weights**: `readout-fig-signed` (round 2) and the estimate figure
+   `readout-fig-estimate` (round 1). `readout` now asks "Can the answer be read from the weights?" but shows only the
+   rectified tiling; these were the views that read $C_{yy}$, $p$ and (on the long page) $\alpha$ and $\lambda$ off trained
+   weights. Cost: medium. `buildSigned` comes back from `v2-short:site/js/sec_readout.js` with the six helpers removed
+   from `sec_readout_util.js`, recast as a step or a second figure; `buildEstimate` would come from `v1-long` on top of
+   that; the engine's `estimateAlpha` and `estimateLam` still exist. About 865 px (signed) and 890 px (estimate).
+2. **The predictive-similarity demo with its controls** (`similarity-fig-predictive`, round 2). It was the only
+   place the page argued that a change of input features changes the fitted matrix, against a shuffled pairing and
+   raw increments; its presets still load at the hero's "All", where each state's caption describes it, but the
+   side-by-side comparison with its controls is gone, and the cookbook's
+   dynamics card is a different, linear pipeline. Cost: medium; `sec_similarity_pred.js` (134 lines) is nearly
+   self-contained but imports `dotChart` from the deleted `sec_nonlin_util.js`; as a static panel in the style of
+   `dials` it would be cheaper. About 540 px.
+3. **The twins figure** (`readout-fig-twins`, round 1). It shows, rather than states, when the weights do not identify
+   the rule, the honest limit of item 1. Cost: low; the module is self-contained apart from the `chips()` helper,
+   which has to come back into `sec_readout_util.js`. About 950 px.
+4. **An index of the presets** (the zoo's role, retired in round 2). Eighteen states are reachable from the hero's
+   controls and six only by link, and nothing on the page lists them. A short list or select at
+   "All", or "run it in the circuit" links from the cookbook cards to the nearest preset, would restore that. Cost:
+   low (the catalog's `objective` and `rule` strings and `ui.zooCard` are still in the code); a full card grid is
+   medium (`sec_zoo.js` from `v2-short`, and its own section).
+5. **The fitted correspondences** (the forest plot of `sec_versus_table.js`, round 1). The brief asks to identify
+   plasticity parameters with the algorithm's; the page now has exact identities and one fitted step (linear), the
+   rectified one only as a number in Details. Cost: medium; `drawForest` and `FITS` from `v1-long` as a block under
+   the eight-row table, about 400 px.
+6. **The f-I widget** (`nonlin-fig-fi`, round 1). The clearest view of how an activity constraint becomes a neuron's
+   response curve, with a learned neuron's points on it; `dials-fig-shape` shows glyphs and `dials-deriv-fi` a
+   table. Cost: low; `sec_nonlin_fi.js` from `v1-long` is self-contained, but it imported `sec_nonlin_util.js`,
+   deleted in round 2 (`fiGlyph` now lives in `sketch.js`). About 730 px.
+7. **The p-family** (`homeo-fig-pfamily`, round 2). The continuum $s_i=\gamma(\sigma_i/\beta)^{p-1}$ from whitening through
+   PCA to sharpening is the main result of 4.2.1; `dials-fig-norm` shows only its two local ends. Cost: low as a
+   static log-log panel from the nine Gaussian fixtures; medium to restore the live figure (`sec_homeo.js`, 179
+   lines). About 565 px.
+8. **The synapse inspector** (hero, round 1). The one view in which a single synapse's Hebbian term meets its
+   homeostatic term. Cost: high; its code was interleaved with a `sec_hero.js` that has been rewritten twice. About
+   310 px.
+9. **The failure cards** (`zoo-fail`, round 1). The cookbook now states its failures card by card (raw-coordinate
+   clustering, NMF's weights, the whitening blocks), but the dial settings that failed (nonnegative whitening, $p=3$
+   at low $\rho$, nine neurons, random sparse starts) are only greyed options and MATH.md section 8. Cost: low to
+   medium; `FAILS` in `v1-long:site/js/sec_zoo.js`, about 1,400 px as a grid, less as a short list in `more`.
+
+Ready but never shown (not removed): the least-squares fixture `site/data/cookbook/lstsq.json` ships and no module
+loads it (least squares is one clause of `close`, by decision); and the five fixtures the cards load carry
+`trajectory` frames that they do not use, so no card animates its learning.

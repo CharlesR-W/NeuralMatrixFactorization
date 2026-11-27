@@ -23,12 +23,390 @@ Standing assumptions unless stated: $\beta,\gamma>0$; $p\ge1$; $\lambda\ge0$; $M
 
 ---
 
+## 0. Matrix factorization, before any neurons
+
+This section uses no circuit. It fixes the template that Part I of the page shows and the facts that the
+hero's comparison and the closing paragraph rely on; it ties into 1 (notation), 2.1 (the saddle), 2.2
+(inference), 4.1 (principal subspace) and 4.7.1 (predictive features).
+
+**Notation** is in section 1: the patterns $A$ (columns $a_j$), the codes $Y$, $\bar x$, $e_j$, $A^+$ and the singular
+values $\nu_i$ of $X$, with the conventions on centring and gap conditions. $D$ is not used for the patterns ($D$ in
+7.2 is the KKT gap), and the encoder in the proof of 4.2.1 is written $E$.
+
+**Checks.** `tests/test_nmf_section0.py` checks the items tagged [verified: `section0::…`], on the data and
+sizes its tests state (a few seconds). Numbers in parentheses after a tag are from the one-off check of 2026-11-27
+that the tests replace (section 11); the tests assert the statements, to tolerances in their code, not these numbers.
+
+### 0.1 The template
+
+**[cited: Udell, Horn, Zadeh & Boyd 2016, "Generalized low rank models", Found. Trends Mach. Learn.
+9(1):1-118: §2.1 Eqs. 2.1-2.2 (PCA as low-rank approximation), §2.6 (offsets), §3.2 (NMF, sparse PCA,
+quadratic clustering = k-means, dictionary learning = sparse coding), §7.1 Algorithm 1 (alternating
+minimization); journal numbering, the arXiv 1410.0342 draft differs. Their data matrix is $T\times d$ with rows as
+examples, so their $(A,X,Y)$ is our $(X^\top,Y^\top,A^\top)$]**
+$$
+X\approx AY,\qquad x_t\approx Ay_t=\sum_{j=1}^k y_{jt}\,a_j,\qquad AY=\sum_{j=1}^k a_j\,Y_{j\cdot}\quad(k\text{ layers, each of rank}\le1),
+$$
+fitted as $\min_{A,Y}\langle\ell(x,Ay)\rangle+\langle\psi(y)\rangle+r(A)$; here $\ell=\tfrac12\|x-Ay\|^2$, $\psi$ a cost or constraint on the
+codes (as in section 1) and $r$ one on the patterns.
+- **Uncentred**: fit $X$ itself (second moments about zero; what the circuit fits, section 1). **Centred**: fit
+  $X-\bar x\mathbf 1^\top$. With a free offset, $X\approx b\mathbf 1^\top+AY$, the optimal offset at fixed $A,Y$ is $b=\bar x-A\bar y$
+  [proved; verified: `section0::test_free_offset_is_mean_residual`], leaving the residual $(X-\bar x\mathbf 1^\top)-A(Y-\bar y\mathbf 1^\top)$. For unrestricted, unpenalised codes this is
+  guaranteed to be the centred problem; for constrained or penalised codes it need not be (the constraint stays
+  on $Y$, not on $Y-\bar y\mathbf 1^\top$), so a constrained method's centring convention must be stated separately. The two second moments differ by
+  $\bar x\bar x^\top$; their leading subspaces may or may not differ (on the ring the uncentred top mode is the
+  constant one, section 1).
+- **Similarity form [proved].** $K=X^\top X$. If $X=AY$ then $K=Y^\top(A^\top A)Y$, which is $Y^\top Y$ when $A$ has
+  orthonormal columns. The similarity problem $\min_Y\|K-Y^\top Y\|_F^2$ (with the constraints of $\psi$) fits codes and
+  has no patterns. *Signed case* (from Eckart & Young 1936, Psychometrika 1(3):211-218, applied to the PSD $K$):
+  for $k\le\operatorname{rank}X$ and $\nu_k>\nu_{k+1}$, the best rank-$k$ approximation of $K$ is the unique eigen-truncation
+  $V_k\operatorname{diag}(\nu_{1..k}^2)V_k^\top$, and $Y^\top Y$ equals it iff $Y=Q\operatorname{diag}(\nu_{1..k})V_k^\top=Q\,U_k^\top X$, $Q\in O(k)$ ($U_k,V_k$ the top
+  singular vectors of $X$): the uncentred PCA codes up to rotation; $A=U_kQ^\top$ then minimises $\|X-AY\|_F$.
+  [verified on the ring, $k=7$: `section0::test_signed_similarity_fit_is_pca_codes_up_to_rotation` ($\nu_7/\nu_8=2.36$:
+  $\|QY_{\rm PCA}-Y_{\rm sim}\|/\|Y_{\rm sim}\|=1.6\times10^{-15}$, $\|Q^\top Q-I\|=6\times10^{-15}$)] **With $Y\ge0$
+  the two problems differ**: the similarity form is symmetric NMF of $K$ (0.4), not NMF of $X$; no equivalence is
+  claimed.
+- **Sparse coding** [cited: Olshausen & Field 1996, Nature 381:607-609, Eq. 4, where $|y|$ is one of several
+  sparseness costs; Udell et al. §3.2 "dictionary learning"]: $\psi(y)=\lambda\|y\|_1$. With a fixed dictionary, or with
+  bounded dictionary columns when it is learned (otherwise $(cA,Y/c)$ drives the cost to 0), the cost
+  encourages few active coefficients per sample. The circuit's l1 setting adds the same cost $\lambda\langle\|y\|_1\rangle$ to a
+  *similarity* fit (4.4), not to $\|X-AY\|^2$: the same kind of cost, a different problem.
+- **The wider family** (for the intro's one sentence) [cited]: recommender systems (Koren, Bell & Volinsky
+  2009, IEEE Computer 42(8):30-37); latent semantic analysis of text (Deerwester et al. 1990, JASIS
+  41(6):391-407) and NMF of text (Lee & Seung 1999, Nature 401:788-791); spectral clustering, related to
+  symmetric NMF (Ding, He & Simon 2005, SDM:606-610; Kuang, Ding & Park 2012 §§2.2-2.3, who treat the two as
+  different restrictions of one residual); randomized numerical linear algebra (Halko, Martinsson & Tropp
+  2011, "Finding structure with randomness", SIAM Rev. 53(2):217-288). "Topic models" in the page copy means
+  these text factorizations; no identity with probabilistic topic models is claimed.
+
+### 0.2 Alternating minimization
+
+Let $\Phi(A,Y)=\langle\tfrac12\|x-Ay\|^2\rangle+\langle\psi(y)\rangle+r(A)$, with $\psi,r\ge0$ proper and closed, possibly indicators
+(constraints). **Alternating minimization** repeats: *inference* $Y\leftarrow\arg\min_Y\Phi(A,Y)$ (it separates over
+samples), then *learning* $A\leftarrow\arg\min_A\Phi(A,Y)$.
+
+**0.2.1 [proved; verified for PCA alternation on the Gaussian set and Lloyd's algorithm on random points:
+`section0::test_alternating_minimization_never_increases_the_objective`]** If each block minimiser exists and the start has finite $\Phi$, each step is an exact
+minimisation in one block, so $\Phi$ never increases and its values converge ($\Phi\ge0$). Nothing more is claimed
+in general: neither a global minimum nor convergence of the iterates [cited: Udell et al. 2016, §7.1].
+
+**0.2.2 Least-squares learning [proved; verified: `section0::test_least_squares_learning_needs_two_averages`].** $\langle\tfrac12\|x-Ay\|^2\rangle=\tfrac12\langle\|x\|^2\rangle-\operatorname{tr}(A^\top\langle xy^\top\rangle)+\tfrac12\operatorname{tr}(A\langle yy^\top\rangle A^\top)$:
+for **any** constraint or cost on $A$, the learning step sees the data only through the two averages
+$\langle xy^\top\rangle$ (samples times codes) and $\langle yy^\top\rangle$ (codes times codes). Unconstrained and unregularised ($r=0$),
+the minimisers solve $A\langle yy^\top\rangle=\langle xy^\top\rangle$ (always solvable: the rows of $\langle xy^\top\rangle$ lie in the range of
+$\langle yy^\top\rangle$):
+$$
+A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}\ \text{ if }\langle yy^\top\rangle\text{ is invertible};\quad\text{otherwise } A=\langle xy^\top\rangle\langle yy^\top\rangle^{+}+Z,\ Z\langle yy^\top\rangle=0,
+$$
+the pseudo-inverse solution ($Z=0$) having the least Frobenius norm.
+
+**0.2.3 The three cases.**
+- **PCA** ($\psi=0$, $r=0$) [cited: Roweis 1998, "EM algorithms for PCA and SPCA" (SPCA = sensible PCA), NIPS
+  10:626-632, §2.2 (zero-noise limit) and §3 (the E-step is least squares for the codes, the M-step least
+  squares for the patterns), §3.1 (the principal subspace is the only stable optimum)]. Inference
+  $y=(A^\top A)^{-1}A^\top x$ (full column rank), learning 0.2.2. [proved] Where the steps have full rank,
+  $A_{n+1}=CA_n\,(A_n^\top CA_n)^{-1}(A_n^\top A_n)$, so $\operatorname{col}A_{n+1}=\operatorname{col}(CA_n)$: the column space follows subspace iteration
+  [cited: Golub & Van Loan, Matrix Computations, 4th ed. 2013, ch. 8]. It converges to the top-$k$ eigenspace of
+  $C$ when $\sigma_k>\sigma_{k+1}$, $\sigma_k>0$ and $\operatorname{rank}(U_k^\top A_0)=k$ ($U_k$ the top-$k$ eigenvectors of $C$), not from every start:
+  any other invariant subspace on which $C$ is nonsingular is a fixed point. The columns of $A$ span the subspace but need not be
+  orthonormal axes. [verified on the Gaussian set, $k=3$: `section0::test_pca_alternation_is_subspace_iteration`
+  ($\operatorname{col}A_1=\operatorname{col}(CA_0)$ to $3\times10^{-15}$; from a random start the projector after 200 rounds is that of $U_3$ to
+  $2\times10^{-15}$; a start on eigenvectors 1, 2, 5 does not move)]
+- **NMF** ($\psi=\iota_{y\ge0}$, $r=\iota_{A\ge0}$) [cited: Lee & Seung 1999; alternating nonnegative least squares, Kim &
+  Park 2008, SIAM J. Matrix Anal. Appl. 30(2):713-730; Udell et al. §3.2]. Both steps are **nonnegative least
+  squares**: learning separates over the rows of $A$, $\min_{a\ge0}\tfrac12a\langle yy^\top\rangle a^\top-a\,\langle x_iy\rangle$. **It is not the
+  unconstrained answer clipped at zero** [proved; verified: `section0::test_nonnegative_least_squares_is_not_clipping`]: with $\langle yy^\top\rangle=\begin{psmallmatrix}1&0.9\\0.9&1\end{psmallmatrix}$, $\langle x_iy\rangle=(1,0.5)$, the
+  unconstrained row is $(2.89,-2.11)$, clipped $(2.89,0)$ with objective $+1.30$; the NNLS row is $(1,0)$ with
+  objective $-0.50$ (KKT: gradient $0.4\ge0$ on the zero coordinate).
+  Clipping is exact when $\langle yy^\top\rangle$ is diagonal (the problem then separates by coordinate).
+- **k-means** [cited: Lloyd 1982, "Least squares quantization in PCM", IEEE Trans. Inf. Theory 28(2):129-137:
+  centroid condition §IV Eq. 14, nearest-neighbour condition §V Eqs. 15-17, the iteration ("Method I") §VI;
+  Udell et al. §3.2 "quadratic clustering", whose alternating updates (3.2)-(3.3) are Lloyd's]. $\psi$ =
+  indicator that every column of $Y$ is some $e_j$ (one-hot), $r=0$; then $\Phi=\langle\tfrac12\|x-a_{j(t)}\|^2\rangle$. Inference:
+  $y_t=e_j$ for a nearest centre $a_j$. Learning [proved; verified: `section0::test_least_squares_learning_needs_two_averages`]: $\langle yy^\top\rangle=\operatorname{diag}(n_j/T)$ and column $j$ of
+  $\langle xy^\top\rangle$ is $\tfrac1T\sum_{t:\,j(t)=j}x_t$, so 0.2.2 gives **each centre = the mean of its points** when every group is
+  non-empty. An empty group's column does not enter $\Phi$: **every** value is optimal.
+  **The page's conventions** (`alternate`): ties go to the lower index (any deterministic rule is an exact
+  inference step; Lloyd's scalar quantiser also sends a shared midpoint to the lower representative, §V); an
+  empty group keeps its centre (one of the optimal values; Lloyd §VI only asks for "appropriate
+  modifications"; the pseudo-inverse formula would set it to $0$ (verified, same test), so do not call the page's step the
+  pseudo-inverse); stop when no point changes group.
+  **Termination [proved; verified on random points and on the example below:
+  `section0::test_lloyd_stops_at_a_partial_optimum`].** With these conventions the loop stops after finitely many rounds. Let $a_n$ be round
+  $n$'s assignment, $C_n$ the centres after its learning step, and $V(a)=\min_C\Phi(C,a)$ (it depends on $a$ only;
+  empty groups contribute 0), so $\Phi(C_n,a_n)=V(a_n)$. If $a_{n+1}\ne a_n$: either some point moved strictly
+  closer, so $V(a_{n+1})\le\Phi(C_n,a_{n+1})<V(a_n)$; or every move was a tie, and then either $C_{n+1}\ne C_n$, so some
+  non-empty group's centre moved to its mean and $V(a_{n+1})<\Phi(C_n,a_{n+1})=V(a_n)$, or $C_{n+1}=C_n$, so $a_{n+2}=a_{n+1}$
+  (inference depends on the centres only) and the loop stops. $V$ takes finitely many values. The end point
+  is a partial optimum (assignments optimal for the centres and vice versa), not necessarily a global minimum
+  (and not necessarily a local minimum of the centre objective $\min_a\Phi(C,a)$: points $-2,0,1$ with centres $-1,1$
+  are stable under the lower-index rule, yet moving the right centre slightly left lowers it) [cited for the
+  general statement: Selim & Ismail 1984, IEEE TPAMI 6(1):81-87, §V].
+
+### 0.3 The inference step, and the circuit's inference problem
+
+**0.3.1 [proved; verified: `section0::test_inference_step_is_a_quadratic_problem`]** For every $A$, $x$, $y$,
+$$
+\tfrac12\|x-Ay\|^2=\tfrac12y^\top(A^\top A)\,y-y^\top A^\top x+\tfrac12\|x\|^2 ,
+$$
+so the inference step is $\arg\min_y\tfrac12y^\top(A^\top A)y-y^\top(A^\top x)+\psi(y)$ (100 random $y$: relative error
+$4\times10^{-16}$). If $A$ has full column rank and $\psi$ is proper, closed and convex, the minimiser exists and is
+unique; otherwise it is unique if attained and strictly convex, and may fail to exist for a general $\psi$. For
+k-means ($\psi$ non-convex) the identity still holds and gives "nearest centre" as $\arg\min_j\tfrac12\|a_j\|^2-a_j^\top x$.
+
+**0.3.2 Same form, not the same problem [proved].** The circuit's inference problem (2.2),
+$\arg\min_y\tfrac12y^\top My-y^\top(Wx-\theta)+\psi(y)$, has this form with $W$ in the place of $A^\top$, $M$ in that of $A^\top A$
+and $\theta=0$. A learned pair $(W,M)$ **need not** be $(A^\top,A^\top A)$ for one $A$: it is so for some $A$ iff $M=WW^\top$
+(then $A=W^\top$). At the principal fixed point of the signed, unshifted circuit with $p=2$, $WW^\top=(\gamma/\beta)M^2$
+(4.2.2), so $M=WW^\top$ iff $M=(\beta/\gamma)I$, i.e. iff every retained $\sigma_i=\beta^2/\gamma$. (The KKT gap of 7.2,
+$\beta WW^\top-\gamma M^2$ at $p=2$, is a different quantity and does not measure $M-WW^\top$.) [measured, one-off reruns
+of 2026-11-27, seed 0, stopping threshold $10^{-11}$ on the learning residual or the 20000-step cap: $\|M-WW^\top\|_F/\|M\|_F=0.76$,
+$0.76$, $0.78$ at the batch ends of `ring.geometric.signed.decay`, `ring.geometric.nonneg.decay`,
+`ring.shifted.nonneg.decay`; `section0::test_decoder_fitted_to_the_codes_is_held_by_the_synapses` checks that it
+exceeds 0.5 at the first and third]
+
+**0.3.3 What the synapses hold, and the decoder fitted afterwards [proved; verified at the batch ends of
+`ring.geometric.signed.decay` and `ring.shifted.nonneg.decay`, unit gains:
+`section0::test_decoder_fitted_to_the_codes_is_held_by_the_synapses`; Gaussian set with $\beta=2$, $\gamma=0.5$:
+`section0::test_decoder_carries_the_gain_ratio`].** With lateral decay ($p=2$), $W$
+and $M$ track gain-scaled running averages of $\langle yx^\top\rangle$ and $\langle yy^\top\rangle$ during learning (2.3; for $\eta_W\beta,\eta_M\gamma<1$ each
+update is a convex combination of the old weight and the new moment over the gain); at $p=1$ $M$ instead
+integrates $C_{yy}-\gamma I$. At a fixed point of the $W$ and $M$ rules with
+$p=2$ (2.1.1; batch, exact inference; any $\psi$, any $\alpha$) they equal them up to the gains:
+$$
+W=\langle yx^\top\rangle/\beta,\qquad M=\langle yy^\top\rangle/\gamma ,
+$$
+the two averages of 0.2.2. If $\langle yy^\top\rangle$ is invertible (equivalently $M\succ0$ at the fixed point: no unit is
+silent on every sample and the rows of $Y$ are linearly independent), the least-squares decoder of $X$ from the
+circuit's own codes, $\arg\min_A\langle\|x-Ay\|^2\rangle$, is
+$$
+\langle xy^\top\rangle\langle yy^\top\rangle^{-1}=\tfrac\beta\gamma\,W^\top M^{-1}\quad(=W^\top M^{-1}\text{ with unit gains}).
+$$
+It equals $W^\top$ iff $W^\top(M-(\beta/\gamma)I)=0$, which for $W$ of full row rank means $M=(\beta/\gamma)I$: **generally it
+is not $W^\top$**. The circuit never forms it; with a threshold it is still the decoder without offset. (One-off
+check at the three ring ends of 0.3.2, learning residual $\le2.2\times10^{-9}$: relative difference between the decoder fitted
+to $Y$ and $W^\top M^{-1}$ $\le4.6\times10^{-9}$, while $\|W^\top-W^\top M^{-1}\|/\|W^\top M^{-1}\|=0.86$-$0.87$; Gaussian set with $\beta=2$, $\gamma=0.5$,
+signed, $k=4$, residual $<10^{-11}$: $2.4\times10^{-11}$ against $(\beta/\gamma)W^\top M^{-1}$.) Online at a constant rate the
+fixed-point equalities hold only approximately (3.3).
+
+### 0.4 Names of the similarity problems
+
+- **[cited: Kuang, Ding & Park 2012, "Symmetric nonnegative matrix factorization for graph clustering", Proc.
+  SIAM SDM:106-117, §2.1 Eq. 2.4, which allows a similarity matrix with signed entries; see also the earlier
+  kernel/clustering formulation of Ding, He & Simon 2005, Eq. 2, §2]** $\min_{H\ge0}\|K-HH^\top\|_F^2$, $H\in\mathbb R^{T\times k}$, is
+  **symmetric NMF** of $K$; with $H=Y^\top$, $\min_{Y\ge0}\|K-Y^\top Y\|_F^2$. By 2.1.2, at $p=2$, $\psi=\iota_{y\ge0}$, $\alpha=\lambda=0$ the
+  circuit's reduced objective is $\tfrac1{4\gamma T^2}\|\tfrac\gamma\beta K-Y^\top Y\|_F^2$ + const: the symmetric NMF objective of
+  $(\gamma/\beta)K$ (of $K$ with unit gains). This names the objective; it does not say that a run attains its
+  global minimum (section 8). It is **not NMF of the data** (0.1). Unlike ordinary NMF, an exact $HH^\top$ has no
+  free column-rescaling: its symmetries are the orthogonal $Q$ with $HQ\ge0$ (4.3).
+- **Variants, named as variants** (no separate citation): $+\lambda\langle\mathbf 1^\top y\rangle$ (nonneg_l1, 4.5): symmetric NMF
+  with an activity cost; $K\to(\gamma/\beta)K_\alpha$ (4.3): symmetric NMF of the shifted similarity. $K_\alpha$ has a negative
+  entry iff $\alpha>\min_{t,s}K_{ts}$ (ring: $\min K\approx0.0023$, so the shipped $\alpha=0.2$ qualifies), while $Y^\top Y\ge0$
+  entrywise, so the fit cannot then be exact: a nonnegative fit (Gram error 0.37 at $\alpha=0.2$ in the shipped runs
+  [measured, 4.3]). $cGG^\top$ (4.7): symmetric NMF of the predictive similarity. Signed l1 (4.4) is not NMF: a
+  similarity fit with an activity cost.
+- **Linear** ($\psi=0$): the minimisers of $\|K-Y^\top Y\|_F^2$ are the uncentred PCA codes up to rotation (0.1), the
+  principal subspace of 4.1.
+
+### 0.5 Least squares by settling
+
+**0.5.1 [proved; verified: `section0::test_settling_solves_damped_least_squares`]** Fix $W=A^\top$, $M=A^\top A+\delta I$ with $M\succ0$ ($\delta>0$, or $\delta=0$ and $A$ of full
+column rank), $\theta=0$, $\psi=0$. Then
+$$
+\dot y=A^\top x-My\quad\Longrightarrow\quad y(t)=y_*+e^{-Mt}\big(y(0)-y_*\big),\qquad y_*=(A^\top A+\delta I)^{-1}A^\top x ,
+$$
+since $e=y-y_*$ obeys $\dot e=-Me$. So $\|y(t)-y_*\|\le e^{-\mu t}\|y(0)-y_*\|$ with $\mu=\lambda_{\min}(A^\top A)+\delta$, with equality when
+$y(0)-y_*$ is a bottom eigenvector of $M$. $y_*=\arg\min_y\tfrac12\|x-Ay\|^2+\tfrac\delta2\|y\|^2$ (ridge, or **damped least
+squares**); for $\delta=0$ and full column rank, $y_*=(A^\top A)^{-1}A^\top x=A^+x$. The dynamics uses only products with $A^\top$
+and $M$, no inverse. For $\psi=0$ this is exactly the LCA-type dynamics of 2.2 ($\operatorname{prox}_\psi$ is the identity), and $\delta I$
+enters like the leak $\varepsilon$ of 2.4. The Euler iteration $y\leftarrow y+s(A^\top x-My)$ converges to $y_*$ from every start
+iff $0<s<2/\lambda_{\max}(M)$. (`scipy.integrate.solve_ivp`, rtol $10^{-12}$, $d=16$, $k=7$, random $A$, $x$, $y(0)$,
+compared at $t=0.5,2,10$ with $y_*+e^{-Mt}(y(0)-y_*)$: $6\times10^{-14}$ for $\delta=0.1$, $4\times10^{-13}$ for $\delta=0$, where $y_*=A^+x$ to
+$10^{-15}$; $\|e^{-Mt}e_0\|/(e^{-\mu t}\|e_0\|)\le0.94$ over 400 random cases; the test also runs the Euler iteration at
+$s=1.9/\lambda_{\max}$, which converges, and $2.05/\lambda_{\max}$, which does not.)
+
+**0.5.2 Rank-deficient, $\delta=0$ [proved; verified: `section0::test_settling_with_rank_deficient_patterns`].** $M=A^\top A$ is singular; the null-space component of $y$ does not
+move and the rest converges as above, at rate the smallest **nonzero** eigenvalue of $A^\top A$ (if $A=0$, $y(t)=y(0)$):
+$y(t)\to A^+x+(I-A^+A)\,y(0)$, the least-squares solution nearest $y(0)$ ($A^+x$ from rest). ($\operatorname{rank}A=4$, $k=7$:
+$3\times10^{-13}$ at $t=40$.)
+
+**0.5.3 [cited]** Damped least squares is the singularity-robust inverse-kinematics solve of resolved-rate
+manipulator control: $(J^\top J+\alpha^2I)^{-1}J^\top v$ (Wampler 1986, IEEE Trans. Syst. Man Cybern. SMC-16(1):93-101, p. 98
+Eqs. 34-37); the SR-inverse of Nakamura & Hanafusa 1986 (J. Dyn. Syst. Meas. Control 108(3):163-171) is a
+weighted form, equal to it in the isotropic case ($J^\top(JJ^\top+\lambda^2I)^{-1}=(J^\top J+\lambda^2I)^{-1}J^\top$). That is the only application
+claimed here. No preset sets and freezes its weights this way: the page's weights are learned (0.3.2).
+
+### 0.6 Vocabulary (definitions; no claim)
+
+- **Inference**: the step that holds the patterns fixed and finds the codes. In the circuit, solving 2.2 with
+  $W$, $M$, $\theta$ fixed: the **fast** step ("the activity settles"; the page solves it exactly, 2.2).
+- **Learning**: the step that holds the codes fixed and updates the patterns. In the circuit, one update of 2.3
+  with $Y$ fixed: the **slow** step ("the synapses change"). It is a gradient step on the saddle 2.1 and updates
+  $W$, $M$ (and $\theta$), not patterns $A$; it is not an exact minimisation.
+- In alternating minimization "fast" and "slow" mean nothing: the steps are only ordered. "Inference" here is
+  not posterior inference or test-time prediction.
+
+### 0.7 The gallery's reference methods and their ambiguities
+
+State the method's ambiguity and, separately, what a run recovered (measured against a stated criterion); a
+theorem about the population model never stands in for the second.
+
+- **PCA** [cited: Hotelling 1933, J. Educ. Psychol. 24; Eckart & Young 1936; the ambiguities proved]. Centred:
+  eigenvectors of the covariance $\langle(x-\bar x)(x-\bar x)^\top\rangle$; uncentred: of $C$ (the circuit's, 4.1); state which, and
+  read the conditions below on the eigenvalues of the matrix actually analysed. (i) A principal axis with a
+  simple eigenvalue is fixed up to sign. (ii) Within a repeated eigenvalue any orthonormal basis of its
+  eigenspace is valid (the ring's harmonics come in equal pairs, section 1). (iii) For $0<k<d$ the top-$k$
+  subspace is unique iff $\sigma_k>\sigma_{k+1}$; an orthonormal basis of it, $A$ with $A^\top A=I$ and $Y=A^\top X_{\rm fit}$
+  ($X_{\rm fit}=X$ uncentred, $X-\bar x\mathbf 1^\top$ centred), is fixed up to
+  $(AQ,Q^\top Y)$, $Q\in O(k)$. (iv) An unrestricted product is invariant under $(AG,G^{-1}Y)$, $G$ invertible, and when
+  $\operatorname{rank}(AY)=k$ these are all its factorizations with inner dimension $k$. The circuit's principal fixed point
+  has (iii) (4.1).
+- **NMF** [cited]. $(A,Y)\to(AP\Lambda,\Lambda^{-1}P^\top Y)$, $P$ a permutation and $\Lambda$ positive diagonal, always preserves $AY$ and
+  nonnegativity; any invertible $G$ with $AG\ge0$ and $G^{-1}Y\ge0$ does too, so the factorization is **not unique in
+  general** [proved; verified: `section0::test_nmf_is_not_unique`]. Uniqueness up to permutation and scale needs conditions on the data (Donoho & Stodden
+  2004, "When does non-negative matrix factorization give a correct decomposition into parts?", NIPS 16:1141-1148;
+  for symmetric NMF, Huang, Sidiropoulos & Swami 2014, IEEE Trans. Signal Process. 62(1):211-224). Exact NMF
+  is NP-hard (Vavasis 2009, SIAM J. Optim. 20(3):1364-1377, §§2-3); textbook algorithms return
+  initialization-dependent candidates, generally without a global guarantee (stationary points can be
+  saddles). "Parts" is an empirical outcome on suitable data (Lee & Seung 1999), not a property of NMF.
+- **ICA** [cited: Comon 1994, "Independent component analysis, a new concept?", Signal Process. 36(3):287-314,
+  p. 294: Theorem 11, Corollaries 12-13, proof of 13 in Appendix A.9]. Noiseless model $x=A_{\rm mix}s$, $A_{\rm mix}$ of full
+  column rank, $s$ with mutually independent, non-degenerate components of nonsingular covariance, **at most
+  one Gaussian**. Theorem 11: for standardised independent sources $s_0$ and a square orthogonal $Q$, the components of
+  $Qs_0$ are independent iff $Q$ is a signed permutation; for whitened mixtures $z=Os_0$ ($O$ orthogonal) the
+  condition is that $QO$ be a signed permutation. Corollary 13: a demixer $L$ with $LA_{\rm mix}$ square and
+  nonsingular gives independent outputs iff $LA_{\rm mix}=\Lambda P$, $\Lambda$ invertible diagonal: the sources (and $L$'s action on
+  the signal subspace) are recovered up to **order and scale (sign included)**; $L$ itself is not identified off
+  that subspace ($L+N$ with $NA_{\rm mix}=0$ acts identically). Relation to the family [proved]: centred whitening $z=\Sigma^{-1/2}(x-\bar x)$ of a square model
+  with uncorrelated unit-variance sources gives $z=O(s-\bar s)$, $O=\Sigma^{-1/2}A_{\rm mix}$ orthogonal, and every rotation of
+  $z$ reconstructs $z$ equally well; ICA picks the rotation by an independence contrast, not by squared error.
+  So ICA is a relative of the low-rank family, not a squared loss with one more constraint. The theorem is
+  about the population model; a finite-sample run is an estimate whose match to planted sources is measured.
+- **Nonnegative sources.** [cited: Plumbley 2002, "Conditions for nonnegative independent component
+  analysis", IEEE Signal Process. Lett. 9(6):177-180, Theorem 1; Plumbley 2003, "Algorithms for nonnegative
+  independent component analysis", IEEE Trans. Neural Netw. 14(3):534-543 (whitening convention)] If $s$ has
+  independent, nonnegative, **well-grounded** ($\Pr(s_i<\epsilon)>0$ for every $\epsilon>0$), unit-variance components and $Q$ is
+  square orthogonal, then $Qs\ge0$ almost surely iff $Q$ is a permutation. Convention: $V_w$ whitens the
+  **covariance** of $x$ (mean removed to compute it) and is applied to **uncentred** $x$, with the whitened dimension
+  equal to the number of sources (reduce to the signal subspace first if there are more sensors); then
+  $h=V_wx=Os$, $O$ orthogonal, and nonnegativity fixes the rotation up to order.
+  [cited: Pehlevan, Mohan & Chklovskii 2017, "Blind nonnegative source separation using biological neural
+  networks", Neural Comput. 29(11):2925-2954: §2.1 (Plumbley's result and convention), §2.2 (assumptions:
+  noiseless $X=A_{\rm mix}S$, full column rank, nonnegative sources with identity centred sample covariance;
+  Theorem 2, Eqs. 3-4; Eqs. 7-8), §3.1.1 (whitening network with centred quantities, passing uncentred $h$),
+  §3.2.1 (a source-recovering stationary configuration, not a convergence guarantee)] Under those assumptions
+  [proved; verified with exactly unit sample source covariance:
+  `section0::test_whitening_conventions_for_nonnegative_sources`]: $H=V_wX=OS$ with $O$ orthogonal, so $H^\top H=S^\top S$ and $Y=PS$ ($P$ a permutation) gives zero misfit in
+  $\|H^\top H-Y^\top Y\|_F^2$ with $Y\ge0$: a global minimiser of the rectified circuit's reduced objective on $H$ (0.4, unit gains,
+  $\alpha=\lambda=0$). Uniqueness is not established (for two or more sources Pehlevan et al., citing Huang et al. 2014,
+  note a necessary condition, an exact zero in each source row, not a sufficient one), and nothing says a run reaches it. (3 sources with exactly unit
+  sample covariance, $\|H^\top H-S^\top S\|/\|S^\top S\|=10^{-15}$.)
+  **Centring convention [proved; verified, same test]:** whitening the **uncentred** second moment instead, $V'=\langle xx^\top\rangle^{-1/2}$,
+  gives $V'A_{\rm mix}\langle ss^\top\rangle^{1/2}$ orthogonal, so $V'A_{\rm mix}$ is orthogonal only if $\bar s=0$, which non-degenerate
+  nonnegative sources never have: the hypothesis above fails. (One-off check, 3 exponential sources, $T=200000$:
+  $\|OO^\top-I\|=0.75$ uncentred vs $0.006$ covariance-whitened, the latter from finite-sample source correlations; the
+  test uses exactly unit sample covariance, where the covariance-whitened $O$ is orthogonal to rounding.)
+  The plain circuit's whitening (2.1.3; equality $C_{yy}=\gamma I$ at a stationary point of the $M$ rule) is of the
+  uncentred kind. **The lab's construction** (`nmf/cookbook.py::whitening_block`, `lab/cookbook.py::ica_pipeline`)
+  modifies the first stage: its $p=1$ signed circuit uses centred moments (the covariance rule, equivalent to
+  training on centred inputs), and its filter $F=M^{-1}W$ is applied to the uncentred mixtures (Plumbley's
+  convention); stage 2 is the rectified circuit with lateral decay on $H=FX$; uncentred-moment training is a
+  control. What it recovered is [measured: `lab/results/cookbook_ica.json`: 21 of 25 runs (5 data seeds × 5
+  circuit seeds) had every matched output-source correlation $\ge0.95$ (`n_pass`/`n_runs`, read 2026-11-27)], not implied by the above; copy must say so with that qualifier.
+
+### 0.8 CCA, and the page's predictive features
+
+**0.8.1 [cited: Hotelling 1936, "Relations between two sets of variates", Biometrika 28(3/4):321-377, §3
+(from p. 326; canonical correlations and variates named on p. 328 after Eq. 3-6; normalisation Eqs. 3-2,
+3-4, 3-5)]** With $C_{pp},C_{ff}$ invertible, let $R=C_{pp}^{-1/2}C_{pf}C_{ff}^{-1/2}=U\,\mathrm{diag}(\varrho_{1..r})\,V^\top$ (thin SVD, $r=\operatorname{rank}R$).
+$U$, $V$ are directions in **whitened** coordinates; the paired directions applied to the original past and future
+are $u_i=C_{pp}^{-1/2}U_{\cdot i}$, $v_i=C_{ff}^{-1/2}V_{\cdot i}$. Past scores $\xi=U^\top C_{pp}^{-1/2}p$, future scores $\zeta=V^\top C_{ff}^{-1/2}f$; multiplying out
+the whiteners gives $\langle\xi\xi^\top\rangle=\langle\zeta\zeta^\top\rangle=I_r$, $\langle\xi\zeta^\top\rangle=\mathrm{diag}(\varrho)$ [proved; verified on the rotation toy:
+`section0::test_canonical_scores_are_white_and_paired` ($1.0\times10^{-14}$, $1.1\times10^{-14}$, $1.6\times10^{-15}$)]. The **canonical correlations** $\varrho_1\ge\varrho_2\ge\dots\in[0,1]$: $\varrho_1$ is the largest correlation of $u^\top p$ with $v^\top f$, and each
+next pair maximises it among scores uncorrelated with the earlier ones. Hotelling uses centred moments.
+With the uncentred moments of 4.7.1 the $\varrho_i$ are normalised uncentred inner products, which need not equal
+the Pearson correlations of the realized sample; they coincide when the sample means vanish (the toy's
+increments have zero mean in expectation only). The gallery's CCA states its own convention. They are
+unchanged by invertible linear maps of $p$ and of $f$ separately: a scale-free measure of linear dependence.
+
+**0.8.2 Correlation, not plain prediction error [proved; cited: Izenman 1975, "Reduced-rank regression for the
+multivariate linear model", J. Multivariate Anal. 5(2):248-264; locator in Izenman 2008, Modern Multivariate
+Statistical Techniques, §6.3.2 Eqs. 6.80-6.87, p. 180; Reinsel & Velu 1998, §2.4.2; verified on the rotation toy:
+`section0::test_reduced_rank_regression_with_whitened_future_error_is_cca`].** For
+reduced-rank regression with output metric $\Omega=C_{ff}^{-1}$, put $H=C_{ff}^{-1/2}\Gamma C_{pp}^{1/2}$; then
+$\langle(f-\Gamma p)^\top C_{ff}^{-1}(f-\Gamma p)\rangle=n_f-\|R\|_F^2+\|H-R^\top\|_F^2$, so for $k\le r$ the rank-$k$ optimum is $H=V_k\mathrm{diag}(\varrho_{1..k})U_k^\top$, with
+minimum $n_f-\sum_{i\le k}\varrho_i^2$ and the row space of $\Gamma$ spanned by $u_1,\dots,u_k$ (unique if $\varrho_k>\varrho_{k+1}$; for $k>r$ the
+optimum has rank $r$). So CCA gives the reduced-rank prediction optimum for the whitened-future squared error
+(and for any positive multiple of that metric); for the ordinary squared error ($\Omega=I$) the optimal directions
+differ in general. (Rotation toy, $k=2$: weighted optimum $1\times10^{-6}$° from the CCA directions,
+minimum $6.1468$ as stated; unweighted 38.8° away, an example, not a bound.)
+
+**0.8.3 Relation to 4.7.1 [proved; the displayed identities verified on the shipped toy:
+`section0::test_predictive_features_are_weighted_past_scores`].** $B=C_{ff}^{-1/2}C_{fp}C_{pp}^{-1}=R^\top C_{pp}^{-1/2}$, so
+$$
+\tilde x=Bp=V\,\mathrm{diag}(\varrho)\,\xi,\qquad \tilde x_t^\top\tilde x_s=\xi_t^\top\mathrm{diag}(\varrho^2)\,\xi_s,\qquad GG^\top=T\,\Xi^\top\mathrm{diag}(\varrho^2)\,\Xi,\qquad \langle\tilde x\tilde x^\top\rangle=V\mathrm{diag}(\varrho^2)V^\top
+$$
+($\Xi$ the $r\times T$ past scores): the predictive features are the past canonical scores weighted by their
+correlations and mapped by $V$ (orthonormal columns); the nonzero eigenvalues of $\langle\tilde x\tilde x^\top\rangle$ are the $\varrho_i^2$ (the
+rest zero if $r<n_f$; 4.7.1). Hence, by 4.1 applied to $\tilde x$: at the principal fixed point (equivalently a global
+Gram minimiser) of the signed, unshifted $p=2$ circuit on $\tilde x$ with $\varrho_k>\varrho_{k+1}$, the codes are
+$\sqrt{\gamma/\beta}\;Q\,\mathrm{diag}(\varrho_{1..k})\,\xi_{1..k}$, $Q\in O(k)$: the top-$k$ past canonical scores, weighted and rotated (the site's
+rescaling to unit input power multiplies by a further constant). This is the subspace of past scores, not
+both sets of canonical directions; label `rotation.predictive.signed.decay` ($k=2$, $\varrho_2=0.959>\varrho_3=0.290$)
+accordingly. Other fixed points exist (4.2.2) and no convergence theorem is claimed (section 8). The rectified
+circuit's objective is symmetric NMF of this weighted score similarity (0.4); no CCA equivalence is claimed for
+it. (`data.rotation_toy(n_nuisance=6)` with `data.predictive_features`:
+$\|Bp-V\mathrm{diag}(\varrho)\xi\|$ relative $4\times10^{-15}$; $GG^\top/T$ against $\Xi^\top\mathrm{diag}(\varrho^2)\Xi$, $6\times10^{-15}$; eigenvalues against $\varrho^2$,
+$2\times10^{-15}$; $\varrho$ = 0.966, 0.959, 0.290, 0.256, 0.164, 0.074, 0.061, 0.026, as in 4.7.2.)
+
+**0.8.4 Relatives [cited, named only].** Dynamic mode decomposition (Schmid 2010, J. Fluid Mech. 656:5-28);
+extended DMD for the Koopman operator (Williams, Kevrekidis & Rowley 2015, J. Nonlinear Sci. 25:1307-1346);
+the variational approach for Markov processes (Wu & Noé 2020, J. Nonlinear Sci. 30(1):23-66, §3.1 "feature
+TCCA"), whose optimum in a fixed linear feature space is CCA of time-lagged features with uncentred moments.
+
+### 0.9 Wording the page must follow
+
+The review of this section corrected the rebuild plan's locked copy. Page authors follow these wordings (and
+section 8) wherever the page states the point:
+- **Centring (0.1).** A free offset is guaranteed to make the fit the centred problem for unrestricted, unpenalised
+  codes; for constrained or penalised codes it need not, so a constrained method states its own convention. The signed similarity fit gives the uncentred PCA codes up to
+  rotation; with $Y\ge0$ the similarity form and NMF of the data are different problems.
+- **Learning (0.2).** "Two averages suffice" holds for any constraint on $A$. In k-means an empty group keeps its
+  centre: one of the optimal choices, **not** the pseudo-inverse (which sets it to 0). PCA alternation reaches the
+  principal subspace only from a generic start.
+- **The decoder (0.3).** It is $\tfrac\beta\gamma W^\top M^{-1}$ at a batch $p=2$ fixed point with $\langle yy^\top\rangle$ invertible; say "generally
+  not $W^\top$". With lateral decay the synapses **track** the two averages during learning and **equal** them (unit
+  gains) at an exact batch decay fixed point; a stopped run is not necessarily one. The equation box's line
+  $A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}$ carries "when invertible"; its $W=\langle yx^\top\rangle$, $M=\langle yy^\top\rangle$ holds only at a batch decay fixed point.
+- **Similarity names (0.4).** They name the objective, not an attained optimum; $K_\alpha$ has negative entries iff
+  $\alpha>\min K$.
+- **Settling (0.5).** The rate is $\mu=\lambda_{\min}(A^\top A)+\delta$. The only application claimed is inverse kinematics in
+  robot (resolved-rate) control: "…such solves are a primitive of inverse kinematics in robot control", not "and of
+  some control methods".
+- **ICA (0.7).** Besides "independent, at most one Gaussian", it needs full column rank, non-degenerate sources and a
+  demixer acting nonsingularly on the signal subspace; the demixer itself is fixed only on that subspace. Copy saying
+  that the circuit unmixes (`close`, the cookbook, and the gallery wherever it says so) carries the measured
+  qualifier (21 of 25 runs); the gallery's FastICA result is a separate measurement (25 of 25, 12.4). For nonnegative sources,
+  covariance whitening applied to the uncentred data gives a zero-misfit global optimum $Y=PS$, not uniqueness; the
+  lab's first stage uses centred moments, a modification of the plain circuit, whose whitening is uncentred.
+- **CCA (0.8).** The singular vectors of $R$ are directions in whitened coordinates (in the original ones,
+  $C_{pp}^{-1/2}U$ and $C_{ff}^{-1/2}V$). Not "not a prediction-error optimum" but "not in general the optimum of plain squared
+  prediction error; it is the reduced-rank optimum for the whitened-future error". With uncentred moments the
+  $\varrho_i$ need not equal sample Pearson correlations. The principal solution of the linear predictive state spans
+  the subspace of **past** canonical scores, and a label for it says "past scores".
+
+---
+
 ## 1. Notation (fixed for every section)
 
 | symbol | meaning |
 |---|---|
 | $X\in\mathbb R^{d\times T}$ | data, columns $x_t$ are samples (stimuli) |
-| $Y\in\mathbb R^{k\times T}$ | responses, columns $y_t$; row $a$ is neuron $a$'s response function $f_a$ over the dataset |
+| $Y\in\mathbb R^{k\times T}$ | responses, columns $y_t$; row $a$ is neuron $a$'s response function $f_a$ over the dataset. In section 0, before any circuit, the **codes** of the template $X\approx AY$; from section 2 on the responses play this role |
+| $A\in\mathbb R^{d\times k}$ | the **patterns** of the template (section 0), columns $a_j$; the circuit stores no $A$. Not used for anything else ($D$ in 7.2 is the KKT gap; the encoder in 4.2.1 is $E$; a mixing matrix is $A_{\rm mix}$, which 12.4 writes $A$) |
+| $A^+$ | Moore-Penrose pseudo-inverse |
+| $\nu_1\ge\nu_2\ge\dots$ | singular values of $X$, so $\sigma_i=\nu_i^2/T$ |
+| $\bar x=\langle x\rangle$; $e_j$ | mean input; the $j$-th unit vector of $\mathbb R^k$ (a one-hot code) |
 | $\langle\cdot\rangle$ | mean over the $T$ samples, $\tfrac1T\sum_t$ |
 | $C=\langle xx^\top\rangle$ | input second moment (**uncentred**), eigenvalues $\sigma_1\ge\sigma_2\ge\dots$ (the ring has equal pairs) |
 | $C_{yx}=\langle yx^\top\rangle,\ C_{yy}=\langle yy^\top\rangle,\ \bar y=\langle y\rangle$ | output moments |
@@ -44,6 +422,9 @@ Standing assumptions unless stated: $\beta,\gamma>0$; $p\ge1$; $\lambda\ge0$; $M
 | $u=Wx-\theta$; $h=u-My$ | drive; at the activity optimum $h\in\partial\psi(y)$ (the selected subgradient; $h=0$ for signed) |
 | $q_a=u_a-\sum_{b\ne a}M_{ab}y_b$ | net drive of unit $a$ excluding its self-term ($q_a=h_a+M_{aa}y_a$); the f-I curve's argument |
 | $k$, $d$, $T$ | neurons, inputs, samples |
+
+Moments are uncentred unless a statement says "centred". A gap condition such as $\nu_k>\nu_{k+1}$ or
+$\varrho_k>\varrho_{k+1}$ reads the value past the end of the list as 0.
 
 Datasets shipped (deterministic; `nmf/data.py`; fixtures `site/data/fixtures/dataset_*.json`):
 
@@ -349,8 +730,8 @@ top-$k$ eigenspace of $C$ and output variances
 $$
 \boxed{s_i=\gamma\,(\sigma_i/\beta)^{p-1},\qquad i=1..k}
 $$
-(up to an output rotation $Q$). Derivation ($p>1$): write $Y=AX$ (components outside the row space of $X$
-only raise $C_{yy}$; if $C$ is singular, $A$ is not unique, and "filters" means the canonical $YX^+$); for fixed output variances the trace inequality aligns the filters with the leading
+(up to an output rotation $Q$). Derivation ($p>1$): write $Y=EX$ (components outside the row space of $X$
+only raise $C_{yy}$; if $C$ is singular, $E$ is not unique, and "filters" means the canonical $YX^+$); for fixed output variances the trace inequality aligns the filters with the leading
 eigenvectors; the objective separates into $-\tfrac{s\sigma}{2\beta}+\tfrac{\gamma(p-1)}{2p}(s/\gamma)^{p/(p-1)}$ per mode,
 strictly convex in $s$, minimised at $(s/\gamma)^{1/(p-1)}=\sigma/\beta$. At $p=1$: maximise the captured variance
 $\tfrac1{2\beta}\sum_is_i\sigma_i$ subject to $s_i\le\gamma$, which saturates $s_i=\gamma$ on every retained mode
@@ -539,21 +920,28 @@ Fast timescale: exact inference per batch step (warm-started), not a simulated O
 
 ## 6. Map to the page's sections
 
-Since 2026-11-27 the page has three parts and a reference shelf and no section numbers. "Plan section N" in the
-headings of this file is the numbering of the long page (tag `v1-long`), given in brackets below. What was removed
-from each section, and where its claim lives here, is listed in `docs/DEPRECATED.md`.
+Since the rebuild of 2026-11-27 (after tag `v2-short`) the page puts matrix factorization first: three parts and a
+reference shelf, no section numbers. "Plan section N" in the headings of this file is the numbering of the long
+page (tag `v1-long`). What each round removed, and where its claim lives here, is listed in `docs/DEPRECATED.md`.
 
-- Part I, the idea. `intro`: 2. `rankone` [1]: 2.1.2. `hero` [2]: 2, 4, 9.
-- Part II, the three dials. `homeo`, dial 1, normalization [4]: 2.1.1-2.1.3, 2.3, 4.2 (the parameter
-  lookup of 2.4 moved to the correspondence table in `versus`, without the leak and the activity budget; the
-  stability figure was removed, and 4.2.3 is a dropdown paragraph). `nonlin`, dial 2, factor shape [5]: 2.2, 4.1,
-  4.3-4.6 (the f-I and tiling figures were removed). `similarity`, dial 3, the matrix [6]: 2.1.4, 4.3, 4.7 (the
-  shift figure was removed).
-- Part III, reading it back. `versus` [3, now after the dials]: 2.4 and 3.1-3.2 (the correspondence table and the
-  exact identity); of 3.4 only the two ring fits remain, run in the pair figure; the online trajectory comparison
-  of 3.3 is no longer on the page. `readout` [7]: 7 (the ledger, estimate and twins figures were removed).
-- Reference. `zoo` [8]: 4, 9 (the failure cards were removed). `more` [9]: 11; its trust note points to 8.
-- Not to claim: 8.
+- Part I, the template (no neurons). `intro`: 0.1 (the template figure, a bars toy factorized exactly), 0.7 and
+  0.8 (the gallery of five reference methods: PCA, k-means, NMF, nonnegative ICA, CCA; the unmixing row also
+  12.4), dropdown `intro-deriv-glrm` 0.1, 0.7, 0.8. `alternate`: 0.2 (Lloyd's algorithm with the conventions of
+  0.2.3; dropdown `alternate-deriv-als`), 0.6 (where inference and learning are named).
+- Part II, the circuit. `hero` (the stepped interactive; it absorbed `rankone`): 0.3 (the inference problem and
+  what the synapses hold; the decoder of 0.3.3 in `hero-deriv-ls`), 2.1-2.3, 0.4 and 2.1.2 (step "What it fits",
+  `hero-deriv-tiles`), 4 and 9 (the "All" step, which holds every preset). `dials` (it replaced `homeo`, `nonlin`
+  and `similarity`; three static comparisons and one dropdown): dial 1 2.1.1-2.1.3, 2.3, 4.2.1-4.2.4; dial 2 2.2,
+  4.1, 4.3-4.6; dial 3 2.1.4, 4.3, 0.4. The predictive features of 4.7 are no longer argued on the page; their
+  presets load in the hero's "All" step.
+- Part III, recipes and readings. `cookbook` (it replaced `zoo`): 12.1-12.5, one card each, with 8.12-8.17 for
+  what failed; its dropdown also cites 0.1, 4.1 and, for the dynamics card (`cookbook-deriv-dynamics`), 4.7.1 and
+  0.8.3. `versus`: 2.4 and 3.1-3.2 (the correspondence table, now eight rows, and the exact identity); of 3.4 the
+  linear ring fit is a step of the pair figure and the rectified one a number in its Details; 3.3 is not on the
+  page. `readout`: 7.2 (the tiling figure, stepped), 7.1 and 7.3-7.5 in the dropdown (`readout-fig-signed` was
+  removed). `close` (static): 12.4 (21 of 25 runs), 0.5 (settling and 0.5.3), 12.6 (one clause).
+- Reference. `more`: 11 and the citations of section 0; its trust note points to 8.
+- Not to claim: 8, and the wording of 0.9.
 
 ---
 
@@ -725,6 +1113,9 @@ one converged state, 7.2).
     that the movie pipeline is local throughout (delay lines and the future-past pairing at the associator are
     wiring); that a whitening block converges from any initial weights; "pseudo-inverse" beyond full-rank $C$
     or the stated truncation to the top-$k$ eigenspace.
+18. **Wording fixed by section 0**: the corrections listed in 0.9 (centring, the empty k-means group, the decoder
+    and "track, then equal" for the synapses, "when invertible", inverse kinematics, ICA's conditions and the
+    unmixing qualifier, CCA's wording) bind the page as the items above do.
 
 ---
 
@@ -756,6 +1147,7 @@ checkpoints), `presets::test_dataset_fixtures_regenerate`, `presets::test_prng_f
 | 3.3, 3.4, 4.2.3 (ring $p=3$), 4.2.4, 4.7.2, 7.3 (trajectory), 8.3-8.4 | `tests/test_nmf_dynamics.py` |
 | 4.3-4.7 headline values, 9 | `tests/test_nmf_presets.py` |
 | 12.1-12.6, 8.12, 8.14 (stage alone, uncentred whitening), 8.15 (bars), 8.16 | `tests/test_nmf_cookbook.py` (one seed each; the 5-seed counts are [measured] in `lab/results/cookbook_*.json`) |
+| 0.1 (offset, signed similarity form), 0.2.1-0.2.3, 0.3.1, 0.3.2 ($M\ne WW^\top$), 0.3.3, 0.5.1-0.5.2, 0.7 (NMF non-uniqueness, whitening conventions for nonnegative sources), 0.8.1-0.8.3 | `tests/test_nmf_section0.py` (the [proved] items with a numerical check; a few seconds) |
 
 Counts quoted from scans (40 runs, 16 runs, sweeps) are [measured] in their `lab/results` files, not tests.
 
@@ -773,6 +1165,15 @@ Counts quoted from scans (40 runs, 16 runs, sweeps) are [measured] in their `lab
   objectives (4.5), several factor and hypothesis slips in section 7, and number drift; all corrected here.
   An adversarial code review found the stale-threshold residual issue, the parity window and the shifted
   whitening iterate; all fixed.
+- Section 0: independent review by GPT-6.2 Astra (high effort, 2026-11-27, two rounds). It found the centring
+  overstatement, existence conditions, the PCA-alternation start condition, Lloyd's normalisation, the KKT-gap
+  confusion, the condition for the decoder to equal $W^\top$, the wide-dictionary rate, the scope of the ICA theorem and
+  the demixer's non-identifiability, an "only" in the reduced-rank regression, the principal-solution qualifier,
+  notation clashes and overclaiming check labels; all corrected. Citation locators were checked separately
+  (GPT-6.2 Sol, web, 2026-11-27); not confirmed from the originals: Plumbley 2003's theorem number, Izenman 1975's
+  internal locator (Izenman 2008 is used), Nakamura & Hanafusa's equation number, Eckart & Young's internal
+  locator and Selim & Ismail's theorem number. Its numbers were first computed by a one-off script (2026-11-27),
+  now `tests/test_nmf_section0.py`.
 - Sources: Pehlevan, Sengupta & Chklovskii 2018 (arXiv 1703.07914; Theorems 1-2, Algorithms 1-4); Sengupta
   et al. 2018 (NeurIPS; NSM-0/NSM-1, Prop. 1, Theorem 1); Zenari et al. 2026 (arXiv 2611.07809v1; Eqs. 2-8,
   Algorithm 1); Udell et al. (GLRM, arXiv 1410.0342) for the loss + regulariser language; Lipshutz et al.
