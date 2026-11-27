@@ -12,7 +12,7 @@
   <div class="fig-title">Seven rectified neurons, their tiles and the sum</div>
   <div class="fig-sub">Hover a neuron or a tile to enlarge it; click a tile to take it out of the sum.</div>
   <div data-slot="rankone-tiles" class="rankone-slot"><p class="mute rankone-loading">Loading the ring dataset and the learned code…</p></div>
-  <figcaption>A rectified neuron's tile $f_af_a^\top$ is a bump on the diagonal: it adds similarity only between stimuli it responds to together. Seven tiles cannot match $K$ exactly; take one out and a gap opens along the diagonal.</figcaption>
+  <figcaption>In this run each rectified field is a single bump, so its tile $f_af_a^\top$ is a bump on the diagonal: it adds similarity only between stimuli it responds to together. Seven tiles cannot match $K$ exactly; take one out and a gap opens along the diagonal.</figcaption>
   <details class="fig-details"><summary>Details</summary>Synthetic data: 16 inputs with preferred angles on a circle, 120 stimuli evenly spaced around it, each stimulus coded by smooth tuning curves and normalised so that $K_{tt}=1$ on average. The code is the converged seed-0 state of the certified preset <code>ring.geometric.nonneg.decay</code> ($k=7$, $\beta=\gamma=1$, no shift, batch learning to a learning residual of $10^{-8}$, 1772 steps). Its neurons are ordered by their preferred angle. Every matrix shares one colour scale.</details>
 </figure>
 

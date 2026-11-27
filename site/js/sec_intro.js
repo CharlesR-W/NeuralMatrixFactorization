@@ -18,7 +18,7 @@ const ROWS = [
     brain: "Homeostatic terms of the plasticity rule", fact: "The regularizer or normalization",
     settings: [
       { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix.", grid: "decay", g: "M" },
-      { id: "whiten", label: "whitening", brain: "Lateral weights learn until the output covariance meets a fixed target.", fact: "The saddle imposes $\\langle yy^\\top\\rangle \\preceq I$; for linear neurons on an unshifted matrix the retained modes saturate it.", grid: "whiten", g: "I" },
+      { id: "whiten", label: "whitening", brain: "The lateral rule compares output co-activity with a fixed target.", fact: "The saddle imposes $\\langle yy^\\top\\rangle \\preceq I$; for linear neurons on an unshifted matrix the positive retained modes saturate it at the optimum.", grid: "whiten", g: "I" },
       { id: "power", label: "p = 1.5", brain: "Decay through a matrix power of $M$ (not a local rule).", fact: "Penalty $\\propto\\operatorname{tr}M^p$; for linear neurons on an unshifted matrix, at unit gains, the principal output spectrum is $\\sigma^{p-1}$.", grid: "p=1.5", g: "M^{p-1}" },
     ],
   },
@@ -171,7 +171,7 @@ export async function init(root, ctx) {
       r.kcell.querySelector(".is-dname").innerHTML = `${ui.dialBadgeHtml(d.n)} ${d.name}<span class="is-set">${s.label}</span>`;
     }
     const row = id => ROWS.find(d => d.id === id), c = setting(row("c")), p = setting(row("p")), m = setting(row("m"));
-    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$: feedforward input less bias and lateral input; slope $1/M_{aa}$ where active.</div>`;
+    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a=(Wx)_a-\\theta_a-\\sum_{b\\ne a}M_{ab}y_b$: feedforward drive minus bias, plus the other neurons' signed lateral input; slope $1/M_{aa}$ where active.</div>`;
     fiBox.replaceChildren(fiIcon(c.id));
     const xin = m.id === "predictive" ? "\\tilde x" : "x";
     oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
@@ -193,9 +193,9 @@ export async function init(root, ctx) {
 // The grid's reasons for a missing setting (data/presets.json), reworded in the page's names and without its internal
 // vocabulary; an unknown reason is shown as written.
 const REASONS = [
-  ["certified for signed outputs only", "Whitening and the $p$-family were validated for linear neurons only."],
+  ["certified for signed outputs only", "Whitening and the $p=1.5$, $p=3$ settings are offered here only for linear neurons."],
   ["16 of 16", "Rectified neurons with whitening diverged in every run tried: below-target power decreases $M_{aa}$, and in these runs $M$ lost positive definiteness."],
-  ["seed-dependent", "It converges, but to different solutions on different seeds: no single answer to show."],
+  ["seed-dependent", "In these runs the outcome depended on the seed: no single answer to show."],
   ["not run", "Not run."], ["Not studied", "Not run."],
 ];
 function reasonText(r) {

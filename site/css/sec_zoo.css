@@ -17,8 +17,14 @@
   #zoo .zoo-ftog::before { content: "+"; width: 10px; color: var(--mute); }
   #zoo .zoo-fopen .zoo-ftog::before { content: "\2212"; }
   #zoo .zoo-card:not(.zoo-fopen) .zoo-forms { display: none; }
+  #zoo .zoo-grid { grid-template-columns: minmax(0, 1fr); }   /* horizontal cards: one to a row, so the opened formulas have room */
+  #zoo .zoo-forms .zoo-kv { grid-template-columns: minmax(0, 1fr); gap: 0; }   /* label above its formula */
   #zoo .zoo-body { grid-template-rows: none; gap: 6px; padding: 10px 12px 12px; }
   #zoo .zoo-card { flex-direction: row; align-items: stretch; }
   #zoo .zoo-thumb { flex: none; width: 128px; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line-2); }
   #zoo .zoo-body { flex: 1; min-width: 0; }
+}
+@media (max-width: 379px) {   /* the widest rule (sparse) fits without scrolling down to 320 px */
+  #zoo .zoo-thumb { width: 104px; }
+  #zoo .zoo-tex { font-size: 12px; }
 }

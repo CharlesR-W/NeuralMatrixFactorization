@@ -1,7 +1,7 @@
 <!-- Section intro: fragment owned by this section's author. Every id and data-slot starts with "intro-". -->
 <header class="sec-head">
   <h2>Neurons factorize a matrix built from their inputs</h2>
-  <p class="lede">A population with Hebbian feedforward and anti-Hebbian lateral weights learns factors of a similarity matrix built from its inputs, and three choices decide which factors.</p>
+  <p class="lede">A population with Hebbian feedforward and anti-Hebbian lateral weights learns factors from the similarities of its inputs, and three choices decide which factors.</p>
 </header>
 
 <p>Each neuron is driven by the input through feedforward weights <span class="role" data-role="W">W</span> and by the other neurons through lateral weights <span class="role" data-role="M">M</span>, which enter with a minus sign. $W$ grows with input-output correlation and $M$ with output-output correlation, so neurons that fire together push their connection towards inhibition. When the lateral weights also decay, learning fits the similarity of the responses to a chosen similarity of the inputs. Each choice is a dial below, with a meaning in the brain and one in the factorization.</p>

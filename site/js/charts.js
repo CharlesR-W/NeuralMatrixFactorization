@@ -616,7 +616,7 @@ const PAUSE = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true
 // tiles(el, {factors: Float32Array[] (each length n: neuron a's response f_a over the n data points),
 //            colors?: css[] (neuron identity; default catColor), labels?: string[], map?: "div" | "seq",
 //            range?: [lo, hi] (default: one symmetric range over all tiles and the sum), sum?: true (append "= Σ"),
-//            target?: Float32Array (n*n, e.g. K; appended after the sum as "≈ K"), targetLabel?: "K",
+//            target?: Float32Array (n*n, e.g. K; appended after the sum as "≈ K", or "vs K" while a tile is off), targetLabel?: "K",
 //            off?: boolean[] (tiles drawn faded with a dashed outline and left out of the sum),
 //            tile?: 64 (px), onHover?(a | null), onClick?(a), tooltip?(a)})
 // Each tile is the outer product f_a f_a^T drawn as an n x n heatmap with the neuron's colour as a bar underneath:
@@ -668,7 +668,7 @@ export function tiles(el, o) {
     };
     outs.forEach((a, i) => { if (i) wrap.append(h("span", { class: "tile-op" }, "+")); wrap.append(cell(a, st.labels?.[i] ?? `f${sub1(i)}f${sub1(i)}ᵀ`, resolve(st.colors?.[i]) ?? catColor(i), i)); });
     if (st.sum) { wrap.append(h("span", { class: "tile-op" }, "=")); wrap.append(cell(total, (st.off || []).some(Boolean) ? "partial sum" : "YᵀY", null, null)); }
-    if (st.target) { wrap.append(h("span", { class: "tile-op" }, "≈")); wrap.append(cell(st.target, st.targetLabel, null, null)); }
+    if (st.target) { wrap.append(h("span", { class: "tile-op" }, (st.off || []).some(Boolean) ? "vs" : "≈")); wrap.append(cell(st.target, st.targetLabel, null, null)); }   // a partial sum is compared with the target, not claimed to approximate it
     renderMath(wrap);
     if (hl != null) cells[hl]?.classList.add("sel");
     st._range = range;

@@ -17,8 +17,8 @@ and has at most one maths dropdown.
 
 | | `v1-long` | now |
 |---|---|---|
-| height at 1440 px wide | 37,273 px | 16,511 px |
-| height at 390 px wide | not measured | 30,589 px |
+| height at 1440 px wide | 37,273 px | 16,638 px |
+| height at 390 px wide | not measured | 30,621 px |
 | words in the ten section fragments (`wc -w`, markup and dropdowns included) | about 14,650 | about 7,950 |
 | figures | 22 | 13: 10 argued figures and the three small static diagrams in `more` |
 | maths dropdowns | 20 | 7: eleven were merged into their section's one dropdown, and two were removed |

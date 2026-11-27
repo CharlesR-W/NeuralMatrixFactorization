@@ -160,7 +160,7 @@ export async function init(root, ctx) {
         c.tl.update({ factors: rows }); if (c.hl != null) c.tl.highlight(c.hl); }
       const done = s.reason === "criterion";
       c.status.className = "nonlin-status " + (done ? "ok" : s.reason === "running" ? "run" : "bad");
-      c.status.textContent = done ? `converged at step ${(s.fc ?? s.n) + (c.warmFrom || 0)}` : s.reason === "running" ? "learning" : `stopped: ${s.reason}`;
+      c.status.textContent = done ? (c.warmFrom ? `converged ${s.fc ?? s.n} steps after the warm start (${(s.fc ?? s.n) + c.warmFrom} overall)` : `converged at step ${s.fc ?? s.n}`) : s.reason === "running" ? "learning" : `stopped: ${s.reason}`;
     });
   }
 

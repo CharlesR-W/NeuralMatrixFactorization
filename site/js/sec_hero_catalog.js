@@ -199,10 +199,10 @@ export function movedDials(d) {
 
 // The manifest's reasons and notes are written for the lab; the reader sees these plain versions (tex: for
 // KaTeX-rendered places). Unknown text passes through with its code names made readable.
-const PFAM = "Whitening and the other $p$ settings were run with linear neurons only.";
+const PFAM = "Whitening and the $p=1.5$, $p=3$ settings are offered here only for linear neurons.";
 const PLAIN = [
   [/^Nonnegative outputs with a whitening target/, "In the reference runs with rectified neurons and whitening (16 of 16 at k = 9, over two lateral gains, two shifts and two rate ratios; 2 of 2 at k = 7) the lateral weights lost positive definiteness. An exact whitening fixed point would need nonnegative rows with disjoint supports."],
-  [/^Converges, but to seed-dependent/, "Converges, but to a different solution for each seed (3-4 distinct objective values over 5 seeds at λ = 0.002-0.01): no single answer to show."],
+  [/^Converges, but to seed-dependent/, "In these runs the outcome depended on the seed: 5 seeds gave 3-4 distinct final objective values (λ = 0.002-0.01), so there is no single answer to show."],
   [/^Not certified \(not run\)\.|^Not studied\./, "Not run."],
   [/^The p-family and the whitening target are certified/, PFAM],
   [/^A unit can fall silent/, ""],   // the gist already says one seed kept six units
@@ -214,7 +214,7 @@ export const prettyReason = (r, tex = false) => {
   r = r || "";
   const hit = PLAIN.find(([re]) => re.test(r));
   if (hit) r = hit[1];
-  if (!tex) r = r.replace(/\$p\$/g, "p");
+  if (!tex) r = r.replace(/\$(p(?:=[\d.]+)?)\$/g, "$1");
   return r.replace(/M_aa/g, tex ? "$M_{aa}$" : "Mₐₐ").replace(/\blam\b/g, tex ? "$\\lambda$" : "λ").replace(/\brho\*/g, "ρ*").replace(/\brho\b/g, "ρ")
     .replace(/eta_W/g, "η_W").replace(/eta_M/g, "η_M").replace(/G G'/g, "GGᵀ").replace(/\s*\(MATH\.md [\d.]+\)/g, "");
 };

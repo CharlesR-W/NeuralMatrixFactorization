@@ -244,7 +244,7 @@ export async function init(root, ctx) {
           setStim(D.order.indexOf(i), true); return ui.tipRows(`neuron ${a + 1}`, [{ name: "stimulus angle", value: `${Math.round(D.angles[i] * 180 / Math.PI)}°` }, { name: "response", value: ui.fmt(last ? last.Y[a * D.T + i] : NaN), color: cols[a], shape: "line" }]); },
         onHover: a => { sel.set(a, v.fields); if (a == null) stimHover = false; } });
       fieldNote.innerHTML = ring
-        ? (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1" ? "Ticks outside the ring: the circular mean of each neuron's row of $W$ over the inputs' preferred angles. On this ring code, at a fixed point, it is the field's circular mean (not its peak), up to sampling aliasing." : "Dots on the base circle are the stimuli; the dark dot is the one shown in the circuit.")
+        ? (S.spec.psi === "nonneg" || S.spec.psi === "nonneg_l1" ? "Ticks outside the ring: the circular mean of each neuron's row of $W$ over the inputs' preferred angles. On this ring code, at a fixed point, for a field with nonzero first circular moment, it is the field's circular mean (not its peak), up to sampling aliasing." : "Dots on the base circle are the stimuli; the dark dot is the one shown in the circuit.")
         : "Each curve averages a unit's responses over the time steps in each 10° bin of the rotation phase; the units never see the phase, only their inputs.";
     }
     ui.renderMath(fieldNote);
