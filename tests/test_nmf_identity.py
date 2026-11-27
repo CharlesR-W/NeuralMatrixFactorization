@@ -66,20 +66,25 @@ def test_constrained_identity_with_memory(psi, lam, alpha):
         assert np.abs(resid).max() < 1e-10
 
 
-def test_first_order_identity_unequal_gains_fails():
-    """The identity needs beta = gamma: with gamma = 2 the plain EMA iterate no longer matches."""
-    X = data.build("gauss")["X"]
-    spec = c.Spec(gamma=2.0)
-    st, codes, _ = _codes(X, spec, 4, 0.05, 60)
+def test_identity_with_matched_effective_decays():
+    """[3.2.4] the identity needs only matched effective decays a = eta_W beta = eta_M gamma (= eta_theta beta):
+    with beta = 2, gamma = 1, eta_W = 0.05, eta_M = 0.1 it holds with a = 0.1 and G = T dJ/dY (true gains);
+    with mismatched decays the same formula fails."""
+    X = data.build("ring")["X"]
     T = X.shape[1]
-    P = st.M.copy()
-    Y = codes[0].copy()
-    errs = []
-    for n in range(60):
-        Cyy = Y @ Y.T / T
-        Pn = 0.95 * P + 0.05 * Cyy
-        G = Cyy @ Y - (Y @ X.T / T) @ X
-        Y = Y - 0.05 * np.linalg.solve(Pn, G)
-        P = Pn
-        errs.append(np.abs(Y - codes[n + 1]).max())
-    assert max(errs) > 1e-3
+    for beta, gamma, eW, eM, ok in [(2.0, 1.0, 0.05, 0.1, True), (1.0, 2.0, 0.05, 0.05, False)]:
+        spec = c.Spec(psi="nonneg", alpha=0.2, beta=beta, gamma=gamma)
+        st = c.init_state(7, 16, seed=3, w_scale=0.2)
+        codes, states = [], []
+        c.run_batch(st, X, spec, c.Rates(eW, eM, eW), 40, tol=0, record_every=0, infer_tol=1e-13,
+                    callback=lambda m, s, Y: (codes.append(Y.copy()), states.append(s.copy())))
+        a = eW * beta
+        worst = 0.0
+        for n in range(39):
+            Yn, Yn1 = codes[n], codes[n + 1]
+            Mn1 = states[n + 1].M
+            Hn = c.drive(states[n], X) - states[n].M @ Yn
+            Hn1 = c.drive(states[n + 1], X) - Mn1 @ Yn1
+            G = (Yn @ Yn.T / T) @ Yn / gamma - (Yn @ X.T / T) @ X / beta + (spec.alpha / beta * Yn.mean(1))[:, None]
+            worst = max(worst, np.abs(Mn1 @ (Yn1 - Yn) + a * G + Hn1 - (1 - a) * Hn).max())
+        assert (worst < 1e-10) == ok, (beta, gamma, worst)

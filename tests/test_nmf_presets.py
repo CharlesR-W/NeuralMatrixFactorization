@@ -35,7 +35,7 @@ def test_live_states_meet_their_budget():
 
 def test_hero_grid_covers_every_combination():
     g = MANIFEST["hero_grid"]
-    assert len(g) == 3 * 4 * 3
+    assert len(g) == 3 * 4 * 4
     for cell in g:
         assert (cell["state"] in STATES) or cell["reason"]
 
@@ -107,3 +107,44 @@ def test_validation_facts():
         th = STATES[sid]["theory"]
         for spec_run in ex(sid, "spectrum")["all"]:
             assert np.allclose(spec_run, th["output_variance"], rtol=1e-6)
+
+
+def _rule5(s, Y, M, X, D, spec):
+    """README parity rule 5 applied to a code at the criterion."""
+    ex = s["expected"]
+    r = presets.readouts(Y, M, X, D, spec)
+    lo, hi = ex["J_window"]
+    ok = [lo <= r["J"] <= hi]
+    ac = ex.get("at_criterion", {})
+    if "n_live" in r:
+        allowed = set(ac["n_live"]["all"]) | set(ex["n_live"]["all"])
+        ok.append(r["n_live"] in allowed)
+        ok.append(r["major_lobes_max"] in set(ac["major_lobes_max"]["all"]) | set(ex["major_lobes_max"]["all"]))
+        ok.append(ac["width_median"]["min"] - 3 - 1e-9 <= r["width_median"] <= ac["width_median"]["max"] + 3 + 1e-9)
+        ok.append(r["spacing_cv"] <= max(2 * ac["spacing_cv"]["max"], 0.01))
+    if "theory" in s and s["theory"]:
+        th = np.array(s["theory"]["output_variance"])
+        ok.append(np.all(np.abs(np.array(r["spectrum"][:len(th)]) / th - 1) < ex["spectrum_tol_at_criterion"]))
+    return ok
+
+
+@pytest.mark.parametrize("sid", [sid for sid, s in STATES.items() if s["status"] == "live"])
+def test_criterion_rule_accepts_reference(sid):
+    """[9] README rule 5: the Python engine, run from the fixture's init until learn_res < 1e-4, passes the
+    acceptance rule it documents."""
+    s = STATES[sid]
+    st = presets.STATE_BY_ID[sid]
+    fx = json.loads((SITE / s["fixture"]).read_text())
+    D = presets.load_dataset(st["dataset"])
+    X = D["X"]
+    spec = presets.spec_of(st)
+    init = c.State(np.array(fx["init"]["W"]), np.array(fx["init"]["M"]), np.array(fx["init"]["theta"]))
+    hit = {}
+
+    def cb(n, stt, Y):
+        if not hit and c.learn_residual(stt, Y, X, spec) < 1e-4:
+            hit.update(Y=Y.copy(), M=stt.M.copy())
+    c.run_batch(init, X, spec, presets.rates_of(st), s["live_budget_steps"], tol=1e-4, record_every=0,
+                infer_tol=1e-10, callback=cb)
+    assert hit, sid
+    assert all(_rule5(s, hit["Y"], hit["M"], X, D, spec)), sid

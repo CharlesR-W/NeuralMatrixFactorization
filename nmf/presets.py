@@ -77,6 +77,9 @@ STATES = [
            note="Whitening the 7 retained modes (variances 0.30 down to 0.026) is stiff: eta_W above ~0.01 "
                 "loses positive-definiteness of M."),
     _state("ring.geometric.signed.p1_5", "ring", _d("geometric", "signed", "p=1.5"), 7, _sp(p=1.5), 0.05),
+    _state("ring.geometric.signed.p3", "ring", _d("geometric", "signed", "p=3"), 7, _sp(p=3.0), 0.02, rho=8.0,
+           note="Needs rho = eta_M/eta_W above rho* = 5.42 for this spectrum: at rho = 1 or 2 the principal fixed "
+                "point is linearly unstable and 40 of 40 runs failed (MATH.md 4.2.3)."),
     _state("ring.geometric.nonneg.decay", "ring", _d("geometric", "nonneg", "decay"), 7, _sp("nonneg"), 0.3,
            online=dict(eta=0.01, epochs=300)),
     _state("ring.geometric.l1.decay", "ring", _d("geometric", "l1", "decay"), 7, _sp("l1", lam=0.002), 0.2,
@@ -120,10 +123,6 @@ STATES = [
 STATE_BY_ID = {s["id"]: s for s in STATES}
 
 UNAVAILABLE = [
-    dict(dials=_d("geometric", "signed", "p=3"), dataset="ring",
-         reason="p > 2 starves the low-variance modes: their output variance sigma^(p-1) and their convergence "
-                "rate both shrink; 40 runs (k = 7) did not reach the learning tolerance in 30000 steps. "
-                "The p-family is shown on the Gaussian dataset instead."),
     dict(dials=_d("geometric", "nonneg", "whiten"), dataset="ring",
          reason="Nonnegative outputs with a whitening target (which would force disjoint supports) diverged "
                 "in 16 of 16 runs (k = 9, two gains, two rate ratios): units below the target power drive "
@@ -133,11 +132,9 @@ UNAVAILABLE = [
                 "objective values and spacing CV 0.14-0.30); no single answer to show."),
     dict(dials=_d("predictive", "l1", "decay"), dataset="rotation_pred", reason="Not studied."),
     dict(dials=_d("predictive", "nonneg_l1", "decay"), dataset="rotation_pred", reason="Not studied."),
-    dict(dials=_d("shifted", "signed", "whiten"), dataset="ring", reason="Not certified (not run)."),
-    dict(dials=_d("shifted", "signed", "p=1.5"), dataset="ring", reason="Not certified (not run)."),
-    dict(dials=_d("predictive", "signed", "whiten"), dataset="rotation_pred", reason="Not certified (not run)."),
-    dict(dials=_d("predictive", "signed", "p=1.5"), dataset="rotation_pred", reason="Not certified (not run)."),
-    dict(dials=_d("*", "nonneg|l1|nonneg_l1", "whiten|p=1.5"), dataset="*",
+    dict(dials=_d("shifted", "signed", "whiten|p=1.5|p=3"), dataset="ring", reason="Not certified (not run)."),
+    dict(dials=_d("predictive", "signed", "whiten|p=1.5|p=3"), dataset="rotation_pred", reason="Not certified (not run)."),
+    dict(dials=_d("*", "nonneg|l1|nonneg_l1", "whiten|p=1.5|p=3"), dataset="*",
          reason="The p-family and the whitening target are certified for signed outputs only."),
 ]
 
@@ -147,7 +144,7 @@ def hero_grid():
     out = []
     for m in ("geometric", "shifted", "predictive"):
         for cn in ("signed", "nonneg", "l1", "nonneg_l1"):
-            for pe in ("decay", "whiten", "p=1.5"):
+            for pe in ("decay", "whiten", "p=1.5", "p=3"):
                 hit = [s["id"] for s in STATES if s["dials"] == _d(m, cn, pe)]
                 if hit:
                     out.append(dict(matrix=m, constraint=cn, penalty=pe, state=hit[0]))
@@ -176,6 +173,8 @@ TRANSITIONS = dict(
         dict(frm="ring.geometric.signed.whiten", to="ring.geometric.signed.decay"),
         dict(frm="ring.geometric.signed.decay", to="ring.geometric.signed.p1_5"),
         dict(frm="ring.geometric.signed.p1_5", to="ring.geometric.signed.decay"),
+        dict(frm="ring.geometric.signed.decay", to="ring.geometric.signed.p3"),
+        dict(frm="ring.geometric.signed.p3", to="ring.geometric.signed.decay"),
         dict(frm="ring.geometric.signed.decay", to="ring.shifted.signed.decay"),
         dict(frm="ring.shifted.signed.decay", to="ring.geometric.signed.decay"),
     ] + [dict(frm=f"gauss.signed.p{str(a).replace('.', '_')}", to=f"gauss.signed.p{str(b).replace('.', '_')}")
@@ -213,15 +212,43 @@ def run_batch_state(state, seed, keep_checkpoints=False, start=None, n_steps=Non
     spec = spec_of(state)
     st0 = start.copy() if start is not None else initial_state(state, seed, X)
     ck = {}
+    crit = state["criterion"].get("learn_res", 1e-4)
+    first = {}
 
     def cb(n, s, Y):
         if keep_checkpoints and n in CHECKPOINTS:
             ck[n] = dict(W=s.W.copy(), M=s.M.copy(), theta=s.theta.copy(), J=c.J_value(Y, X, spec),
                          learn_res=c.learn_residual(s, Y, X, spec), gram_err=c.gram_error(Y, X, spec))
+        if not first and c.learn_residual(s, Y, X, spec) < crit:
+            first.update(step=n, Y=Y.copy(), M=s.M.copy())
     n = n_steps or state["batch"]["max_steps"]
     r = c.run_batch(st0, X, spec, rates_of(state), n, tol=state["batch"]["stop_learn_res"],
                     record_every=10, infer_tol=FIXTURE_INFER_TOL, callback=cb)
-    return dict(result=r, X=X, D=D, spec=spec, init=st0, checkpoints=ck)
+    return dict(result=r, X=X, D=D, spec=spec, init=st0, checkpoints=ck, first_crossing=first)
+
+
+def readouts(Y, M, X, D, spec):
+    """The scalar readouts recorded for a code Y (field statistics on the ring, phase statistics on the
+    rotation data, spectrum for signed codes)."""
+    s = dict(J=c.J_value(Y, X, spec), gram_err=c.gram_error(Y, X, spec))
+    if spec.psi != "signed":
+        s["dormant"] = int(c.dormant_mask(M).sum())
+    if "theta" in D:
+        fs = analysis.field_stats(Y, D["theta"])
+        s.update(n_live=fs["n_live"], spacing_cv=fs["spacing_cv"], width_median=float(np.median(fs["width"][fs["live"]])),
+                 width_min=float(fs["width"][fs["live"]].min()), width_max=float(fs["width"][fs["live"]].max()),
+                 major_lobes_max=int(fs["major_lobes"][fs["live"]].max()), frac_negative=fs["frac_negative"],
+                 coverage=fs["coverage"])
+    if "phase" in D:
+        if spec.psi == "signed":
+            s["phase_r2_mean"] = float(np.mean(analysis.phase_r2(Y, D["phase"])))
+        else:
+            s["phase_lock_mean"] = float(np.mean(analysis.phase_lock(Y, D["phase"])))
+            s["decode_err_deg"], _ = analysis.phase_decode_error(Y, D["phase"])
+    if spec.psi == "signed":
+        s["spectrum"] = analysis.output_spectrum(Y).tolist()
+        s["M_eigs"] = np.sort(np.linalg.eigvalsh(M))[::-1].tolist()
+    return s
 
 
 def run_online_state(state, seed, start=None, keep_checkpoints=False):
@@ -243,21 +270,24 @@ def run_online_state(state, seed, start=None, keep_checkpoints=False):
 
 
 def summarise(state, out):
-    """Expected-value summary of one run."""
+    """Expected-value summary of one run: readouts of the final (reference) state, steps to the residual
+    thresholds, and readouts at the exact first step where the browser criterion was met."""
     r, X, D, spec = out["result"], out["X"], out["D"], out["spec"]
     Y = r.Y
     s = dict(reason=r.reason, steps=int(r.steps), J=c.J_value(Y, X, spec), gram_err=c.gram_error(Y, X, spec),
              learn_res=c.learn_residual(r.state, Y, X, spec))
+    fc = out.get("first_crossing")
+    if fc:
+        s["criterion_step"] = int(fc["step"])
+        s["at_criterion"] = readouts(fc["Y"], fc["M"], X, D, spec)
     tr = r.trace
     if "learn_res" in tr and len(tr["learn_res"]):
         lr = np.array(tr["learn_res"])
         steps = np.array(tr["step"])
-        for tol in (1e-3, 1e-4, 1e-6):
+        for tol in (1e-3, 1e-6):   # sampled every 10 steps
             i = np.nonzero(lr < tol)[0]
             s[f"steps_to_{tol:.0e}"] = int(steps[i[0]]) if len(i) else -1
-            if tol == 1e-4 and len(i):
-                s["J_at_1e-04"] = float(tr["J"][i[0]])
-                s["gram_err_at_1e-04"] = float(tr["gram_err"][i[0]])
+    s["steps_to_1e-04"] = s.get("criterion_step", -1)   # exact
     if spec.psi != "signed":
         s["dormant"] = int(c.dormant_mask(r.state.M).sum())
     if "theta" in D:
@@ -346,6 +376,19 @@ def make_fixture(state, seed=0):
     return fx
 
 
+def make_transition_fixture(tr, seed=0):
+    """Warm transition parity fixture: the source state's converged seed-0 weights (init) and the target
+    state's batch checkpoints from there."""
+    frm, to = STATE_BY_ID[tr["frm"]], STATE_BY_ID[tr["to"]]
+    a = run_batch_state(frm, seed)
+    b = run_batch_state(to, seed, start=a["result"].state, keep_checkpoints=True)
+    r = b["result"]
+    return dict(frm=tr["frm"], to=tr["to"], seed=seed, infer_tol=FIXTURE_INFER_TOL, init=_state_json(b["init"]),
+                batch=dict(checkpoints={str(n): _r(v) for n, v in sorted(b["checkpoints"].items())},
+                           criterion_step=b["first_crossing"].get("step"),
+                           final=dict(step=int(r.steps), reason=r.reason, **_state_json(r.state))))
+
+
 def make_replay(state, seed=0, n_frames=60):
     """Replay for states that are not learned live: frames of (W, M, theta) at log-spaced steps."""
     n = state["batch"]["max_steps"]
@@ -394,6 +437,7 @@ def units():
         U.append(dict(name=f"fixture__{s['id']}", job="preset_fixture", state=s["id"]))
     for i, tr in enumerate(TRANSITIONS["warm"]):
         U.append(dict(name=f"transition__{i:02d}", job="preset_transition", index=i))
+        U.append(dict(name=f"transitionfx__{i:02d}", job="preset_transition_fixture", index=i))
     return U
 
 

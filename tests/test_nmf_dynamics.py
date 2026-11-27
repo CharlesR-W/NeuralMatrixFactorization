@@ -91,13 +91,22 @@ def test_ring_whitening_large_rate_fails():
     assert r.reason == "M_not_pd"
 
 
-def test_ring_p3_is_slow():
-    """[8] p = 3 on the ring (k = 7): 30000 steps leave the learning residual above 0.1."""
+def test_ring_p3_needs_rho_above_threshold():
+    """[4.2.3] [8] p = 3 on the ring (k = 7): rho* = 5.42, so at rho = 1 the principal fixed point has a growing
+    mode and 30000 steps leave the learning residual above 0.1; at rho = 8 (eta_W = 0.02) it converges."""
+    from nmf import theory
     X = presets.load_dataset("ring")["X"]
     spec = c.Spec(p=3.0)
+    sig = np.sort(np.linalg.eigvalsh(X @ X.T / X.shape[1]))[::-1]
+    assert 5.3 < theory.rho_star(sig, 7, 3.0) < 5.5
+    fp, _ = theory.principal_fixed_point(X, 7, spec)
+    assert np.linalg.eigvals(theory.jacobian(fp, X, spec, 1.0)).real.max() > 1e-3
     r = c.run_batch(c.init_state(7, 16, seed=0, w_scale=0.1), X, spec, c.Rates(0.02, 0.02, 0.02), 30000, tol=1e-8,
                     record_every=0)
     assert r.reason == "cap" and c.learn_residual(r.state, r.Y, X, spec) > 0.1
+    r = c.run_batch(c.init_state(7, 16, seed=0, w_scale=0.1), X, spec, c.Rates(0.02, 0.16, 0.16), 30000, tol=1e-8,
+                    record_every=0)
+    assert r.reason == "converged"
 
 
 def test_nonneg_whitening_diverges_k7():

@@ -9,6 +9,7 @@ presets.json                  the manifest (this file documents its schema)
 fixtures/dataset_<name>.json   the five datasets (X and stimulus metadata)
 fixtures/<state>.json          seed-0 trajectory checkpoints for one state (batch, and online if certified)
 fixtures/<state>.replay.json   frames for states shipped as replays
+fixtures/transition_<i>.json   warm-transition parity fixtures (transitions.warm[i])
 fixtures/prng.json            mulberry32 / normal / permutation / init reference values
 fixtures/inference.json       small activity-solve cases for all four constraints
 ```
@@ -25,9 +26,9 @@ All matrices are nested row-major lists. Columns of `X` (d x T) and `Y` (k x T) 
 | `datasets` | name -> `{label, builder, params, d, T, fixture}` |
 | `dials` | the three dials and their settings (ids used by `states[].dials` and `hero_grid`) |
 | `states` | list of certified states (below) |
-| `hero_grid` | all 36 combinations of matrix {geometric, shifted, predictive} x constraint {signed, nonneg, l1, nonneg_l1} x penalty {decay, whiten, p=1.5}: `{matrix, constraint, penalty, state}` with `state` an id, or `state: null` and a one-line `reason` for greying it out |
+| `hero_grid` | all 48 combinations of matrix {geometric, shifted, predictive} x constraint {signed, nonneg, l1, nonneg_l1} x penalty {decay, whiten, p=1.5, p=3}: `{matrix, constraint, penalty, state}` with `state` an id, or `state: null` and a one-line `reason` for greying it out |
 | `unavailable` | the reasons, grouped (also used by `hero_grid`) |
-| `transitions` | `default: "reset"`; `warm`: list of `{from, to, validated}` pairs that keep W, M, theta when the dial changes. Every other change resets to the target state's own `init` |
+| `transitions` | `default: "reset"`; `warm`: list of `{from, to, validated, fixture}` pairs that keep W, M, theta when the dial changes. Every other change resets to the target state's own `init`. The fixture holds the source's converged seed-0 weights (`init`) and the target's batch checkpoints from there (`criterion_step` = first step with learn_res < 1e-4) |
 
 ### A state
 
@@ -51,10 +52,12 @@ All matrices are nested row-major lists. Columns of `X` (d x T) and `Y` (k x T) 
 | `fixture`, `replay` | paths relative to `site/data/` |
 
 Scalars in `expected` (all computed on the converged reference state, `nmf/analysis.py` conventions):
-`J` (reduced objective), `gram_err`, `learn_res`, `steps_to_1e-04`, `steps_to_1e-06`, `J_at_1e-04`
-(objective when the criterion was first met), `n_live`, `spacing_cv`, `width_median/min/max`
+`J` (reduced objective), `gram_err`, `learn_res`, `steps_to_1e-04` (exact first crossing of the
+criterion), `steps_to_1e-06` (sampled every 10 steps), `n_live`, `spacing_cv`, `width_median/min/max`
 (support width in degrees), `major_lobes_max`, `frac_negative`, `coverage`, `dormant`,
 `phase_lock_mean`, `decode_err_deg` (nonneg predictive states), `phase_r2_mean` (signed predictive).
+`expected.at_criterion` holds the same readouts at the exact first step where learn_res < 1e-4, and
+`expected.J_window` the acceptance interval of rule 5 below.
 
 ## fixtures/&lt;state&gt;.json
 
@@ -89,10 +92,18 @@ log-spaced steps. The page recomputes Y for a frame by inference with that frame
    compare W, M, theta at checkpoints 1, 10, 100 to relative 1e-6 (the dynamics is contracting near the
    fixed point but transients can amplify rounding differences; tighten if it passes). Online: the same
    with the PRNG-driven order at epoch checkpoints 1, 2, 5 (relative 1e-6).
-5. **End state at the browser criterion** (learn_res < 1e-4, any seed 0-4): `J` within
-   `[J_at_1e-04.min - 1e-6 |J|, J.max + 1e-6 |J|]`; `n_live`, `major_lobes_max` in their observed sets;
-   `width_median` within ±3° (one grid step) of the observed range; `spacing_cv` below
-   max(2 x observed max, 0.01); signed states: output spectrum within 1e-3 relative of `theory`.
+5. **End state at the browser criterion** (first step with learn_res < 1e-4, any seed 0-4): `J` inside
+   `expected.J_window` (spans the objective at the exact first crossing and at the converged reference
+   for all five seeds, widened by the largest gap between the two); `n_live` and `major_lobes_max` in the
+   values observed in `expected.at_criterion` or `expected`; `width_median` within ±3° (one stimulus
+   grid step) of the `at_criterion` range; `spacing_cv` below max(2 x the `at_criterion` max, 0.01);
+   signed states with `theory`: output spectrum within `expected.spectrum_tol_at_criterion` (relative,
+   per mode) of `theory.output_variance`: max(1e-3, twice the largest deviation the reference showed at
+   its own first crossing). It is 1e-3 except where low-variance modes converge slowly (ring p = 3: 0.033).
+   The Python reference passes this rule from every live state's fixture init
+   (`tests/test_nmf_presets.py::test_criterion_rule_accepts_reference`).
+   Note the learning residual's theta branch (`conventions.learn_residual`): after a warm start from a
+   shifted state into an alpha = 0 state the stale theta must count, or the run stops at step 0.
 6. **Budget**: under 4x CPU throttling, the engine must reach the criterion within `live_budget_steps`
    batch steps for every seed 0-4; otherwise treat the state as a replay.
 

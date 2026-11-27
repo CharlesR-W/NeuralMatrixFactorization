@@ -128,3 +128,36 @@ def test_predictive_features_factorise_GG():
     assert np.abs(G @ G.T - T * Xt.T @ Xt).max() / np.abs(G @ G.T).max() < 1e-12
     ev = np.sort(np.linalg.eigvalsh(Xt @ Xt.T / T))[::-1]
     assert np.allclose(ev, np.sort(pf["rho"] ** 2)[::-1], atol=1e-12)
+
+
+@pytest.mark.parametrize("p", [1.0, 1.5, 3.0])
+def test_factor_space_iterate_reaches_p_family_spectrum(p):
+    """[3.1] the factor-space iterate converges to the same fixed point as the circuit: plain proximal
+    gradient (p > 1) or gradient + polar projection onto <yy'> = gamma I (p = 1) reaches the predicted
+    output variances sigma^(p-1) on the principal subspace."""
+    from nmf import analysis, theory
+    D = data.build("gauss")
+    X = D["X"]
+    spec = c.Spec(p=p)
+    st = c.init_state(4, 8, seed=1, w_scale=0.3)
+    Y0, _ = c.infer(st, X, spec)
+    r = it.run(Y0, X, spec, 0.05, 6000, precond="none", record_every=0, tol=1e-10)
+    s = analysis.output_spectrum(r["Y"])
+    pred = theory.spectral_fixed_point(D["lams"], 4, p)["s"]
+    assert np.abs(s / pred - 1).max() < 1e-6
+    F = r["Y"] @ np.linalg.pinv(X)
+    assert analysis.subspace_error(F, D["V"][:, :4]) < 1e-6
+
+
+def test_whitening_iterate_with_shift_decreases_objective():
+    """[3.1] the p = 1 iterate keeps <yy'> = gamma I and, for a small step, lowers the shifted objective
+    (regression: the threshold term must enter the ascent direction)."""
+    X = np.array([[1.0, 1.0, 1.0], [1.0, -1.0, 0.0]])
+    spec = c.Spec(p=1.0, alpha=2.0)
+    Y = np.array([[1.0, 0.5, -1.2]])
+    T = X.shape[1]
+    Y = Y / np.sqrt((Y @ Y.T / T)[0, 0])
+    J0 = c.J_value(Y, X, spec)
+    Y1, _ = it.step(Y, X, spec, 0.01)
+    assert abs((Y1 @ Y1.T / T)[0, 0] - 1.0) < 1e-12
+    assert c.J_value(Y1, X, spec) < J0

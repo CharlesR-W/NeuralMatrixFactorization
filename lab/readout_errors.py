@@ -1,6 +1,7 @@
 """Measured error of every weights-only readout (MATH.md section 7) at the shipped fixtures' final
-states: the batch reference (learn_res <= 1e-8 or the step cap) and the online final state (constant
-per-sample rate, so the weights fluctuate around the fixed point).
+states (seed 0 only): the batch reference (learn_res <= 1e-8 or the step cap) and the online final state
+(constant per-sample rate, so the weights fluctuate around the fixed point). Relative errors are
+max-entry differences divided by the max entry of the reference quantity.
 
     uv run python lab/readout_errors.py      -> lab/results/readout_errors.json
 """
@@ -34,7 +35,13 @@ def errors(state_def, st):
         w, V = np.linalg.eigh(C)
         Vk = V[:, np.argsort(w)[::-1][:state_def["k"]]]
         P = Vk @ Vk.T
-        out["retained_cov_rel"] = float(np.abs(ro.retained_cov(W, M, spec.beta) - P @ C @ P).max() / np.abs(C).max())
+        Rc = ro.retained_cov(W, M, spec.beta)
+        # vs the true principal block (what the site claims is recovered) and vs the block of the learned
+        # row space P_W C P_W (the identity itself); max entry / max |C|
+        out["retained_cov_vs_principal_rel"] = float(np.abs(Rc - P @ C @ P).max() / np.abs(C).max())
+        Q, _ = np.linalg.qr(W.T)
+        PW = Q @ Q.T
+        out["retained_cov_vs_learned_rel"] = float(np.abs(Rc - PW @ C @ PW).max() / np.abs(C).max())
         out["commutator"] = ro.commutator(W, M)
         e = ro.estimate_p(W, M, beta=spec.beta, gamma=spec.gamma)
         out["p_hat_known_gain"] = e["p"]
@@ -63,8 +70,10 @@ def errors(state_def, st):
                 lam = ro.estimate_lam(W, M, th, spec, ro.mean_rate_from_code(W, v, spec))[live]
                 out["lam_hat"] = dict(min=float(lam.min()), max=float(lam.max()), true=spec.lam)
         if "phi" in D:
-            wc, _ = ro.w_row_centre(W, D["phi"])
-            fc, peak = ro.field_centre(np.abs(Y), D["theta"])
+            # sign convention for single-sign (l1) units: flip a negative unit's W row and field together
+            sgn = np.where(Y.mean(1) < 0, -1.0, 1.0)
+            wc, _ = ro.w_row_centre(sgn[:, None] * W, D["phi"])
+            fc, peak = ro.field_centre(sgn[:, None] * Y, D["theta"])
             live = np.abs(Y).max(1) > 1e-3 * np.abs(Y).max()
             out["w_centre_vs_circmean_deg"] = float(np.degrees(np.abs(np.angle(np.exp(1j * (wc - fc))))[live].max()))
             out["peak_vs_circmean_deg"] = float(np.degrees(np.abs(np.angle(np.exp(1j * (peak - fc))))[live].max()))

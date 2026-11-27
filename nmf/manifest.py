@@ -33,7 +33,7 @@ def _expected(state, val):
     """Expected values from the 5 validation seeds (seed 0 is the fixture)."""
     B = val["batch"]
     ex = {}
-    keys = ["J", "gram_err", "learn_res", "steps_to_1e-04", "steps_to_1e-06", "J_at_1e-04", "n_live", "spacing_cv",
+    keys = ["J", "gram_err", "learn_res", "steps_to_1e-04", "steps_to_1e-06", "n_live", "spacing_cv",
             "width_median", "width_min", "width_max", "major_lobes_max", "frac_negative", "coverage",
             "phase_lock_mean", "decode_err_deg", "phase_r2_mean", "dormant"]
     for key in keys:
@@ -47,6 +47,15 @@ def _expected(state, val):
     ex["steps"] = [b["steps"] for b in B]
     J = [b["J"] for b in B]
     ex["J_tol"] = float(max(1e-7 * abs(np.mean(J)), np.ptp(J)))
+    if all("at_criterion" in b for b in B):
+        AC = [b["at_criterion"] for b in B]
+        ex["at_criterion"] = {key: dict(seed0=AC[0][key], **_range([a[key] for a in AC]), all=[a[key] for a in AC])
+                              for key in AC[0] if key not in ("spectrum", "M_eigs")}
+        if "spectrum" in AC[0]:
+            ex["at_criterion"]["spectrum"] = dict(all=[a["spectrum"] for a in AC])
+        Jc = [a["J"] for a in AC]
+        delta = max(abs(a - b) for a, b in zip(Jc, J)) + 1e-6 * abs(float(np.mean(J)))
+        ex["J_window"] = [float(min(min(Jc), min(J)) - delta), float(max(max(Jc), max(J)) + delta)]
     if val.get("online"):
         O = val["online"]
         ex["online"] = {key: dict(all=[o.get(key) for o in O], **(_range([o.get(key) for o in O]) or {}))
@@ -132,6 +141,12 @@ def build(results_dir, out_dir=None):
         th = _theory(st)
         if th:
             entry["theory"] = th
+            ac = ex.get("at_criterion", {}).get("spectrum")
+            if ac:
+                tv = np.array(th["output_variance"])
+                dev = max(float(np.abs(np.array(sp[:len(tv)]) / tv - 1).max()) for sp in ac["all"])
+                ex["at_criterion"]["spectrum_rel_dev_max"] = dev
+                ex["spectrum_tol_at_criterion"] = max(1e-3, 2 * dev)
         steps_crit = [s for s in ex.get("steps_to_1e-04", {}).get("all", []) if s is not None]
         failing = st["criterion"].get("expect_failure", False)
         if failing:
@@ -158,8 +173,14 @@ def build(results_dir, out_dir=None):
             runs = r["runs"]
             t["validated"] = dict(seeds=[x["seed"] for x in runs], reasons=[x["reason"] for x in runs],
                                   J=[x["J"] for x in runs], steps_to_1e_04=[x.get("steps_to_1e-04") for x in runs],
+                                  J_at_criterion=[x.get("at_criterion", {}).get("J") for x in runs],
                                   n_live=[x.get("n_live") for x in runs] if "n_live" in runs[0] else None,
                                   spectrum=[x.get("spectrum") for x in runs] if "spectrum" in runs[0] else None)
+        tf = R.get(f"transitionfx__{i:02d}")
+        if tf:
+            path = fx_dir / f"transition_{i:02d}.json"
+            path.write_text(json.dumps(tf, separators=(",", ":")))
+            t["fixture"] = f"fixtures/transition_{i:02d}.json"
         trans.append(t)
     (fx_dir / "prng.json").write_text(json.dumps(_prng_fixture(), indent=0))
     (fx_dir / "inference.json").write_text(json.dumps(presets._r(_inference_fixture(), 15), separators=(",", ":")))
@@ -200,7 +221,9 @@ def _conventions():
                       "seeded with the run seed); for each sample t: y = infer from 0; W += eta_W (y x' - beta W); "
                       "M += eta_M (y y' - g(M)); theta += eta_theta (alpha y - beta theta)",
         learn_residual="max over (W, M, theta) of |update term|_F / |beta W|_F, |g(M)|_F, |beta theta|_F "
-                       "(denominators floored at 1e-12; theta only when alpha > 0)",
+                       "(denominators floored at 1e-12). When alpha = 0 and theta != 0 (a warm start from a shifted "
+                       "state), the theta term is |beta theta|_F / |beta W|_F instead (theta must decay to 0); when "
+                       "alpha = 0 and theta = 0 it is absent. nmf/circuit.py::learn_residual",
         prng=dict(algorithm="mulberry32 on uint32, initial state 16*seed + stream",
                   streams=dict(W=prng.STREAM_W, M=prng.STREAM_M, order=prng.STREAM_ORDER, data=prng.STREAM_DATA,
                                shuffle=prng.STREAM_SHUFFLE),
@@ -239,6 +262,14 @@ def _dials():
         penalty=[
             dict(id="decay", p=2.0, label="lateral decay  dM ~ yy' - M"),
             dict(id="whiten", p=1.0, label="covariance target  dM ~ yy' - I"),
-            dict(id="p=1.5", p=1.5, label="power  dM ~ yy' - M^(p-1)"),
+            dict(id="p=1.5", p=1.5, label="power  dM ~ yy' - M^(p-1), p = 1.5"),
+            dict(id="p=3", p=3.0, label="power  dM ~ yy' - M^(p-1), p = 3 (needs rho = eta_M/eta_W > rho*)"),
         ],
+        p_slider=dict(dataset="gauss", values=[1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0],
+                      states=[f"gauss.signed.p{str(v).replace('.', '_')}" for v in
+                              (1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0)],
+                      endpoint="p = 1 is computed with g(M) = gamma I exactly (the whitening target); "
+                               "M^(p-1) -> I as p -> 1+ for M > 0, so the slider is continuous there. "
+                               "Values between grid points are not validated; snap the slider to the grid.",
+                      theory="output variance s_i = gamma (sigma_i / beta)^(p-1) (MATH.md 4.2.1)"),
     )

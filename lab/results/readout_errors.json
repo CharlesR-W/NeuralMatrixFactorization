@@ -3,7 +3,8 @@
   "batch": {
    "learn_res": 9.69653e-09,
    "output_cov_rel": 6.5163e-09,
-   "retained_cov_rel": 2.39085e-08,
+   "retained_cov_vs_principal_rel": 2.39085e-08,
+   "retained_cov_vs_learned_rel": 8.12459e-09,
    "commutator": 3.17551e-11,
    "p_hat_known_gain": 2.0,
    "p_hat_free_gain": 2.0,
@@ -12,7 +13,8 @@
   "online": {
    "learn_res": 0.0453668,
    "output_cov_rel": 0.0383437,
-   "retained_cov_rel": 0.0858044,
+   "retained_cov_vs_principal_rel": 0.0858044,
+   "retained_cov_vs_learned_rel": 0.0812111,
    "commutator": 5.93354e-06,
    "p_hat_known_gain": 1.99969,
    "p_hat_free_gain": 1.99916,
@@ -23,7 +25,8 @@
   "batch": {
    "learn_res": 9.98512e-09,
    "output_cov_rel": 1.3107e-09,
-   "retained_cov_rel": 7.06357e-09,
+   "retained_cov_vs_principal_rel": 7.06357e-09,
+   "retained_cov_vs_learned_rel": 8.52077e-10,
    "commutator": 8.26417e-11,
    "p_hat_known_gain": 1.0,
    "p_hat_free_gain": 1.0,
@@ -34,11 +37,24 @@
   "batch": {
    "learn_res": 9.88626e-09,
    "output_cov_rel": 1.14686e-08,
-   "retained_cov_rel": 1.45856e-08,
+   "retained_cov_vs_principal_rel": 1.45856e-08,
+   "retained_cov_vs_learned_rel": 7.37086e-09,
    "commutator": 1.4917e-10,
    "p_hat_known_gain": 1.5,
    "p_hat_free_gain": 1.5,
    "gain_hat_free": 1.0
+  }
+ },
+ "ring.geometric.signed.p3": {
+  "batch": {
+   "learn_res": 1.00069e-08,
+   "output_cov_rel": 2.53847e-09,
+   "retained_cov_vs_principal_rel": 2.31596e-08,
+   "retained_cov_vs_learned_rel": 2.30425e-08,
+   "commutator": 9.22293e-11,
+   "p_hat_known_gain": 3.0,
+   "p_hat_free_gain": 3.0,
+   "gain_hat_free": 0.999999
   }
  },
  "ring.geometric.nonneg.decay": {
@@ -206,7 +222,8 @@
   "batch": {
    "learn_res": 9.82148e-09,
    "output_cov_rel": 1.05058e-08,
-   "retained_cov_rel": 1.00347e-08,
+   "retained_cov_vs_principal_rel": 1.00347e-08,
+   "retained_cov_vs_learned_rel": 9.99332e-09,
    "commutator": 7.57153e-13,
    "p_hat_known_gain": 2.0,
    "p_hat_free_gain": 2.0,
@@ -231,7 +248,8 @@
   "batch": {
    "learn_res": 9.91434e-09,
    "output_cov_rel": 7.60056e-10,
-   "retained_cov_rel": 2.78932e-08,
+   "retained_cov_vs_principal_rel": 2.78932e-08,
+   "retained_cov_vs_learned_rel": 7.57609e-10,
    "commutator": 4.40372e-10,
    "p_hat_known_gain": 1.0,
    "p_hat_free_gain": 1.0,
@@ -240,7 +258,8 @@
   "online": {
    "learn_res": 0.0382289,
    "output_cov_rel": 0.0485558,
-   "retained_cov_rel": 0.0247774,
+   "retained_cov_vs_principal_rel": 0.0247774,
+   "retained_cov_vs_learned_rel": 0.0238537,
    "commutator": 0.0101812,
    "p_hat_known_gain": 1.02988,
    "p_hat_free_gain": 1.03265,
@@ -251,7 +270,8 @@
   "batch": {
    "learn_res": 9.77304e-09,
    "output_cov_rel": 1.90331e-10,
-   "retained_cov_rel": 3.13118e-08,
+   "retained_cov_vs_principal_rel": 3.13118e-08,
+   "retained_cov_vs_learned_rel": 1.54711e-10,
    "commutator": 4.40959e-11,
    "p_hat_known_gain": 1.25,
    "p_hat_free_gain": 1.25,
@@ -262,7 +282,8 @@
   "batch": {
    "learn_res": 9.81455e-09,
    "output_cov_rel": 2.44662e-10,
-   "retained_cov_rel": 3.53706e-08,
+   "retained_cov_vs_principal_rel": 3.53706e-08,
+   "retained_cov_vs_learned_rel": 2.10983e-10,
    "commutator": 3.77445e-11,
    "p_hat_known_gain": 1.5,
    "p_hat_free_gain": 1.5,
@@ -273,7 +294,8 @@
   "batch": {
    "learn_res": 9.92709e-09,
    "output_cov_rel": 1.51614e-10,
-   "retained_cov_rel": 4.04528e-08,
+   "retained_cov_vs_principal_rel": 4.04528e-08,
+   "retained_cov_vs_learned_rel": 2.09798e-10,
    "commutator": 5.17543e-11,
    "p_hat_known_gain": 1.75,
    "p_hat_free_gain": 1.75,
@@ -284,7 +306,8 @@
   "batch": {
    "learn_res": 9.8811e-09,
    "output_cov_rel": 1.09724e-10,
-   "retained_cov_rel": 4.6081e-08,
+   "retained_cov_vs_principal_rel": 4.6081e-08,
+   "retained_cov_vs_learned_rel": 1.40889e-10,
    "commutator": 3.74713e-11,
    "p_hat_known_gain": 2.0,
    "p_hat_free_gain": 2.0,
@@ -293,7 +316,8 @@
   "online": {
    "learn_res": 0.124485,
    "output_cov_rel": 0.0472332,
-   "retained_cov_rel": 0.0575731,
+   "retained_cov_vs_principal_rel": 0.0575731,
+   "retained_cov_vs_learned_rel": 0.0588887,
    "commutator": 0.0150128,
    "p_hat_known_gain": 2.01992,
    "p_hat_free_gain": 2.00657,
@@ -304,7 +328,8 @@
   "batch": {
    "learn_res": 9.87321e-09,
    "output_cov_rel": 1.82774e-10,
-   "retained_cov_rel": 5.27025e-08,
+   "retained_cov_vs_principal_rel": 5.27025e-08,
+   "retained_cov_vs_learned_rel": 2.5338e-10,
    "commutator": 5.34869e-11,
    "p_hat_known_gain": 2.25,
    "p_hat_free_gain": 2.25,
@@ -315,7 +340,8 @@
   "batch": {
    "learn_res": 9.94498e-09,
    "output_cov_rel": 1.12782e-09,
-   "retained_cov_rel": 6.15193e-08,
+   "retained_cov_vs_principal_rel": 6.15193e-08,
+   "retained_cov_vs_learned_rel": 1.40807e-09,
    "commutator": 9.0959e-11,
    "p_hat_known_gain": 2.5,
    "p_hat_free_gain": 2.5,
@@ -326,7 +352,8 @@
   "batch": {
    "learn_res": 9.94775e-09,
    "output_cov_rel": 6.2504e-09,
-   "retained_cov_rel": 5.97145e-08,
+   "retained_cov_vs_principal_rel": 5.97145e-08,
+   "retained_cov_vs_learned_rel": 6.12899e-09,
    "commutator": 1.0053e-10,
    "p_hat_known_gain": 2.75,
    "p_hat_free_gain": 2.75,
@@ -337,7 +364,8 @@
   "batch": {
    "learn_res": 9.75396e-09,
    "output_cov_rel": 9.79176e-09,
-   "retained_cov_rel": 2.76941e-08,
+   "retained_cov_vs_principal_rel": 2.76941e-08,
+   "retained_cov_vs_learned_rel": 9.21002e-09,
    "commutator": 1.40945e-11,
    "p_hat_known_gain": 3.0,
    "p_hat_free_gain": 3.0,
@@ -346,7 +374,8 @@
   "online": {
    "learn_res": 0.202482,
    "output_cov_rel": 0.0601256,
-   "retained_cov_rel": 0.0885911,
+   "retained_cov_vs_principal_rel": 0.0885911,
+   "retained_cov_vs_learned_rel": 0.0899155,
    "commutator": 0.0307306,
    "p_hat_known_gain": 3.06229,
    "p_hat_free_gain": 2.97837,
@@ -357,7 +386,8 @@
   "batch": {
    "learn_res": 0.707107,
    "output_cov_rel": 0.294053,
-   "retained_cov_rel": 299820.0,
+   "retained_cov_vs_principal_rel": 299820.0,
+   "retained_cov_vs_learned_rel": 299820.0,
    "commutator": 0.213748,
    "p_hat_known_gain": 0.506772,
    "p_hat_free_gain": 1.50635,

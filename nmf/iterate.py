@@ -25,8 +25,8 @@ P_0 = M_0 and Gamma_0 = W_0 X - theta_0 - M_0 Y_0, "ema_memory" reproduces the b
 on the training set for every psi; for signed psi Gamma = 0 and it reduces to "ema".
 
 For p = 1 (whitening target) M* is not a function of Y; the iterate is then a gradient step on
--|W* x|^2/2 followed by the symmetric (polar) projection onto <yy'> = gamma I:
-    Z = Y + s W* X,   Y <- gamma^(1/2) (Z Z'/T)^(-1/2) Z      (signed psi only).
+J = -(|C_yx|^2 - alpha |ybar|^2)/(2 beta) followed by the symmetric (polar) projection onto <yy'> = gamma I:
+    Z = Y + s (W* X - theta* 1'),   Y <- gamma^(1/2) (Z Z'/T)^(-1/2) Z      (signed psi only).
 """
 import numpy as np
 
@@ -50,8 +50,8 @@ def step(Y, X, spec, s, precond="none", P=None, eta_P=None, infer_tol=1e-12):
     if spec.p == 1:
         if spec.psi != "signed":
             raise ValueError("whitening iterate implemented for signed psi only")
-        W, _, _ = c.optimal_synapses(Y, X, spec)
-        Z = Y + s * (W @ X)
+        W, _, th = c.optimal_synapses(Y, X, spec)
+        Z = Y + s * (W @ X - th[:, None])     # ascent on (|C_yx|^2 - alpha |ybar|^2) / (2 beta)
         T = X.shape[1]
         return np.sqrt(spec.gamma) * _inv_sqrt(Z @ Z.T / T) @ Z, P
     if precond == "ema_memory":

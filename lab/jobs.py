@@ -248,4 +248,10 @@ def preset_transition(cfg):
     return presets._r(presets.validate_transition(presets.TRANSITIONS["warm"][cfg["index"]]), 12)
 
 
-JOBS.update(preset_validate=preset_validate, preset_fixture=preset_fixture, preset_transition=preset_transition)
+def preset_transition_fixture(cfg):
+    from nmf import presets
+    return presets.make_transition_fixture(presets.TRANSITIONS["warm"][cfg["index"]])
+
+
+JOBS.update(preset_validate=preset_validate, preset_fixture=preset_fixture, preset_transition=preset_transition,
+            preset_transition_fixture=preset_transition_fixture)
