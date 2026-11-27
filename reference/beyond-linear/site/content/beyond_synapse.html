@@ -1,0 +1,29 @@
+<h2 id="beyond-synapse">What a synapse sees</h2>
+<p class="beyond-addget"><span class="beyond-add"><b>We add</b> a nonlinearity: a neuron's activity cannot go negative.</span> <span class="beyond-get"><b>We get</b> a synapse that sees more of the stimuli than their second moments.</span></p>
+
+<p>With linear neurons each voltage $u_i$ is a fixed weighted sum of the inputs $g$, so Hebb&#8217;s rule, which averages $u_i u_j$ over stimuli, sees only their second moments $\mathbb E[g g^\top]$. Here is a family of stimuli with equal second moments that linear neurons cannot tell apart and rectified neurons can.</p>
+
+<figure class="fig wide card" id="beyond-synapse-fig">
+  <div class="fig-title">Turning the stimuli leaves their second moments unchanged, but it makes two rectified neurons fire together</div>
+  <div class="fig-sub">Drag a point, or use the angle slider, to turn the four stimuli; the threshold slider moves $\theta$.</div>
+  <div data-slot="fig"></div>
+  <figcaption>Left, in input space: the four stimuli and the shaded quadrant where both rectified neurons are active, which is the only place a stimulus adds to $\mathbb E[u_1 u_2]$. Right: that average against the angle, for linear and for rectified neurons; where it exceeds the threshold $\theta$ (shaded), a synapse between the two starts to grow, at a rate equal to the gap.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Four stimuli, each with probability $1/4$, at $g = \sqrt2\,(\cos(\varphi + k\cdot 90°),\ \sin(\varphi + k \cdot 90°))$, $k = 0, \dots, 3$. Neuron $i$ reads input $i$ alone: $u_i = g_i$ (linear) or $u_i = [g_i]_+ = \max(g_i, 0)$ (rectified). Growth rate of a synapse that starts at zero, with unit learning rate: $[\,\mathbb E(u_1 u_2) - \theta\,]_+$. Every number is computed in the page by summing over the four points; the curves use steps of $0.25°$.</details>
+</figure>
+
+<p>The stimuli are four equally likely points in the plane of the two inputs $(g_1, g_2)$, at distance $\sqrt2$ from the origin, $90°$ apart, turned by an angle $\varphi$. Turning them leaves the mean at zero and $\mathbb E[g g^\top]$ at the identity, so for linear neurons, $u_1 = g_1$ and $u_2 = g_2$, the product averages to zero at every angle.</p>
+
+<p>Now rectify: $u_i = [g_i]_+$, the input where it is positive and zero elsewhere, as when an on-site potential forbids negative activity. Then $u_1 u_2$ is non-zero only for a stimulus in the quadrant where both inputs are positive. As the cloud turns off the axes, one point enters it, and $\mathbb E[u_1 u_2] = \sin(2\varphi)/4$ climbs from 0 to $1/4$. Each neuron&#8217;s own second moment stays at $\mathbb E[u_i^2] = 1/2$.</p>
+
+<p>A synapse between the two that starts at zero grows at the rate $[\,\mathbb E(u_1 u_2) - \theta\,]_+$, with $\theta$ the rule&#8217;s threshold (the decay $\lambda w_{12}$ vanishes at $w_{12} = 0$). For the linear pair that is zero whatever the cloud; for the rectified pair it is zero on the axes and positive at $45°$ whenever $0 &lt; \theta &lt; 1/4$. So the nonlinear rule can tell apart stimuli with equal second moments. This concerns how a synapse starts to grow, not where learning ends, and a fixed pair of rectified neurons still sees only a fixed set of averages. Next: what such neurons come to respond to.</p>
+
+<details class="more beyond-deriv" id="beyond-synapse-deriv-moments"><summary>Derivation: what the rule averages, and $\sin(2\varphi)/4$</summary>
+<p>Write each neuron's response to a stimulus as a function, $u_i = F_i(g)$. The rule averages the product over the stimulus distribution $p(g)$:</p>
+<div class="eq" id="beyond-synapse-eq-inner">$$\mathbb E_g\big[F_i(g)\,F_j(g)\big] = \int F_i(g)\,F_j(g)\,p(g)\,dg ,$$</div>
+<p>an inner product of two response functions, weighted by $p$. For linear neurons, $F_i(g) = h_i \cdot g$ with $h_i$ the neuron's fixed mixture of the inputs, and this collapses to $h_i^\top\, \mathbb E[g g^\top]\, h_j$: only the second moments of $p$ enter. A nonlinear $F_i$ lets other features of $p$ in.</p>
+<p>The four stimuli are $g^{(k)} = \sqrt2\,\big(\cos\varphi_k,\ \sin\varphi_k\big)$ with $\varphi_k = \varphi + k\pi/2$, $k = 0,\dots,3$, each with probability $1/4$. Their second moments are</p>
+<div class="eq" id="beyond-synapse-eq-second">$$\begin{aligned} \mathbb E[g_1^2] &= \tfrac14 \textstyle\sum_k 2\cos^2\varphi_k = 1, \\ \mathbb E[g_1 g_2] &= \tfrac14 \textstyle\sum_k 2\cos\varphi_k \sin\varphi_k \\ &= \tfrac14 \textstyle\sum_k \sin(2\varphi + k\pi) = 0, \end{aligned}$$</div>
+<p>and likewise $\mathbb E[g_2^2] = 1$, for every $\varphi$. The first coordinates of the four points are $\sqrt2$ times $\cos\varphi,\ -\sin\varphi,\ -\cos\varphi,\ \sin\varphi$, and the second coordinates $\sqrt2$ times $\sin\varphi,\ \cos\varphi,\ -\sin\varphi,\ -\cos\varphi$. For $0 \le \varphi \le \pi/4$ only the point $k = 0$ has both coordinates positive (at $\varphi = 0$ it sits on the axis and its product is zero), so</p>
+<div class="eq" id="beyond-synapse-eq-rect">$$\begin{aligned} \mathbb E\big[[g_1]_+ [g_2]_+\big] &= \tfrac14 \cdot 2\cos\varphi\,\sin\varphi = \frac{\sin 2\varphi}{4}, \\ \mathbb E\big[[g_1]_+^2\big] &= \tfrac14 \cdot 2\,(\cos^2\varphi + \sin^2\varphi) = \tfrac12 . \end{aligned}$$</div>
+<p>At $\varphi = 45°$ the stimuli are the corners $(\pm1, \pm1)$ and only $(1, 1)$ contributes, giving $1/4$. With $w_{12} = 0$ the rule gives $\dot w_{12} = [\,\mathbb E(u_1 u_2) - \theta\,]_+$: zero for the linear pair, and $[\sin(2\varphi)/4 - \theta]_+$ for the rectified pair.</p>
+</details>

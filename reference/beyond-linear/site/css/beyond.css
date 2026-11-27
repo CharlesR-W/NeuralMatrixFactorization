@@ -1,0 +1,17 @@
+/* page-local styles for #beyond (injected by js/ch_beyond.js; owned by that page's author). Tokens only.
+   Derivation disclosures reuse the design system's details.more (site.css); class beyond-deriv is a hook only. */
+
+/* Each section's fragment sits in a <section class="beyond-sec">, so restore the spacing that .prose gives its
+   direct children (zero specificity, so components keep their own margins, as they do at the top level), and the
+   full top margin of a section heading (it is a :first-child here). */
+:where(.prose .beyond-sec) > * { margin-top: 0; margin-bottom: 1.05em; }
+.prose .beyond-sec > h2:first-child { margin-top: 2.1em; }
+
+/* contents list */
+.prose .beyond-toc ol { margin: 0; padding-left: 1.5em; font: 15px/1.5 var(--sans); color: var(--ink-2); }
+.prose .beyond-toc li { margin: .15em 0; }
+
+/* "We add / we get" tag line under a section heading */
+.prose p.beyond-addget { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: -.2em; padding-left: 12px;
+  border-left: 2px solid var(--line); font: 14px/1.5 var(--sans); color: var(--ink-2); }
+.beyond-addget b { font: 650 10.5px/1.5 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-right: 6px; }
