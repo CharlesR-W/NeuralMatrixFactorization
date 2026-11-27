@@ -33,7 +33,7 @@ export const MATRIX = [
   { value: "increments_geometric", label: "increments", short: "control: raw increments", hero: false,
     note: "Control: plain geometric similarity of the raw increments $p_t$ (rescaled to unit mean squared norm), no prediction." },
   { value: "gauss", label: "Gaussian", short: "Gaussian cloud", hero: false,
-    note: "8 dimensions, 400 samples with an exact sample spectrum (3, 2, 1.3, 0.8, …): the cloud of <a href=\"#homeo\">dial 1</a>." },
+    note: "8 dimensions, 400 samples with an exact sample spectrum (3, 2, 1.3, 0.8, …): the cloud of <a href=\"#dials-fig-norm\">the normalization dial</a>." },
 ];
 export const CONSTRAINT = [
   { value: "signed", label: `${glyph("M1.5 12.5L12.5 1.5")}linear`, short: "linear",
@@ -46,9 +46,9 @@ export const CONSTRAINT = [
     note: "Rectified sparse: $y_a=[q_a-\\lambda]_+/M_{aa}$, from the cost $\\lambda\\mathbf 1^\\top y$ with $y\\ge0$." },
 ];
 export const PENALTY = [
-  { value: "decay", label: "decay", short: "decay ($p=2$)", p: 2,
+  { value: "decay", label: "decay", short: "decay ($p=2$)", p: 2, main: true,
     note: "$\\Delta \\cM{M}\\propto yy^\\top-\\gamma M$ ($p=2$). Every term is local to its synapse." },
-  { value: "whiten", label: "whitening", short: "whitening ($p=1$)", p: 1,
+  { value: "whiten", label: "whitening", short: "whitening ($p=1$)", p: 1, main: true,
     note: "$\\Delta \\cM{M}\\propto yy^\\top-\\gamma I$ ($p=1$): the rule subtracts a fixed $\\gamma I$. Local." },
   { value: "p=1.5", label: "$p=1.5$", short: "$p=1.5$", p: 1.5,
     note: "$\\Delta \\cM{M}\\propto yy^\\top-\\gamma M^{1/2}$: a matrix power, so <b>not a local rule</b>." },
@@ -63,6 +63,8 @@ export const PENALTY_BY = Object.fromEntries(PENALTY.map(o => [o.value, o]));
 const GAUSS = { whiten: "gauss.signed.p1_0", "p=1.5": "gauss.signed.p1_5", decay: "gauss.signed.p2_0", "p=3": "gauss.signed.p3_0" };
 const RHO1 = "gauss.signed.whiten_rho1";
 const CONTROL = { predictive_shuffled: "rotation.shuffled.nonneg.decay", increments_geometric: "rotation.increments.nonneg.decay" };
+
+// The hero's dial 1 offers the two local settings (main: true); p = 1.5 and p = 3 sit under "More controls".
 
 // The state for three dial settings over the extended grid: {state, status} or {state: null, reason}.
 export function cellOf(m, { matrix, constraint, penalty }) {
@@ -170,7 +172,7 @@ export const INFO = {
   },
   "gauss.signed.p1_0": {
     title: "Whitening a Gaussian cloud", short: "Gaussian, whitening",
-    gist: `Flat output spectrum at $\\rho=2>\\rho^*=1.27$; with equal rates it fails (<a href="#hero?hero.preset=${RHO1}">the replay</a>).`,
+    gist: `Flat output spectrum at $\\rho=2>\\rho^*=1.27$; with equal rates it fails (<a href="#hero?hero.step=all&hero.preset=${RHO1}">the replay</a>).`,
   },
   "gauss.signed.p1_25": gaussP("1.25"),
   "gauss.signed.p1_5": gaussP("1.5"),

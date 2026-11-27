@@ -35,3 +35,6 @@
   #more .more-refs li { break-inside: avoid; }
   #more .more-refs li:first-child { margin-top: 0; }
 }
+@media (min-width: 1180px) {   /* the longer list in three columns where the wide measure allows */
+  #more .more-refs { columns: 3; column-gap: 32px; }
+}

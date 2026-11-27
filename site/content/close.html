@@ -1,10 +1,14 @@
-<!-- Section close: STUB written by the shell (WP0); owned by WP6 from handoff. Static (js: false). Every id starts with "close-". -->
+<!-- Section close: fragment owned by WP6. Static (js: false). Every id starts with "close-". -->
 <header class="sec-head">
   <h2>What does this suggest?</h2>
   <p class="lede">Nothing in these circuits stores a loss function: in the local cases shown, rules at each synapse took the steps of factorization algorithms, and three physiological settings (what the lateral rule subtracts, the response curve, and the threshold or features of the input) chose which algorithm.</p>
 </header>
-<p class="ph stub-note"><span class="ph-tag">Stub</span>Section <code>close</code>, a scaffold from the shell (WP0); WP6 builds it. The heading, lede and figure questions are the blueprint's wording.</p>
-<p class="ph"><span class="ph-tag">Placeholder</span>The composition paragraph (its first clause depends on the cookbook's unmixing result).</p>
+<!-- LAB SLOT (the lead settles it at reconciliation): the span below is the blueprint's bracketed clause, filled
+     provisionally from lab/results/cookbook_ica.json as read 2026-11-27 (status one_extra_block, n_pass 21 of n_runs 25;
+     MATH.md 0.7 requires the measured qualifier). If unmixing is not reproduced, replace the whole first sentence by the
+     blueprint's fallback: "Circuits of this kind can be chained, as the cookbook's two-stage recipes do; [what happened]." -->
+<p id="close-compose">Circuits of this kind compose, as <span id="close-slot-compose">a whitening circuit feeding a rectified one did for unmixing, in 21 of 25 runs</span>. We think this makes it reasonable to describe a brain as wired from factorization blocks, the way a digital design is wired from logic gates, and to treat the many complications of real neurons as corrections to that description.</p>
 <div class="close-next" id="close-next">
-  <p class="ph"><span class="ph-tag">Placeholder</span>"Next": the forward paragraph on what the fast step computes on its own.</p>
+  <span class="close-next-k">Next</span>
+  <p>This page is about what the synapses learn; what the activity computes on its own is the subject of a later part. For example, if the weights are frozen at $\cW{W}=A^\top$ and $\cM{M}=A^\top A+\delta I$ with $\delta&gt;0$, and there is no threshold, linear activity settles to $(A^\top A+\delta I)^{-1}A^\top \cx{x}$, the damped least-squares solution, without inverting a matrix; such solves are a primitive of inverse kinematics in robot control (<a href="#more-ref-wampler">Wampler 1986</a>).</p>
 </div>

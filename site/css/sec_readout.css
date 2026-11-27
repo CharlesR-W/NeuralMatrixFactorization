@@ -1,62 +1,25 @@
-/* Section "readout": layout local to its figures. Every rule scoped under #readout. */
+/* Section "readout": layout local to its figure. Every rule scoped under #readout. */
 #readout .ro-loading { font: 13px/1.5 var(--sans); margin: 0; }
-#readout .ro-slot-signed > .ro-loading { min-height: 700px; }
-#readout .ro-slot-tiling > .ro-loading { min-height: 420px; }
+#readout .ro-slot > .ro-loading { min-height: 560px; }
+#readout .ro-slot > .u-steps { margin-bottom: 14px; }
 
-/* ---------- shared figure pieces ---------- */
-#readout .ro-controls { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: flex-start; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line-2); }
-#readout .ro-controls > .dial { max-width: 380px; }
-#readout .ro-controls .u-slider, #readout .ro-step { flex: 1 1 240px; max-width: 360px; min-width: 200px; }
-#readout .ro-controls .u-toggle-wrap, #readout .ro-controls > .u-toggle { align-self: center; }
+/* the view: three columns, one per step (the weights, what is read, the data); fewer as the view narrows */
+#readout .ro-view { container: rogrid / inline-size; min-width: 0; }
+#readout .ro-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px 18px; align-items: start; }
+#readout .ro-col { min-width: 0; display: grid; gap: 8px 14px; align-content: start; }
+#readout .ro-col[data-step="weights"] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+#readout .ro-col[data-step="weights"] > .ro-col-h { grid-column: 1 / -1; }
+#readout .ro-col-h { font: 700 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); padding-bottom: 4px; border-bottom: 1px solid var(--line-2); }
 #readout .ro-panel { min-width: 0; }
-#readout .ro-psub { font: 12px/1.4 var(--sans); color: var(--mute); margin: -3px 0 6px; }
-#readout .ro-btn { font: 600 13px/1 var(--sans); padding: 8px 14px; border-radius: 6px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
-#readout .ro-btn:hover { opacity: .88; }
-#readout .ro-col { min-width: 0; }
-#readout .ro-col-h { font: 700 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line-2); }
-#readout .ro-given > .chart-title::after { content: "given"; font: 600 9.5px/1.5 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
-
-/* the hidden-truth veil */
-#readout .ro-col-truth { position: relative; }
-#readout .ro-tl-grid > .ro-col-truth { --veil-top: 46px; }
-#readout .ro-veil { display: none; }
-#readout .ro-hidden .ro-veil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; position: absolute; inset: var(--veil-top, 30px) 0 0 0; z-index: 2;
-  border: 1.5px dashed var(--mute-2); border-radius: 8px; background: color-mix(in srgb, var(--wash) 92%, transparent); padding: 18px; }
-#readout .ro-hidden .ro-veil p { font: 13.5px/1.5 var(--sans); color: var(--ink-2); margin: 0; max-width: 28ch; }
-#readout .ro-hidden .ro-truth-body, #readout .ro-hidden > .ro-pbody { visibility: hidden; }
-
-/* ---------- figure 1: linear neurons ---------- */
-#readout .ro-sg-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
-#readout .ro-given-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
-#readout .ro-sg-below { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px 28px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-2); align-items: start; }
-#readout .ro-sg-stats { padding-top: 26px; }
-#readout .ro-sg-stats .u-stat-k { white-space: normal; }
-
-/* ---------- figure 2: tilings ---------- */
-#readout .ro-tl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px 24px; align-items: start; }
-#readout .ro-tl-grid .ring, #readout .ro-graph { display: flex; justify-content: center; }
-#readout .ro-tl-stats { flex: 1 1 320px; max-width: 420px; margin-left: auto; }
-#readout .ro-tl-stats .u-stat-k { white-space: normal; }
+#readout .ro-panel > .chart-title { min-height: 2.7em; align-items: flex-end; flex-wrap: wrap; }
+#readout .ro-pbody .ring, #readout .ro-graph { display: flex; justify-content: center; }
+#readout .ro-pbody .hm-wrap { margin: 0 auto; }
+#readout .ro-stats .u-stat-k { white-space: normal; }
+@container rogrid (max-width: 640px) { #readout .ro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #readout .ro-col[data-step="weights"] { grid-column: 1 / -1; } }
+@container rogrid (max-width: 420px) { #readout .ro-grid { grid-template-columns: minmax(0, 1fr); } }
+@container rogrid (max-width: 330px) { #readout .ro-col[data-step="weights"] { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- the dropdown's readout table ---------- */
 #readout .ro-dtable { margin: .4em 0 1.2em; }
 #readout .ro-dtable table { font-size: 13px; }
 #readout .ro-dtable td:first-child { font-weight: 560; color: var(--fg); }
-
-@media (max-width: 900px) {
-  #readout .ro-sg-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  #readout .ro-sg-grid > .ro-col-given { grid-column: 1 / -1; }
-  #readout .ro-tl-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  #readout .ro-sg-below { grid-template-columns: minmax(0, 1fr); }
-  #readout .ro-sg-stats { padding-top: 0; }
-  #readout .ro-tl-stats { margin-left: 0; max-width: none; }
-}
-@media (max-width: 640px) {
-  #readout .ro-tl-grid, #readout .ro-given-body { grid-template-columns: minmax(0, 1fr); }
-  #readout .ro-sg-grid { gap: 18px 16px; }
-  #readout .ro-given-body { gap: 14px; }
-  #readout .ro-controls > .dial, #readout .ro-controls .u-slider, #readout .ro-step { max-width: none; flex-basis: 100%; }
-  #readout .ro-controls .seg { flex-wrap: wrap; }
-  #readout .ro-slot-signed > .ro-loading { min-height: 1700px; }
-  #readout .ro-slot-tiling > .ro-loading { min-height: 1500px; }
-}

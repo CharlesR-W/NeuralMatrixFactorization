@@ -1,17 +1,23 @@
-<!-- Section alternate: STUB written by the shell (WP0); owned by WP2 from handoff. Every id and data-slot starts with "alternate-". -->
+<!-- Section alternate (WP2): Lloyd's algorithm one move at a time. Every id and data-slot starts with "alternate-". -->
 <header class="sec-head">
   <h2>How is a factorization computed?</h2>
   <p class="lede">One common way alternates two steps, named by what they hold fixed. Inference: with the patterns fixed, find each sample's code. Learning: with the codes fixed, update the patterns; for squared error this needs only two averages over the data, samples times codes and codes times codes.</p>
 </header>
-<p class="ph stub-note"><span class="ph-tag">Stub</span>Section <code>alternate</code>, a scaffold from the shell (WP0); WP2 builds it. The heading, lede and figure questions are the blueprint's wording.</p>
 <p>k-means clustering is the best-known case: inference assigns each point to its nearest centre, and learning moves each centre to the mean of its points. In a circuit these become a fast step and a slow one.</p>
 <figure class="fig card wide" id="alternate-fig-kmeans">
   <div class="fig-title fig-q">What do the two steps do, one at a time?</div>
   <div class="fig-sub">Play, or step one move at a time.</div>
-  <div data-slot="alternate-kmeans" class="fig-placeholder" style="--ph-h: 420px"><div><b>Placeholder</b>Lloyd's algorithm on 90 points in three groups, one move per click; the equation box in k-means mode in the context rail, and the factorization X ≈ A Y with one-hot codes underneath.</div></div>
+  <div data-slot="alternate-kmeans" class="alt-slot"></div>
   <figcaption>Points take the colour of their centre; crosses are the centres. Underneath, the same state as a factorization: the data ≈ the centres × codes with one 1 per point.</figcaption>
+  <details class="fig-details"><summary>Details</summary>90 points in the plane, three groups of 30 drawn around three means with standard deviation 0.55 (seed 9). The run starts from three fixed centres on the left, at $(-4.3, 1.6)$, $(-3.9, -1.6)$ and $(-3.0, 0.3)$. Inference sends each point to its nearest centre, ties to the lower-numbered one; learning moves each centre to the mean of its points, and a centre with no points stays where it is (centre 2 in round 1). The run stops at the first inference move in which no point changes group (round 7). The columns of $X$ and $Y$ are in the order the points were drawn, group by group; the colour scale of $X$ and of the centres $A$ is the same. When playing, one move every 0.8 s.</details>
 </figure>
 <details class="deriv" id="alternate-deriv-als">
   <summary>The same two steps for PCA and NMF</summary>
-  <p class="ph"><span class="ph-tag">Placeholder</span>Alternating least squares; NMF's learning step as nonnegative least squares (MATH.md 0.2).</p>
+  <p><span class="claim">proved</span>Alternating least squares takes the error $\langle\tfrac12\lVert x-Ay\rVert^2\rangle+\langle\psi(y)\rangle$ one factor at a time (MATH.md 0.2). Inference holds $A$ fixed and solves, for each sample,</p>
+  <div class="eq">$$y=\arg\min_y\ \tfrac12\lVert x-Ay\rVert^2+\psi(y)=\arg\min_y\ \tfrac12\,y^\top(A^\top A)\,y-y^\top A^\top x+\psi(y),$$</div>
+  <p>since the two differ by $\tfrac12\lVert x\rVert^2$, which does not depend on $y$. The second form is the one the circuit's inference shares.</p>
+  <p><span class="claim">proved</span>Learning holds $Y$ fixed. The error depends on the data only through $\langle xy^\top\rangle$ and $\langle yy^\top\rangle$, whatever the constraint on $A$. Unconstrained, $A=\langle xy^\top\rangle\langle yy^\top\rangle^{-1}$ when $\langle yy^\top\rangle$ is invertible (a pseudo-inverse otherwise).</p>
+  <p><span class="claim">cited</span>The constraint $\psi$ chooses the method: none for PCA (Roweis 1998), $y\ge0$ with $A\ge0$ for NMF (Lee and Seung 1999; Kim and Park 2008), and one-hot columns of $Y$ for k-means (Lloyd 1982).</p>
+  <p><span class="claim">proved</span>For NMF, learning is a nonnegative least-squares problem for $A$, not the unconstrained answer clipped at zero. For k-means, $\langle yy^\top\rangle$ is diagonal (the group sizes over $T$), so when every group has points the formula gives each centre the mean of its points. An empty group's centre does not enter the error, so any value is optimal; the figure keeps it where it was (the pseudo-inverse formula would set it to zero).</p>
+  <p><span class="claim">proved</span>Each step minimises exactly in one factor, so the error never increases; with the figure's rules Lloyd's algorithm stops after finitely many rounds, at a point where neither step can improve, which need not be a global minimum. Other losses and constraints use other updates; this is one common scheme, not the only one.</p>
 </details>
