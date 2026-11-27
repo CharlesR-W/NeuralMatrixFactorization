@@ -1,93 +1,17 @@
-<p class="lede">Suppose you have a trained network's synaptic weights, you know how its neurons are wired to the inputs, and you know the learning rule and its constants. Can you work out what the network was trained on? For linear neurons and the distance rule of <a href="#basics">The basics</a>, largely yes: from those three ingredients you can solve for the second moment of the training inputs (the average of $g g^\top$), apart from one part that the weights cannot see. The inputs here are synthetic and zero-mean by construction, so this second moment is their covariance up to sampling: 256 Gaussian samples of 12 inputs $g_1, \dots, g_{12}$ that fall into four correlated groups of three, loud to quiet.</p>
+<!-- Section readout: fragment owned by this section's author. Every id and data-slot starts with "readout-". -->
+<header class="sec-head">
+  <h2>Reading the weights</h2>
+  <p class="lede">Placeholder lead: what can be read off from W and M alone, with no data, kept in two tiers.</p>
+</header>
 
-<figure class="fig wide card" id="readout-fig-idea">
-  <div class="fig-title">From the weights, the inputs' second moment can be solved for; with enough well-spread synapses it matches the truth</div>
-  <div class="fig-sub">Uses the learned weights, the fixed input wiring, and the rule with its constants. The network is trained in your browser; the neuron count retrains it, and every figure below that is computed in the browser reads this same network.</div>
-  <div data-slot="idea"><p class="u-help">training…</p></div>
-  <figcaption>Read left to right: the learned weights; the neurons' mixtures of the inputs, computed from the weights and the wiring; the second moment solved from them, next to the true one of the training inputs, on one colour scale. Recovery needs at least 66 independent equations from settled weights: with 40 neurons there are too few.</figcaption>
-  <details class="fig-details"><summary>Details</summary>
-    <p>Both right-hand maps show the contrast part $P\hat C P$, with $P = I - \mathbf 1\mathbf 1^\top / B$ and $\mathbf 1$ the all-ones vector (<a href="#readout/readout-blind">below</a>). $\hat C$ is the average of $g g^\top$ over the 256 training inputs; its contrast part differs from the population's by sampling (here by <span data-v="samp">…</span>). Error is the relative Frobenius error $\lVert X - P\hat C P\rVert_F / \lVert P\hat C P\rVert_F$, where $\lVert M\rVert_F$ is the square root of the sum of squared entries. Neurons are sorted by connected component of the synapse graph and, within that, by the input they listen to most. Each neuron is wired to 3 random inputs with Dirichlet(1) shares summing to 1; $b$ = <span data-v="b">…</span>, $\alpha = 1$; trained from $W = 0$ by projected Euler steps of size 0.5 until no weight moves by more than $10^{-9}$ per unit time; exact equilibria over the training set (<code>onsite_engine.js</code>). Inputs: four blocks of three, variances 2, 1, 0.5, 0.25, correlation 0.8 within a block and 0 between blocks. Seeds: wiring 1, training inputs 1001, weight noise 8.</p>
-  </details>
+<figure class="fig card wide" id="readout-fig-exact">
+  <div class="fig-title">Figure: to be built.</div>
+  <div data-slot="readout-exact" class="fig-placeholder" style="--ph-h: 340px"><div><b>Placeholder</b>Exact readouts (identities at a fixed point): the retained input covariance in the linear case; the response-weighted mean stimulus and co-activation in the non-negative case.</div></div>
+  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
 </figure>
 
-<h2 id="readout-measure">Each synapse is a measurement</h2>
-
-<p>Each of $N$ neurons is wired to three of the $B = 12$ inputs by fixed wires $A$, and the neurons are connected to each other by plastic synapses $w_{ij} \ge 0$. A neuron's response is a fixed mixture of the inputs, $u_i = h_i^\top g$, and its mixture $h_i$ (its harmonic embedding) is set by the weights and the wiring. The synapses learn by the distance rule</p>
-
-<div class="eq" id="readout-eq-rule" data-num="1">$$\frac{dw_{ij}}{dt} = b - \alpha\, w_{ij} - \tfrac12 D_{ij}^2, \qquad D_{ij}^2 = \mathbb E\big[(u_i - u_j)^2\big],$$</div>
-
-<p>where $D_{ij}^2$ is the mean squared difference between the two neurons' responses over the training inputs, $b &gt; 0$ is a constant growth term and $\alpha &gt; 0$ a decay rate. When learning has stopped, the rule can be read backwards:</p>
-
-<div class="eq" id="readout-eq-fp" data-num="2">$$\begin{aligned} w_{ij} &gt; 0 &amp;:\quad D_{ij}^2 = 2\,(b - \alpha\, w_{ij}),\\ w_{ij} = 0 &amp;:\quad D_{ij}^2 \ge 2b . \end{aligned}$$</div>
-
-<p>A live synapse states exactly how differently its two neurons respond; a pruned one says only that they respond differently by at least $2b$.</p>
-
-<figure class="fig wide card" id="readout-fig-law">
-  <div class="fig-title">Every surviving synapse sits on the line set by the rule, so its weight records one distance</div>
-  <div data-slot="law"><p class="u-help">training…</p></div>
-  <figcaption>Each dot is a pair of neurons: how differently they respond, against the weight between them. Live synapses (blue) lie on the line $w = (b - D^2/2)/\alpha$; pruned pairs (grey) sit at zero, all to the right of $D^2 = 2b$.</figcaption>
-  <details class="fig-details"><summary>Details</summary><p>$D^2$ is measured from the neurons' responses to the 256 training inputs, not computed from the weights. Live means $w_{ij} &gt; 10^{-9}$. The horizontal axis is cut at $4b$; the pairs beyond it are all pruned.</p></details>
+<figure class="fig card wide" id="readout-fig-estimates">
+  <div class="fig-title">Figure: to be built.</div>
+  <div data-slot="readout-estimates" class="fig-placeholder" style="--ph-h: 320px"><div><b>Placeholder</b>Conditional estimates: given an assumed rule family, estimate p, the M target or the threshold from W and M, with the identifiability condition, and a worked case where the weights do not identify the rule.</div></div>
+  <figcaption>Placeholder caption: one or two sentences on how to read the figure and what to notice.</figcaption>
 </figure>
-
-<p>The distance is a quadratic form in the second moment $C$: $D_{ij}^2 = (h_i - h_j)^\top C\, (h_i - h_j)$. And the mixtures can be computed from the weights: $H = \big(L + \operatorname{diag}(A\mathbf 1)\big)^{-1} A$, where $H$ has rows $h_i$, $L$ is the graph Laplacian of the weights and $A$ the input wiring. So each live synapse gives one <b>linear</b> equation on $C$:</p>
-
-<div class="eq" id="readout-eq-lin" data-num="3">$$(h_i - h_j)^\top C\, (h_i - h_j) = 2\,(b - \alpha\, w_{ij}) .$$</div>
-
-<p>Collect the equations of all live synapses and solve them by least squares for the part of $C$ they can see. That is the whole recipe, and it is what the first figure did.</p>
-
-<h2 id="readout-settle">Settling removes the drift error</h2>
-
-<p>During learning, the live-synapse equality in (2) is off by exactly $2\,dw_{ij}/dt$, the synapse's remaining drift. So a readout taken mid-training carries this drift error, and the error shrinks as the weights stop moving. What remains at the end depends on whether the equations are numerous and independent enough.</p>
-
-<figure class="fig wide card" id="readout-fig-film">
-  <div class="fig-title">The recovered second moment sharpens as the weights settle</div>
-  <div data-slot="film"><p class="u-help">training…</p></div>
-  <figcaption>Each frame is the second moment (contrast part) solved from the weights at one training step, on the colour scale of the true one at the end; under each frame, its error and the weights' remaining drift. With 40 neurons the drift vanishes but the last frame still differs from the true matrix: too few independent equations.</figcaption>
-  <details class="fig-details"><summary>Details</summary><p>Error is the relative Frobenius error against $P\hat C P$. Drift is the largest $|dw_{ij}/dt|$ over all synapses at that step; a pruned synapse at zero whose drift is negative counts as zero. Training starts from $W = 0$, where no synapse is live and there is nothing to read.</p></details>
-</figure>
-
-<h2 id="readout-count">Many more neurons than inputs</h2>
-
-<p>The second moment of 12 inputs has 78 distinct entries, and 66 independent combinations of them are visible to the weights (<a href="#readout/readout-blind">next section</a>). Each live synapse adds one equation, and in the runs below the number of live synapses grows much faster than the number of neurons. The equations determine the visible part once they span all 66 directions; to recover it accurately they must also be well conditioned.</p>
-
-<figure class="fig wide card" id="readout-fig-n">
-  <div class="fig-title">Recovery becomes accurate once the live equations span all 66 contrasts and are well conditioned</div>
-  <div data-slot="vsn"><p class="u-help">loading…</p></div>
-  <figcaption>Left: independent equations among the live synapses for each tested network size and three values of $b$; dashed, the 66 unknowns. Right: the error of the recovered second moment, log scale; at <span data-nv="worstat">…</span> all three runs reach 66 but one is badly conditioned and its error is <span data-nv="worstrel">…</span>.</figcaption>
-  <details class="fig-details"><summary>Details</summary><p>Precomputed (<code>hebb/big/readout_vs_n.py</code> → <code>data/big/readout_vs_N.json</code>): 12 inputs (the blocks above), three seeds per point; left line: arithmetic mean over seeds, right line: geometric mean (the errors span eight decades); bands: smallest to largest seed. The tested sizes are drawn equally spaced. Independent equations: the rank of the live-synapse equations, counting singular values above $10^{-8}$ of the largest. At $b = 0.01$ the networks have <span data-nv="edges40">…</span> live synapses on average at $N = 40$ and <span data-nv="edges500">…</span> at $N = 500$, and reach full rank while still split into <span data-nv="K320">…</span> separate pieces at $N = 320$. The badly conditioned run: <span data-nv="worst">…</span>; the least-squares solver shrinks its weakest directions.</p></details>
-</figure>
-
-<h2 id="readout-blind">What the weights cannot see</h2>
-
-<p>Every neuron's mixture sums to one, $h_i^\top \mathbf 1 = 1$ with $\mathbf 1$ the all-ones vector, so the difference of two mixtures sums to zero. A signal added equally to all inputs therefore moves every neuron by the same amount and changes no distance $D_{ij}$, and no weight. Written as matrices, the part of $C$ of the form $\mathbf 1 a^\top + a \mathbf 1^\top$ drops out of every equation (3). What the weights record is the rest, $P C P$ with $P = I - \mathbf 1\mathbf 1^\top / B$: the second moment of the inputs after subtracting, sample by sample, their average.</p>
-
-<figure class="fig wide card" id="readout-fig-blind">
-  <div class="fig-title">The second moment splits into a part shared by all inputs, which the weights cannot see, and the rest, which they can measure</div>
-  <div data-slot="blind"><p class="u-help">training…</p></div>
-  <figcaption>All three maps share one colour scale; the left one is the sum of the other two. Each entry of the middle part is one number for its row plus one for its column, $a_i + a_j$.</figcaption>
-</figure>
-
-<h2 id="readout-rule">It depends on knowing the rule</h2>
-
-<p>The recipe inverts the fixed point of one particular rule, so it needs that rule's exact form and constants. The covariance rule with pruning (of <a href="#perron">Perron clusters</a>) also has a fixed point that is linear in $C$, and the same approach applies: each surviving synapse, input synapses included, gives one equation. Unlike the distance rule, these equations can see the shared part too. But in the pruned run below the neurons form two groups with nearly identical mixtures, so most of the equations repeat one another.</p>
-
-<figure class="fig wide card" id="readout-fig-rule">
-  <div class="fig-title">In this pruned covariance-rule run, two groups leave much of the second moment undetermined</div>
-  <div data-slot="rule"><p class="u-help">loading…</p></div>
-  <figcaption>Recovered against true for the two rules, each trained as described beside its row, on one colour scale. Both are scored on the contrast part only, so that they can be compared.</figcaption>
-  <details class="fig-details"><summary>Details</summary>
-    <p>Covariance rule: $dw/dt = \eta\,(\operatorname{Cov}(u_i, u_j) - \theta) - \lambda w$ for every synapse, input synapses included, with learning-rate factor $\eta$, decay rate $\lambda$ and a floor $w_{\min} = 10^{-3}$; $\theta$ = <span data-cv="theta">…</span>, $\lambda = \eta = 1$, $N$ = <span data-cv="N">…</span>, trained in mean field on the population covariance of the same 12 inputs (<code>hebb/readout_cov_rule.py</code> → <code>data/readout/cov_rule.json</code>). Its fixed-point equations are $h_i^\top C h_j = \theta + \tfrac\lambda\eta w_{ij}$ for lateral synapses and $(HC)_{ib} = \theta + \tfrac\lambda\eta w_{ib}$ for input synapses above the floor, solved by masked ridge least squares with $\theta$, $\lambda$, $\eta$ known and PSD projection, over all 78 entries of $C$ (<code>core.readout_ls</code>; the distance-rule solver works on the 66 contrasts with a different ridge). Across <span data-cv="seeds">…</span> random starts the equations span <span data-cv="rank">…</span> independent combinations of the 78 numbers and the network forms <span data-cv="K">…</span> groups; the contrast error is <span data-cv="rel">…</span>.</p>
-  </details>
-</figure>
-
-<p>Knowing the distance rule's constants matters too. In the 80-neuron example, assuming $b$ 10% too large gives an error of <span data-sens="b">…</span>, assuming $\alpha$ 10% too large <span data-sens="a">…</span>, and multiplying every weight by $1 + 0.1\,\xi$ ($\xi$ standard normal) <span data-sens="n">…</span>. That network is in <span data-sens="K">…</span>. Strongly fused networks (large $b$) are more fragile, because their weights sit near $b/\alpha$ and the distances they encode are small next to a weight perturbation: in a precomputed sweep at $N = 80$ (<code>data/sweeps2/readout.json</code>, scored by cosine similarity rather than relative error), 1% weight noise leaves a cosine of <span data-sv="good">…</span> with the truth at $b = 0.083$ (networks in <span data-sv="goodK">…</span> pieces) but <span data-sv="bad">…</span> at $b = 0.44$ (<span data-sv="badK">…</span>).</p>
-
-<p>The form of the rule matters as much as its constants. The readout turns a weight into a distance through equation (2), which comes from this rule's regulariser $b - \alpha w$: a fixed amount $b$ added to every synapse and a decay in proportion to the weight. A regulariser of a different form can change the fixed-point equation, so the same weights would be read differently, and can change the objective the rule descends. A related distinction is old: for Hebbian learning under a constraint on the total weight, Miller and MacKay (1994) showed that subtractive and multiplicative versions of the constraint lead to different kinds of solutions. So we regard reading the weights as an important idea, but one whose details are tied to the model: to read the weights you have to know what wrote them.</p>
-
-<h2 id="readout-limits">Limits</h2>
-
-<p>The weights record second moments only, and only their contrast part $P C P$; a second moment is not the input distribution. The recipe assumes linear neurons, known input wiring $A$ and known rule constants, weights that have stopped moving and carry no noise, and enough well-conditioned equations. It recovers the second moment of the inputs the network was actually trained on, not of the population they were drawn from.</p>
-
-<details class="more" id="readout-estimator"><summary>Details: the estimator</summary>
-<p>Work in an orthonormal basis $Q$ of the contrasts ($Q^\top \mathbf 1 = 0$, 11 columns), with unknown $Y = Q^\top C Q$, a symmetric $11 \times 11$ matrix (66 numbers). Live synapse $e = (i, j)$ gives $c_e^\top Y c_e = 2(b - \alpha w_e)$ with $c_e = Q^\top (h_i - h_j)$. We solve $\min_Y \sum_e \big(c_e^\top Y c_e - 2(b - \alpha w_e)\big)^2 + \rho \lVert Y\rVert_F^2$ with a tiny ridge $\rho = 10^{-10}\sigma_{\max}^2$, where $\sigma_{\max}$ is the largest singular value of the equations; directions the equations do not measure are set to zero. The result is projected onto positive semidefinite matrices and mapped back, $Q Y Q^\top$. Ranks count singular values above $10^{-8}\sigma_{\max}$ (Householder QR, then a one-sided Jacobi SVD). The inequalities from pruned pairs are not used. Full rank is necessary but not sufficient: a nearly singular system identifies $Y$ in exact arithmetic, but the ridge shrinks its weakest directions.</p>
-</details>

@@ -1,0 +1,99 @@
+<!-- The component kit (#kit): every component of the design system with fake data, for section authors to copy.
+     Not linked from the essay. Markup patterns here are the reference for DESIGN.md section 4; the JS is js/kit.js. -->
+<header class="sec-head">
+  <p class="sec-kicker">For section authors</p>
+  <h2>Component kit</h2>
+  <p class="lede">Every component of the design system, with fake data. Copy the markup from <code>content/kit.html</code> and the calls from <code>js/kit.js</code>. Nothing on this page is a result.</p>
+</header>
+<p class="kit-intro">Toggle the theme in the top bar to check both palettes. Hover any neuron (in the circuit, the ring, the tiles) and the other views follow: they share one <code>ui.linked()</code> selection.</p>
+
+<h3 class="kit-h" id="kit-colour">Colour: roles, identity, maps</h3>
+<p>The recurring objects each have one role colour, used for their nodes, tags and labels, never for data values: input <span class="role" data-role="x">x</span> (and the input-side matrices <span class="role" data-role="K">K</span> = <i>X</i>ᵀ<i>X</i>), activity <span class="role" data-role="y">y</span> (and the output Gram <span class="role" data-role="G">YᵀY</span>), feedforward Hebbian weights <span class="role" data-role="W">W</span>, lateral anti-Hebbian weights <span class="role" data-role="M">M</span>. In maths: $\cW{W} \leftarrow \cW{W} + \eta\,(\cy{y}\cx{x}^\top - \cW{W})$ and $\cM{M} \leftarrow \cM{M} + \tau^{-1}(\cy{y}\cy{y}^\top - \cM{M})$.</p>
+<div class="wide" data-slot="kit-swatches"></div>
+
+<h3 class="kit-h" id="kit-prose">Prose patterns</h3>
+<p>Body text is a serif at 18.5 px in a 680 px column. A side note sits in the margin on wide screens<span class="sidenote">Side notes are numbered per section and turn into tap-to-open notes on narrow screens.</span> and inline maths such as $K = X^\top X \approx Y^\top Y = \sum_a f_a f_a^\top$ renders with KaTeX.</p>
+<aside class="callout key"><p class="callout-title">Key point</p><p>At most one per section: the thing to take away.</p></aside>
+<aside class="callout caveat"><p class="callout-title">Caveat</p><p>An honest limitation, e.g. a rule that is not local, or a preset that ships as a replay.</p></aside>
+<aside class="callout"><p>A neutral note.</p></aside>
+<details class="deriv" id="kit-deriv-example">
+  <summary>From the objective to the circuit</summary>
+  <p><span class="claim">verified numerically</span>Short paragraphs, with displayed maths where it is the point:</p>
+  <div class="eq" id="kit-eq-sm" data-num="1">$$\min_{Y}\; -\tfrac{1}{T^2}\operatorname{tr}\!\left(X^\top X\, Y^\top Y\right) + \tfrac{1}{T^2}\operatorname{tr}\!\left(Y^\top Y\, Y^\top Y\right)$$</div>
+  <p>Cite it as <a href="#kit-eq-sm">(1)</a>. A link to the dropdown's id, or to anything inside it, opens it.</p>
+</details>
+<div class="table-scroll"><table class="data">
+  <thead><tr><th>circuit parameter</th><th>objective term</th><th class="num">value</th></tr></thead>
+  <tbody><tr><td>decay of <span class="role" data-role="W">W</span></td><td>$\tfrac{1}{2}\lVert W\rVert_F^2$</td><td class="num">0.10</td></tr>
+  <tr><td>target of <span class="role" data-role="M">M</span></td><td>whitening constraint</td><td class="num">1.00</td></tr></tbody>
+</table></div>
+<p class="ph"><span class="ph-tag">Placeholder</span>A placeholder line while drafting.</p>
+
+<h3 class="kit-h" id="kit-frames">Figure frames</h3>
+<figure class="fig card" id="kit-fig-normal">
+  <div class="fig-title">A normal figure is text-column width.</div>
+  <div class="fig-sub">One line on how to use it.</div>
+  <div data-slot="kit-normal"></div>
+  <figcaption>The caption: how to read it, and what to notice. At most two sentences.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Parameters, seeds, solver settings.</details>
+</figure>
+<figure class="fig card wide" id="kit-fig-wide">
+  <div class="fig-title">A wide figure spans 1080 px: the similarity matrix and the learned Gram, hover-linked.</div>
+  <div class="fig-sub">Hover a cell in either map; the same cell is outlined in the other.</div>
+  <div class="chart-row" data-slot="kit-linked"></div>
+  <figcaption>Both maps share one fixed diverging range, so equal colours are equal values.</figcaption>
+</figure>
+<figure class="fig card bleed" id="kit-fig-bleed">
+  <div class="fig-title">A full-bleed figure spans the window: the hero layout (circuit and controls, linked views underneath).</div>
+  <div class="fig-sub">Press play: a fake run, so the transport, the stat tiles and every linked view have something to follow.</div>
+  <div data-slot="kit-hero"></div>
+  <figcaption>The side column holds the dials, the transport and the stat tiles; the linked views below follow the run. The "replay" tag marks a precomputed trace.</figcaption>
+</figure>
+<figure class="fig card" id="kit-fig-empty">
+  <div class="fig-title">An empty frame while a figure is being built.</div>
+  <div data-slot="kit-empty" class="fig-placeholder" style="--ph-h: 160px"><div><b>Placeholder</b>What will go here, in one sentence.</div></div>
+  <figcaption>Use it in placeholders so the page keeps its final rhythm.</figcaption>
+</figure>
+<div class="fig-row wide">
+  <figure class="fig card"><div class="fig-title">Side by side (div.fig-row).</div><div data-slot="kit-row-a"></div></figure>
+  <figure class="fig card"><div class="fig-title">Stacks below about 660 px.</div><div data-slot="kit-row-b"></div></figure>
+</div>
+
+<h3 class="kit-h" id="kit-scrolly">Sticky figure with scrolling captions</h3>
+<div class="scrolly wide" id="kit-scrolly-demo">
+  <div class="scrolly-fig">
+    <figure class="fig card">
+      <div class="fig-title" data-slot="kit-scrolly-title">The data's similarity matrix K.</div>
+      <div data-slot="kit-scrolly"></div>
+    </figure>
+  </div>
+  <div class="scrolly-steps">
+    <div class="step"><span class="step-k">Step 1</span><p>Thirty-six points on a ring. Their similarity matrix $K$ is a circulant: similarity depends only on the angle between two points.</p></div>
+    <div class="step"><span class="step-k">Step 2</span><p>One neuron's responses $f_1$ over the dataset give one rank-one tile $f_1 f_1^\top$.</p></div>
+    <div class="step"><span class="step-k">Step 3</span><p>Six neurons' tiles add up to $Y^\top Y$, which approximates $K$.</p></div>
+    <div class="step"><span class="step-k">Step 4</span><p>What is left over: the residual $K - Y^\top Y$.</p></div>
+  </div>
+</div>
+
+<h3 class="kit-h" id="kit-controls">Controls</h3>
+<div class="kit-grid wide" data-slot="kit-controls"></div>
+
+<h3 class="kit-h" id="kit-charts">Charts</h3>
+<div class="kit-grid wide" data-slot="kit-charts"></div>
+
+<h3 class="kit-h" id="kit-objects">The recurring objects, linked</h3>
+<figure class="fig card wide" id="kit-fig-objects">
+  <div class="fig-title">One selection drives the circuit, the receptive fields on the ring and the rank-one tiles.</div>
+  <div class="fig-sub">Hover a neuron in any of the three.</div>
+  <div data-slot="kit-objects"></div>
+  <figcaption>Edge colour is the sign of the weight on the diverging map (the colour its entry has in a heatmap of W or M); width is its magnitude.</figcaption>
+</figure>
+
+<h3 class="kit-h" id="kit-multiples">Small multiples</h3>
+<figure class="fig card wide" id="kit-fig-multiples">
+  <div class="fig-title">A 2 × 2 of fake fields on the ring, one shared scale.</div>
+  <div data-slot="kit-multiples"></div>
+</figure>
+
+<h3 class="kit-h" id="kit-zoo">Zoo cards</h3>
+<div class="zoo-grid wide" data-slot="kit-zoo"></div>

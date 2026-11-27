@@ -1,49 +1,26 @@
-// Component library for chapters: controls, transport, stat tiles, legends, colour bars, figure frames,
-// tooltip, number formatting, URL-hash parsing and maths rendering. API and examples: DESIGN.md.
-// Every control factory returns an object with `.el` (append it anywhere) plus get()/set(); `opts.parent`
-// appends it for you. Callbacks: onInput (continuous, sliders only) and onChange (committed value).
-import { gradientCss } from "./palette.js";
+// Component library: controls (dial, segmented, slider, select, toggle, chips), transport, stat tiles, legends,
+// colour bars, role tags, figure frames, callouts, the scrolly (sticky figure + scrolling captions) driver, zoo
+// cards, a linked-selection helper, the tooltip, number formatting and maths rendering. API: DESIGN.md section 7.
+// Every component factory takes one options object and returns `{el, ...}`; `parent` appends it for you.
+// Callbacks: onInput (continuous, sliders only) and onChange (committed). set(v) never fires callbacks.
+import { gradientCss, cssColor } from "./palette.js";
 
-// The tab shown for an empty hash (it carries the masthead).
-export const HOME_TAB = "hebb";
-export const tabAliases = { primer: "talk", idea: "basics" };
-// Retired addresses: tab -> [tab, anchor | null]. Any anchor or state on the old address is dropped.
-export const retiredTabs = { nonlinear: ["experiments", null], diversity: ["experiments", null], method: ["experiments", null],
-  readout: ["hebb", "hebb-recovery"] };
-// nav: one of the three essay parts in the top bar. Every other page is an older working page, reached from
-// #experiments ("Older experiments"); it shows a back link and selects no tab. src: the file stem when it differs
-// from the id (content/<src>.html, js/ch_<src>.js), so a page can move address without renaming its files.
-export const tabsMeta = [
-  { id: "hebb", label: "I. Hebbian learning", nav: true },
-  { id: "tiling", label: "II. Manifold tiling", nav: true },
-  { id: "layer", label: "III. One layer", nav: true },
-  { id: "experiments", label: "Older experiments" },
-  { id: "talk", label: "The talk" },
-  { id: "basics", label: "The basics" },
-  { id: "perron", label: "Perron clusters" },
-  { id: "readout-old", label: "Reading the weights (distance rule)", src: "readout" },
-  { id: "fusion", label: "Fusion" },
-  { id: "many", label: "Many inputs" },
-  { id: "allocation", label: "Who gets the neurons?" },
-  { id: "old", label: "More on the covariance rule" },
-  { id: "spont", label: "Spontaneous activity" },
-].map(t => ({ ...t, src: t.src || t.id, title: t.id === HOME_TAB ? "Hebbian Learning on a Resistor Network" : `${t.label} · Hebbian Learning on a Resistor Network` }));
-
-// ---------------------------------------------------------------- basics
-// #tab/anchor?k=v  ->  { tab, anchor, params: URLSearchParams }
-export function parseHash(hash = location.hash) {
-  const raw = hash.replace(/^#/, ""), qi = raw.indexOf("?");
-  const path = qi < 0 ? raw : raw.slice(0, qi), qs = qi < 0 ? "" : raw.slice(qi + 1);
-  const [tab, anchor] = decodeURIComponent(path).split("/");
-  return { tab: tab || "", anchor: anchor || null, params: new URLSearchParams(qs) };
-}
-
+// ---------------------------------------------------------------- maths
+// KaTeX macros shared by every section. \cx{..} \cy{..} \cW{..} \cM{..} \cK{..} colour a symbol with its role
+// colour (text-safe variant; see tokens.css). Use them sparingly: once where a symbol is introduced, or in a
+// legend-like equation under a figure. Notation macros belong in docs/MATH.md first; add them here when fixed.
+export const MACROS = {
+  "\\cx": "\\htmlClass{m-x}{#1}", "\\cy": "\\htmlClass{m-y}{#1}", "\\cW": "\\htmlClass{m-W}{#1}",
+  "\\cM": "\\htmlClass{m-M}{#1}", "\\cK": "\\htmlClass{m-K}{#1}",
+  "\\T": "^{\\top}", "\\R": "\\mathbb{R}", "\\tr": "\\operatorname{tr}", "\\diag": "\\operatorname{diag}",
+};
 export function renderMath(el) {
   if (!el || !window.renderMathInElement) return;
   window.renderMathInElement(el, {
     delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\[", right: "\\]", display: true },
       { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }],
-    ignoredClasses: ["katex", "no-math", "tooltip"], throwOnError: false,
+    ignoredClasses: ["katex", "no-math", "tooltip"], ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option"],
+    throwOnError: false, macros: { ...MACROS }, trust: c => c.command === "\\htmlClass", strict: false,
   });
 }
 
@@ -65,7 +42,8 @@ const put = (comp, parent) => { if (parent) parent.append(comp.el); return comp;
 let uid = 0;
 const nextId = p => `${p}-${++uid}`;
 
-// Numbers: 3 significant figures by default, true minus sign, no trailing zeros, scientific outside [1e-3, 1e5).
+// ---------------------------------------------------------------- numbers
+// 3 significant figures by default, true minus sign, scientific outside [1e-3, 1e5).
 export function fmt(v, sig = 3) {
   if (v == null || Number.isNaN(v)) return "n/a";
   if (!Number.isFinite(v)) return v > 0 ? "∞" : "−∞";
@@ -81,26 +59,7 @@ const sup = n => String(n).split("").map(c => SUP[c]).join("");
 export const fmtFixed = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace("-", "−") : "n/a");
 export const fmtPct = (v, d = 0) => (Number.isFinite(v) ? (100 * v).toFixed(d) + "%" : "n/a");
 export const fmtInt = v => (Number.isFinite(v) ? Math.round(v).toLocaleString("en-GB") : "n/a");
-
-// ---------------------------------------------------------------- space badges (DESIGN.md "Neuron space and input space")
-// Every graphic says which space it lives in. spaceBadge(kind, text?): kind "neuron" | "input" | "function".
-// In HTML: <span class="space-badge" data-space="input">input space</span>.
-const SPACE_TEXT = { neuron: "neuron space", input: "input space", function: "response-function space" };
-export function spaceBadge(kind, text) { return h("span", { class: "space-badge", "data-space": kind, text: text || SPACE_TEXT[kind] || kind }); }
-// panelHead(titleHtml, kind, badgeText?) -> <div class="panel-head"><div class="chart-title">…</div><badge></div>
-export function panelHead(title, kind, text) {
-  const t = h("div", { class: "chart-title", html: title }); renderMath(t);
-  return h("div", { class: "panel-head" }, t, kind ? spaceBadge(kind, text) : null);
-}
-// synapseToggle({checked = false, label = "show synapses", onChange(on)}) -> {el, get(), set(on)}: the opt-in for
-// drawing synapse lines over an input-space panel.
-export function synapseToggle(o = {}) {
-  const input = h("input", { type: "checkbox" }); input.checked = !!o.checked;
-  const el = h("label", { class: "syn-toggle" }, input, o.label || "show synapses");
-  input.addEventListener("change", () => o.onChange?.(input.checked));
-  if (o.parent) o.parent.append(el);
-  return { el, get: () => input.checked, set(v) { input.checked = !!v; } };
-}
+export const sub = n => String(n).split("").map(c => "₀₁₂₃₄₅₆₇₈₉"[+c] ?? c).join("");   // 12 -> ₁₂
 
 // ---------------------------------------------------------------- tooltip (one global #tooltip element)
 const tipEl = () => document.getElementById("tooltip");
@@ -116,13 +75,13 @@ export function showTip(x, y, content) {
   t.style.left = Math.max(8, lx) + "px"; t.style.top = Math.max(8, ly) + "px";
 }
 export function hideTip() { const t = tipEl(); if (t) t.hidden = true; }
-// tipRows("neuron 12", [{name: "cluster", value: "2", color: "#2a78d6", shape: "dot"|"square"}], "optional note")
+// tipRows("neuron 3", [{name: "W₃₁", value: "0.42", color: P.role.W, shape: "dot"|"square"|"line"}], "optional note")
 export function tipRows(head, rows = [], note) {
   const d = h("div");
   if (head != null) d.append(h("div", { class: "tt-head" }, head));
   for (const r of rows) {
     const k = h("span", { class: "tt-k" });
-    if (r.color) k.append(h("i", { class: "tt-sw" + (r.shape === "square" ? " sq" : ""), style: { "--sw": r.color } }));
+    if (r.color) k.append(h("i", { class: "tt-sw" + (r.shape === "square" ? " sq" : r.shape === "line" ? " ln" : ""), style: { "--sw": cssColor(r.color) } }));
     k.append(r.name);
     d.append(h("div", { class: "tt-row" }, k, h("span", { class: "tt-v" }, r.value == null ? "" : String(r.value))));
   }
@@ -133,23 +92,49 @@ export function tipRows(head, rows = [], note) {
 export const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- visibility-aware animation loop
-// Runs fn(dtSeconds) on every animation frame while `el` is on screen (and its tab is shown). Returns {stop()}.
+// Runs fn(dtSeconds) on every animation frame while `el` is on screen and the browser tab is visible. {stop()}.
 export function animate(el, fn) {
-  let on = false, raf = 0, last = 0, stopped = false;
+  let on = false, raf = 0, last = 0, stopped = false, vis = false;
   const frame = ts => { if (!on || stopped) return; const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60; last = ts; fn(dt); raf = requestAnimationFrame(frame); };
-  const io = new IntersectionObserver(es => {
-    const vis = es[es.length - 1].isIntersecting;
-    if (vis && !on) { on = true; last = 0; raf = requestAnimationFrame(frame); }
-    if (!vis) { on = false; cancelAnimationFrame(raf); }
-  });
+  const sync = () => {
+    const want = vis && document.visibilityState === "visible" && !stopped;
+    if (want && !on) { on = true; last = 0; raf = requestAnimationFrame(frame); }
+    if (!want && on) { on = false; cancelAnimationFrame(raf); }
+  };
+  const io = new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; sync(); });
   io.observe(el);
-  return { stop() { stopped = true; on = false; cancelAnimationFrame(raf); io.disconnect(); }, get running() { return on; } };
+  document.addEventListener("visibilitychange", sync);
+  return { stop() { stopped = true; sync(); io.disconnect(); document.removeEventListener("visibilitychange", sync); }, get running() { return on; } };
 }
+
+// ---------------------------------------------------------------- linked selection
+// A tiny observable shared by linked views: hover neuron 3 in the circuit, ring it in the heatmap and the ring plot.
+// const sel = linked(); sel.on((v, src) => view.highlight(v)); view.onHover = a => sel.set(a, view);
+// Listeners receive the source so a view can ignore its own echo. set() with the current value does nothing.
+export function linked(initial = null) {
+  let v = initial; const fns = new Set();
+  return {
+    get: () => v,
+    set(x, src = null) { if (x === v) return; v = x; fns.forEach(f => f(v, src)); },
+    on(fn) { fns.add(fn); return () => fns.delete(fn); },
+  };
+}
+
+// ---------------------------------------------------------------- role tags
+// The recurring objects as small inline tags in their role colour: roleTag("W") -> <span class="role" data-role="W">W</span>.
+// roles: x (input), y (activity), W (feedforward, Hebbian), M (lateral, anti-Hebbian), K (input similarity), G (Y'Y).
+// text defaults to the symbol; may contain $TeX$. In HTML write <span class="role" data-role="M">M</span>.
+export function roleTag(role, text) {
+  const el = h("span", { class: "role", "data-role": role, html: text ?? ROLE_SYM[role] ?? role });
+  renderMath(el); return el;
+}
+const ROLE_SYM = { x: "x", y: "y", W: "W", M: "M", K: "K", G: "YᵀY" };
+export const ROLE_NAME = { x: "input", y: "activity", W: "feedforward weights (Hebbian)", M: "lateral weights (anti-Hebbian)", K: "input similarity", G: "output Gram" };
 
 // ---------------------------------------------------------------- slider
 // slider({label, min, max, value, step?, log?, sig?, fmt?, unit?, help?, marks?: [{value, label}], onInput, onChange, parent})
-// label/help may contain $TeX$. log: the track is logarithmic between min > 0 and max (values snap to `sig`
-// significant digits, default 2). Double-click the readout to return to the initial value.
+// label/help may contain $TeX$. log: logarithmic track between min > 0 and max (values snap to `sig` significant
+// digits, default 2). Double-click the readout to return to the initial value.
 export function slider(o) {
   const id = nextId("sl"), log = !!o.log, N = 1000;
   const f = o.fmt || (v => fmt(v, o.sig || 3));
@@ -170,7 +155,7 @@ export function slider(o) {
     const lo = log ? 0 : o.min, hi = log ? N : o.max;
     for (const m of o.marks) {
       const pct = (toPos(m.value) - lo) / (hi - lo) * 100;
-      mk.append(h("span", { class: "u-mark", style: { left: `calc(${pct}% + ${(0.5 - pct / 100) * 14}px)` }, title: m.title || "" }, h("i"), m.label ? h("b", { html: m.label }) : null));
+      mk.append(h("span", { class: "u-mark", style: { left: `calc(${pct}% + ${(0.5 - pct / 100) * 16}px)` }, title: m.title || "" }, h("i"), m.label ? h("b", { html: m.label }) : null));
     }
     el.querySelector(".u-track").append(mk);
   }
@@ -234,10 +219,62 @@ export function toggle(o) {
   return put({ el: wrap, get: () => input.checked, set: v => { input.checked = !!v; }, input }, o.parent);
 }
 
+// ---------------------------------------------------------------- dial
+// The hero's three dials (matrix / activity constraint / synaptic penalties), and any "pick one of a few settings"
+// control whose unavailable settings must stay visible with a reason.
+// dial({label, symbol?, options: [{value, label, note?, disabled?, reason?}], value, onChange, parent})
+// - symbol: a short TeX or text badge shown before the label (e.g. "$\\psi$").
+// - note: one line shown under the dial while that option is selected (what the setting is).
+// - disabled + reason: the option is greyed; clicking or focusing it shows the reason instead of selecting it.
+// Methods: get(), set(v), setDisabled(value, reason | false), setOptions(options, value?).
+export function dial(o) {
+  const seg = h("div", { class: "seg dial-seg", role: "radiogroup", "aria-label": (o.label || "").replace(/<[^>]+>|\$/g, "") });
+  const note = h("div", { class: "dial-note", "aria-live": "polite" });
+  const head = h("div", { class: "dial-head" }, o.symbol ? h("span", { class: "dial-sym", html: o.symbol }) : null, h("span", { class: "u-name", html: o.label || "" }));
+  const el = h("div", { class: "dial" }, head, seg, note);
+  let opts = [], val = null, btns = [];
+  const showNote = (op, reason) => {
+    note.classList.toggle("why", !!reason);
+    note.innerHTML = reason ? `<b>Unavailable:</b> ${op.reason || "not certified for this combination"}` : (op?.note || "");
+    renderMath(note);
+  };
+  const sync = () => btns.forEach((b, i) => {
+    const op = opts[i];
+    b.setAttribute("aria-checked", String(op.value === val));
+    b.setAttribute("aria-disabled", String(!!op.disabled));
+    b.title = op.disabled ? (op.reason || "unavailable") : (op.title || "");
+  });
+  const build = () => {
+    seg.replaceChildren();
+    btns = opts.map(op => {
+      const b = h("button", { type: "button", role: "radio", html: op.label });
+      b.addEventListener("click", () => {
+        if (op.disabled) { showNote(op, true); return; }
+        if (val !== op.value) { val = op.value; sync(); showNote(op); o.onChange?.(val); }
+      });
+      b.addEventListener("focus", () => { if (op.disabled) showNote(op, true); });
+      b.addEventListener("pointerenter", () => { if (op.disabled) showNote(op, true); });
+      b.addEventListener("pointerleave", () => showNote(opts.find(x => x.value === val)));
+      b.addEventListener("blur", () => showNote(opts.find(x => x.value === val)));
+      seg.append(b); return b;
+    });
+    sync(); showNote(opts.find(x => x.value === val)); renderMath(seg);
+  };
+  const api = {
+    el, get: () => val,
+    set(v) { val = v; sync(); showNote(opts.find(x => x.value === val)); },
+    setDisabled(v, reason) { const op = opts.find(x => x.value === v); if (!op) return; op.disabled = !!reason; op.reason = reason || op.reason; sync(); },
+    setOptions(options, v = val) { opts = normOpts(options).map(x => ({ ...x })); val = v ?? opts[0]?.value; build(); },
+  };
+  api.setOptions(o.options, o.value);
+  renderMath(head);
+  return put(api, o.parent);
+}
+
 // ---------------------------------------------------------------- preset / tour chips
 // chips({label: "Tours", items: [{id, label, note}], active?: id, onPick(item), parent})
-// Picking a chip marks it active and shows its note (HTML, $TeX$ ok). Call .moved() when the reader then changes
-// any control: the chip unmarks, the note dims and offers "back to this view" (which re-fires onPick).
+// Picking a chip marks it active and shows its note. Call .moved() when the reader then changes any control: the
+// chip unmarks, the note dims and offers "back to this view" (which re-fires onPick).
 export function chips(o) {
   const row = h("div", { class: "u-chip-row", role: "group" });
   const note = h("div", { class: "u-chip-note", hidden: true });
@@ -273,13 +310,11 @@ export function chips(o) {
 
 // ---------------------------------------------------------------- transport
 // transport({onTick(speed) -> frame|null, onSeek(frame, i), onReset() -> frame|null, onRestore?(frame),
-//            speeds: [1, 4, 16], speed, timeFmt(t), autoplay (ignored under reduced motion), maxHistory: 400,
-//            watch: Element, parent})
-// A frame is {t, ...anything}; it is what you need to redraw that moment (positions, weights, ...).
-// Each animation frame while playing and on screen: frame = onTick(speed); frames are kept in a history that is
-// thinned by halves past maxHistory, so the scrubber always spans the whole run. Return {..., done: true} to pause
-// (e.g. converged). Scrubbing calls onSeek(frame, i) only. Pressing play while scrubbed back: with onRestore,
-// the sim is restored to that frame and history after it is dropped; without it, playback jumps to the live end.
+//            speeds: [1, 4, 16], speed, timeFmt(t), autoplay, maxHistory: 400, watch: Element, replay?: bool, parent})
+// A frame is {t, ...anything you need to redraw that moment}. While playing and on screen, each animation frame
+// calls onTick(speed); returned frames are recorded (thinned by halves past maxHistory). Return {..., done: true,
+// doneLabel?} to pause. Scrubbing calls onSeek only. replay: true marks the whole figure as a precomputed replay
+// (a "replay" tag next to the time), for traces that are not computed live in the browser.
 export function transport(o) {
   const speeds = normOpts((o.speeds || [1, 4, 16]).map(s => (typeof s === "object" ? s : { value: s, label: `×${s}` })));
   const maxH = o.maxHistory || 400;
@@ -291,8 +326,9 @@ export function transport(o) {
   const time = h("span", { class: "u-time" }, "t = 0");
   const status = h("span", { class: "u-tstatus" });
   const spd = segmented({ options: speeds, value: o.speed ?? speeds[0].value, onChange: v => { speed = v; } });
-  spd.el.classList.add("u-speed"); spd.el.title = "Integration steps per animation frame";
-  const el = h("div", { class: "u-transport" }, play, step, reset, h("div", { class: "u-scrub-wrap" }, scrub, h("div", { class: "u-tline" }, time, status)), spd);
+  spd.el.classList.add("u-speed"); spd.el.title = "Steps per animation frame";
+  const tag = o.replay ? h("span", { class: "u-replay-tag", title: "A precomputed trace, not computed live in your browser" }, "replay") : null;
+  const el = h("div", { class: "u-transport" }, play, step, reset, h("div", { class: "u-scrub-wrap" }, scrub, h("div", { class: "u-tline" }, h("span", {}, time, tag), status)), speeds.length > 1 ? spd : null);
   let speed = spd.get(), playing = false, frames = [], pos = -1, onScreen = false, raf = 0, wantAuto = !!o.autoplay && !reducedMotion();
 
   const setPlayIcon = () => { play.innerHTML = playing ? ICON.pause : ICON.play; play.setAttribute("aria-label", playing ? "Pause" : "Play"); el.classList.toggle("playing", playing); };
@@ -308,8 +344,9 @@ export function transport(o) {
     const f = o.onTick(speed);
     if (f) { record(f); if (f.done) { pause(); status.textContent = f.doneLabel || "converged"; } }
   };
-  const loop = () => { if (!playing || !onScreen) { raf = 0; return; } tick(); if (playing) raf = requestAnimationFrame(loop); else raf = 0; };
-  const kick = () => { if (playing && onScreen && !raf) raf = requestAnimationFrame(loop); };
+  const live = () => playing && onScreen && document.visibilityState === "visible";
+  const loop = () => { if (!live()) { raf = 0; return; } tick(); raf = playing ? requestAnimationFrame(loop) : 0; };
+  const kick = () => { if (live() && !raf) raf = requestAnimationFrame(loop); };
   const resumeFromScrub = () => {
     if (pos < 0) return;
     if (o.onRestore) { frames = frames.slice(0, pos + 1); o.onRestore(frames[pos]); }
@@ -327,7 +364,6 @@ export function transport(o) {
     const f = frames[i]; if (f) { showTime(f); o.onSeek?.(f, i); }
     el.classList.toggle("scrubbed", pos >= 0);
   });
-  // keyboard: space toggles play when focus is inside the watched figure (but not in a text field)
   const watch = o.watch || el;
   watch.addEventListener("keydown", e => {
     if (e.key === " " && !e.target.closest("input[type=text], input[type=number], select, textarea, button")) { e.preventDefault(); playing ? pause() : startPlay(); }
@@ -338,20 +374,19 @@ export function transport(o) {
     if (onScreen) kick();
   }, { threshold: 0.05 });
   io.observe(watch);
+  document.addEventListener("visibilitychange", kick);
 
   const api = {
     el,
     play: startPlay, pause, toggle: () => (playing ? pause() : startPlay()), step: () => step.click(),
-    get playing() { return playing; },
-    get frames() { return frames; },
-    get speed() { return speed; },
+    get playing() { return playing; }, get frames() { return frames; }, get speed() { return speed; },
     setSpeed(v) { speed = v; spd.set(v); },
     // reset(): calls onReset() and starts a fresh history from the frame it returns. Keeps the play state.
     reset() { frames = []; pos = -1; status.textContent = ""; const f = o.onReset?.(); if (f) { record(f); o.onSeek?.(f, 0); } else syncScrub(); },
     record, seek(i) { scrub.value = i; scrub.dispatchEvent(new Event("input")); },
     clearHistory() { frames = frames.length ? [frames[frames.length - 1]] : []; pos = -1; syncScrub(); },
     setStatus(s) { status.textContent = s || ""; },
-    destroy() { pause(); io.disconnect(); },
+    destroy() { pause(); io.disconnect(); document.removeEventListener("visibilitychange", kick); },
   };
   setPlayIcon();
   return put(api, o.parent);
@@ -365,7 +400,6 @@ const ICON = {
 
 // ---------------------------------------------------------------- control panel (primary + "more" disclosure)
 // controls({title?, primary: [comp|Node], advanced?: [comp|Node], advancedLabel?, open?, parent})
-// At most ~4 primary controls; everything else goes in `advanced` (a closed disclosure by default).
 export function controls(o) {
   const body = h("div", { class: "u-ctl-body" });
   const el = h("div", { class: "u-controls" }, o.title ? h("div", { class: "u-ctl-title", html: o.title }) : null, body);
@@ -386,32 +420,34 @@ export function controls(o) {
 }
 
 // ---------------------------------------------------------------- stat tiles
-// stats({items: [{key, label, unit?, fmt?, help?}], cols?, parent}) -> {set(key, value, sub?), update({key: value})}
+// stats({items: [{key, label, unit?, fmt?, help?, role?}], cols?, parent}) -> {set(key, value, sub?), update({key: value})}
+// role (optional) puts a role-coloured bar on the tile ("W", "M", ...), for a readout that belongs to that object.
 export function stats(o) {
   const el = h("div", { class: "u-stats", style: o.cols ? { "--cols": o.cols } : null });
   const tiles = {};
   for (const it of o.items) {
     const v = h("span", { class: "u-stat-v" }, "–");
-    const sub = h("span", { class: "u-stat-sub" });
-    const t = h("div", { class: "u-stat", title: it.help || "" },
-      h("span", { class: "u-stat-k", html: it.label }), h("span", { class: "u-stat-row" }, v, it.unit ? h("span", { class: "u-unit", html: it.unit }) : null), sub);
-    tiles[it.key] = { v, sub, f: it.fmt || (x => (typeof x === "number" ? fmt(x) : String(x))) };
+    const s = h("span", { class: "u-stat-sub" });
+    const t = h("div", { class: "u-stat", title: it.help || "", "data-role": it.role || null },
+      h("span", { class: "u-stat-k", html: it.label }), h("span", { class: "u-stat-row" }, v, it.unit ? h("span", { class: "u-unit", html: it.unit }) : null), s);
+    tiles[it.key] = { v, sub: s, f: it.fmt || (x => (typeof x === "number" ? fmt(x) : String(x))) };
     el.append(t);
   }
   renderMath(el);
-  const set = (key, value, subText) => { const t = tiles[key]; if (!t) return; t.v.textContent = value == null ? "–" : t.f(value); if (subText !== undefined) t.sub.innerHTML = subText || ""; };
+  const set = (key, value, subText) => { const t = tiles[key]; if (!t) return; t.v.textContent = value == null ? "–" : t.f(value); if (subText !== undefined) { t.sub.innerHTML = subText || ""; renderMath(t.sub); } };
   return put({ el, set, update(obj) { for (const k in obj) set(k, obj[k]); } }, o.parent);
 }
 
 // ---------------------------------------------------------------- legend and colour bar
-// legend({items: [{label, color, shape: "dot"|"square"|"line"|"dash"|"band"|"ring", onHover?(on)}], title?, parent})
-// Shapes follow the neuron grammar: "dot" = interior neuron, "square" = boundary neuron, "line" = synapse.
+// legend({items: [{label, color, shape: "dot"|"square"|"line"|"dash"|"band"|"ring"|"input"|"tile", onHover?(on)}], title?, parent})
+// Shapes follow the object grammar: "input" (outlined square) = an input x node, "ring" (outlined circle) = a neuron
+// y node, "line" = an edge or a curve, "tile" = a rank-one tile; "dot" / "square" = filled marks (points, bars).
 export function legend(o) {
   const el = h("div", { class: "u-legend" }, o.title ? h("span", { class: "u-legend-title", html: o.title }) : null);
   const set = items => {
     el.querySelectorAll(".u-key").forEach(k => k.remove());
     for (const it of items) {
-      const k = h("span", { class: "u-key" }, h("i", { class: `u-mk ${it.shape || "dot"}`, style: { "--sw": it.color } }), h("span", { html: it.label }));
+      const k = h("span", { class: "u-key" }, h("i", { class: `u-mk ${it.shape || "dot"}`, style: { "--sw": cssColor(it.color) } }), h("span", { html: it.label }));
       if (it.onHover) { k.addEventListener("pointerenter", () => it.onHover(true)); k.addEventListener("pointerleave", () => it.onHover(false)); k.classList.add("hov"); }
       el.append(k);
     }
@@ -421,7 +457,7 @@ export function legend(o) {
   return put({ el, set }, o.parent);
 }
 
-// colorbar({map: "seq"|"ink"|"div", range: [lo, hi], label, ticks?: [values], fmt?, width?, parent}) -> {set({range,label,ticks})}
+// colorbar({map: "seq"|"ink"|"div"|"cyc", range: [lo, hi], label, ticks?: [values], fmt?, width?, parent}) -> {set({...})}
 export function colorbar(o) {
   const bar = h("div", { class: "u-cbar-bar" });
   const ticks = h("div", { class: "u-cbar-ticks" });
@@ -437,38 +473,80 @@ export function colorbar(o) {
     ticks.replaceChildren(...tv.map(v => h("span", { style: { left: `${(v - lo) / ((hi - lo) || 1) * 100}%` } }, f(v))));
   };
   set();
+  window.addEventListener("palettechange", () => set());
   return put({ el, set }, o.parent);
 }
 
 // ---------------------------------------------------------------- figure frame and callouts
-// figure({title?, sub?, plotted, values?, size: ""|"wide"|"full", card?: true, id?, parent}) -> {el, body, setCaption}
-// The caption is definitional: "Plotted:" says what every axis, mark and colour is; "Values:" lists only the
-// main quantities (parameters, N, B, ...). No interpretation in captions.
+// figure({title?, sub?, caption?, size: ""|"wide"|"bleed", card?: true, id?, parent}) -> {el, body, caption, setCaption(html)}
+// Builds the same markup as the HTML pattern in DESIGN.md section 4, for figures whose caption depends on state.
 export function figure(o) {
   const body = h("div", { class: "fig-body" });
   const cap = h("figcaption");
   const el = h("figure", { class: ["fig", o.size, o.card === false ? null : "card"].filter(Boolean).join(" "), id: o.id },
     o.title ? h("div", { class: "fig-title", html: o.title }) : null, o.sub ? h("div", { class: "fig-sub", html: o.sub }) : null, body, cap);
-  const setCaption = ({ plotted, values, html } = {}) => {
-    cap.innerHTML = html || `${plotted ? `<b>Plotted:</b> ${plotted}` : ""}${values ? ` <b>Values:</b> ${values}` : ""}`;
-    cap.hidden = !cap.innerHTML.trim(); renderMath(cap);
-  };
-  setCaption(o);
+  const setCaption = html => { cap.innerHTML = html || ""; cap.hidden = !cap.innerHTML.trim(); renderMath(cap); };
+  setCaption(o.caption);
   renderMath(el);
   return put({ el, body, caption: cap, setCaption }, o.parent);
 }
 
-// callout({kind: ""|"key"|"caveat"|"found", title?, html, parent})
+// callout({kind: ""|"key"|"caveat", title?, html, parent})
 export function callout(o) {
   const el = h("aside", { class: `callout ${o.kind || ""}`.trim() }, o.title ? h("p", { class: "callout-title", html: o.title }) : null, h("div", { html: o.html }));
   renderMath(el);
   return put({ el }, o.parent);
 }
 
-// simLayout({parent, side?: px}) -> {el, view, side, below}: the big view on the left, controls and readouts
-// on the right (side column default 320 px); stacks (view first) below 900 px.
+// simLayout({parent, side?: px}) -> {el, view, side, below}: the big view left, controls and readouts right
+// (side column default 300 px); stacks (view first) below 900 px. For interactive figures inside figure.fig.card.
 export function simLayout(o = {}) {
   const view = h("div", { class: "sim-view" }), side = h("div", { class: "sim-side" }), below = h("div", { class: "sim-below" });
   const el = h("div", { class: "sim", style: o.side ? { "--side-w": o.side + "px" } : null }, view, side, below);
   return put({ el, view, side, below }, o.parent);
+}
+
+// ---------------------------------------------------------------- scrolly: sticky figure + scrolling captions
+// HTML (DESIGN.md section 4):  <div class="scrolly" id="..."><div class="scrolly-fig">…figure…</div>
+//                                <div class="scrolly-steps"><div class="step">…</div>…</div></div>
+// scrolly(el, {onStep(i, stepEl)}) marks the step crossing the middle of the viewport as .active and calls onStep
+// when it changes (also once at start with step 0). Returns {get index, go(i) (scrolls to step i), destroy()}.
+export function scrolly(el, o = {}) {
+  const steps = [...el.querySelectorAll(".scrolly-steps > .step")];
+  let idx = -1;
+  const activate = i => {
+    if (i === idx || i < 0) return; idx = i;
+    steps.forEach((s, k) => s.classList.toggle("active", k === i));
+    o.onStep?.(i, steps[i]);
+  };
+  const io = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) activate(steps.indexOf(e.target));
+  }, { rootMargin: "-48% 0px -48% 0px" });
+  steps.forEach(s => io.observe(s));
+  activate(0);
+  return {
+    get index() { return idx; },
+    go(i) { steps[i]?.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" }); },
+    destroy() { io.disconnect(); },
+  };
+}
+
+// ---------------------------------------------------------------- zoo card
+// zooCard({id, title, dials: [{k, v}], objective?, rule?, readout?, thumb?(box), href?, onLoad?, status?, parent})
+// One preset of the three dials: a thumbnail (thumb(box) draws into an empty square box), the dial settings as
+// key/value rows, and its objective, rule and readout formulas ($TeX$). The button follows `href` (e.g.
+// "#hero?hero.preset=pca") or calls onLoad(). status: optional small text, e.g. "replay".
+export function zooCard(o) {
+  const thumb = h("div", { class: "zoo-thumb" });
+  const rows = (o.dials || []).map(d => h("div", { class: "zoo-kv" }, h("span", { class: "zoo-k", html: d.k }), h("span", { class: "zoo-v", html: d.v })));
+  const formula = (k, v) => v ? h("div", { class: "zoo-kv" }, h("span", { class: "zoo-k", text: k }), h("div", { class: "zoo-tex", html: v })) : null;
+  const btn = o.href ? h("a", { class: "zoo-load", href: o.href }, "Load in the circuit") : h("button", { type: "button", class: "zoo-load", onclick: () => o.onLoad?.(o.id) }, "Load in the circuit");
+  const el = h("article", { class: "zoo-card", id: o.id || null },
+    thumb, h("div", { class: "zoo-body" },
+      h("div", {}, h("h3", { class: "zoo-title", html: o.title }), o.status ? h("span", { class: "zoo-status", text: o.status }) : null),
+      h("div", { class: "zoo-dials" }, rows),
+      h("div", { class: "zoo-forms" }, formula("objective", o.objective), formula("rule", o.rule), formula("readout", o.readout)), btn));
+  renderMath(el);
+  if (o.thumb) requestAnimationFrame(() => o.thumb(thumb));
+  return put({ el, thumb }, o.parent);
 }

@@ -1,8 +1,9 @@
 // Hand-written chart primitives (canvas for big data, SVG for axes-heavy small data). No dependencies.
 // Every chart: const c = kind(containerEl, opts); c.update(dataOrOpts); c.destroy().
-// Charts fill their container's width, redraw on resize (and when a hidden tab becomes visible), are HiDPI-sharp,
-// and show a tooltip on hover. API and examples: DESIGN.md "charts.js".
-import { P, lut, cmap, rgbToCss, catColor } from "./palette.js";
+// Charts fill their container's width, redraw on resize and on a theme change ("palettechange"), are HiDPI-sharp,
+// and show a tooltip on hover. API and examples: DESIGN.md section 8.
+// heatmap, lineChart, scatter, barChart, imageGrid, filmstrip, tiles (rank-one tiles), smallMultiples, linkHeatmaps.
+import { P, lut, cmap, rgbToCss, catColor, hexToRgb, resolve } from "./palette.js";
 import { h, fmt, showTip, hideTip, tipRows, colorbar, legend, renderMath } from "./ui.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -53,14 +54,17 @@ export function hidpi(canvas, w, hgt) {
   const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
 }
-// calls draw(width) now (if visible) and whenever the container's width changes; returns {redraw, disconnect}
-function sized(el, draw) {
+// calls draw(width) now (if visible), whenever the container's width changes, and after a theme change (first
+// running onTheme(), e.g. to repaint an offscreen buffer). Returns {redraw, disconnect}. Exported for ring.js etc.
+export function sized(el, draw, onTheme) {
   let w = 0, queued = false;
   const run = () => { queued = false; const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } };
   const ro = new ResizeObserver(() => { const cw = Math.floor(el.clientWidth); if (cw > 0 && cw !== w && !queued) { queued = true; requestAnimationFrame(run); } });
   ro.observe(el);
+  const theme = () => { onTheme?.(); const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } };
+  window.addEventListener("palettechange", theme);
   run();
-  return { redraw: () => { const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } }, disconnect: () => ro.disconnect() };
+  return { redraw: () => { const cw = Math.floor(el.clientWidth); if (cw > 0) { w = cw; draw(cw); } }, disconnect: () => { ro.disconnect(); window.removeEventListener("palettechange", theme); } };
 }
 let measureCtx = null;
 const textWidth = (s, font = "10.5px Inter, system-ui, sans-serif") => {
@@ -71,14 +75,17 @@ const mapOf = m => (typeof m === "function" ? m : cmap(m || "seq"));
 // ---------------------------------------------------------------- heatmap
 // heatmap(el, {values, rows, cols, map: "seq"|"ink"|"div"|fn(t)->[r,g,b], range: [lo, hi], size?, square?: true,
 //              groups?: {rows: [{start, end, label?, color?}], cols?: same (defaults to rows when square)},
-//              rowLabels?, colLabels?, xlabel?, ylabel?, zlabel?, colorbar?: true, tooltip?(i, j, v), onHover?, onClick?})
+//              rowLabels?, colLabels?, xlabel?, ylabel?, zlabel?, colorbar?: true, role?, tooltip?(i, j, v), onHover?, onClick?})
 // values: Float32Array (row-major, rows*cols) or array of rows. NaN cells are drawn in the wash colour.
 // range is FIXED by default when given (so frames are comparable); without it: [-m, m] for "div", [min, max] else.
+// role: "K" | "G" | "W" | "M" | "x" | "y" draws a thin role-coloured rule above the matrix (which object it is).
 // update({values, range?, groups?, ...}) re-renders; update(values) is shorthand. Fast to ~1500x1500.
+// Linking: mark(i, j) outlines a cell from outside (i or j null = a whole column or row; mark(null) clears);
+// onHover(i, j, v) / onHover(null) reports the reader's hover. linkHeatmaps([a, b, ...]) wires same-shape maps.
 export function heatmap(el, o) {
   el.classList.add("chart");
   const wrap = h("div", { class: "hm-wrap" }); const cv = h("canvas"); wrap.append(cv); el.replaceChildren(wrap);
-  let st = { colorbar: true, square: true, ...o }, cb = null, geom = null, hover = null;
+  let st = { colorbar: true, square: true, ...o }, cb = null, geom = null, hover = null, ext = null;
   const off = document.createElement("canvas");
   const lab = h("div", { class: "hm-labels" }); wrap.append(lab);
   if (st.colorbar) { cb = colorbar({ map: typeof st.map === "string" ? st.map : "seq", label: st.zlabel, range: [0, 1] }); el.append(cb.el); }
@@ -101,7 +108,7 @@ export function heatmap(el, o) {
     const table = typeof st.map === "function" ? null : lut(st.map || "seq");
     const f = table ? null : st.map;
     const [lo, hi] = st._range, k = 255 / ((hi - lo) || 1);
-    const nan = [242, 241, 236];
+    const nan = hexToRgb(P.wash);
     for (let i = 0, p = 0; i < R; i++) for (let j = 0; j < C; j++, p += 4) {
       const x = get(i, j);
       if (!Number.isFinite(x)) { d[p] = nan[0]; d[p + 1] = nan[1]; d[p + 2] = nan[2]; d[p + 3] = 255; continue; }
@@ -133,12 +140,20 @@ export function heatmap(el, o) {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(off, ml, 1, mw, mh);
     // group separators (between groups) and side bands with group colours
-    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = P.surface; ctx.lineWidth = 1.5;
     const seps = (gs, horiz) => gs && gs.forEach(g => { if (g.start > 0) { ctx.beginPath(); if (horiz) { const y = 1 + g.start * chh; ctx.moveTo(ml, y); ctx.lineTo(ml + mw, y); } else { const x = ml + g.start * cw; ctx.moveTo(x, 1); ctx.lineTo(x, 1 + mh); } ctx.stroke(); } });
     seps(gr, true); seps(gc, false);
     if (gr) gr.forEach((g, k) => { ctx.fillStyle = g.color || (k % 2 ? P.mute2 : P.ink2); ctx.fillRect(ml - band, 1 + g.start * chh + .5, 3.5, (g.end - g.start) * chh - 1); });
     if (gc) gc.forEach((g, k) => { ctx.fillStyle = g.color || (k % 2 ? P.mute2 : P.ink2); ctx.fillRect(ml + g.start * cw + .5, 1 + mh + band - 3.5, (g.end - g.start) * cw - 1, 3.5); });
+    if (ext) {   // external mark: a cell, a row band or a column band
+      const [ei, ej] = ext; ctx.strokeStyle = P.fg; ctx.lineWidth = 1.5; ctx.setLineDash([3, 2]);
+      if (ei != null && ej != null) ctx.strokeRect(ml + ej * cw, 1 + ei * chh, Math.max(cw, 2), Math.max(chh, 2));
+      else if (ei != null) ctx.strokeRect(ml + .5, 1 + ei * chh, mw - 1, Math.max(chh, 2));
+      else if (ej != null) ctx.strokeRect(ml + ej * cw, 1.5, Math.max(cw, 2), mh - 1);
+      ctx.setLineDash([]);
+    }
     if (hover) { ctx.strokeStyle = P.fg; ctx.lineWidth = 1.25; ctx.strokeRect(ml + hover[1] * cw, 1 + hover[0] * chh, Math.max(cw, 2), Math.max(chh, 2)); }
+    if (st.role) { ctx.fillStyle = P.role[st.role] || P.fg; ctx.fillRect(ml, 0, mw, 1); }
     // labels (HTML so they stay crisp and selectable): only those that fit
     lab.replaceChildren();
     const fitR = fitR0, fitC = fitC0;
@@ -149,7 +164,7 @@ export function heatmap(el, o) {
     if (st.xlabel) lab.append(h("span", { class: "hm-axis", style: { left: `${ml + mw / 2}px`, top: `${Ht - 13}px`, transform: "translateX(-50%)" } }, st.xlabel));
     if (st.ylabel) lab.append(h("span", { class: "hm-axis", style: { left: "7px", top: `${1 + mh / 2}px`, transform: "translate(-50%, -50%) rotate(-90deg)" } }, st.ylabel));
     wrap.style.width = Wt + "px"; wrap.style.height = Ht + "px";
-    if (cb) { cb.set({ range: st._range, label: st.zlabel, map: typeof st.map === "string" ? st.map : "seq", ticks: st.ticks }); cb.el.style.marginLeft = ml + "px"; cb.el.style.width = Math.min(220, mw) + "px"; }
+    if (cb) { cb.set({ range: st._range, label: st.zlabel, map: typeof st.map === "string" ? st.map : "seq", ticks: st.ticks, fmt: st.cbfmt }); cb.el.style.marginLeft = ml + "px"; cb.el.style.width = Math.min(220, Math.max(90, mw)) + "px"; }
   }
   const pick = ev => {
     if (!geom) return null;
@@ -159,28 +174,45 @@ export function heatmap(el, o) {
   };
   cv.addEventListener("pointermove", ev => {
     const p = pick(ev);
-    if (!p) { if (hover) { hover = null; sz.redraw(); } hideTip(); st.onHover?.(null); return; }
+    if (!p) { if (hover) { hover = null; sz.redraw(); st.onHover?.(null); api._linkHover?.(null); } hideTip(); return; }
     const [i, j] = p, v = get(i, j);
-    if (!hover || hover[0] !== i || hover[1] !== j) { hover = p; sz.redraw(); st.onHover?.(i, j, v); }
+    if (!hover || hover[0] !== i || hover[1] !== j) { hover = p; sz.redraw(); st.onHover?.(i, j, v); api._linkHover?.(i, j); }
     const content = st.tooltip ? st.tooltip(i, j, v) : tipRows(null, [
       { name: st.ylabel || "row", value: st.rowLabels ? st.rowLabels[i] : i },
       { name: st.xlabel || "col", value: st.colLabels ? st.colLabels[j] : j },
       { name: (st.zlabel || "value").replace(/\$/g, ""), value: fmt(v) }]);
     showTip(ev.clientX, ev.clientY, content);
   });
-  cv.addEventListener("pointerleave", () => { hover = null; hideTip(); sz.redraw(); st.onHover?.(null); });
+  cv.addEventListener("pointerleave", () => { hover = null; hideTip(); sz.redraw(); st.onHover?.(null); api._linkHover?.(null); });
   cv.addEventListener("click", ev => { const p = pick(ev); if (p && st.onClick) st.onClick(p[0], p[1], get(p[0], p[1])); });
   normalise(); paintOff();
-  const sz = sized(el, draw);
-  return {
+  const sz = sized(el, draw, paintOff);
+  const api = {
     el,
     update(d) {
       if (ArrayBuffer.isView(d) || Array.isArray(d)) d = { values: d };
       st = { ...st, ...d }; normalise(); paintOff(); sz.redraw();
     },
+    mark(i, j = null) { const n = i == null && j == null ? null : [i, j]; if (JSON.stringify(n) === JSON.stringify(ext)) return; ext = n; sz.redraw(); },
     get range() { return st._range; },
+    get shape() { return [st.rows, st.cols]; },
     destroy() { sz.disconnect(); el.replaceChildren(); },
   };
+  return api;
+}
+
+// linkHeatmaps([hmA, hmB, ...], {mode: "cell" | "row" | "col" | "transpose"}): hovering a cell in one outlines the
+// matching cell (or row / column) in the others. Pass the onHover you would otherwise set as opts.onHover to each
+// heatmap via `hm.onHoverChain` if you also need it; linkHeatmaps wraps any existing onHover.
+export function linkHeatmaps(maps, { mode = "cell" } = {}) {
+  maps.forEach(a => a._linkHover = (i, j) => maps.forEach(b => {
+    if (b === a) return;
+    if (i == null) b.mark(null);
+    else if (mode === "row") b.mark(i, null);
+    else if (mode === "col") b.mark(null, j);
+    else if (mode === "transpose") b.mark(j, i);
+    else b.mark(i, j);
+  }));
 }
 
 // ---------------------------------------------------------------- line chart (SVG)
@@ -198,7 +230,7 @@ export function lineChart(el, o) {
   const xsOf = s => s.x || st.x || s.y.map((_, i) => i);
   function draw(W) {
     host.replaceChildren();
-    const Hh = st.height, series = st.series.map((s, i) => ({ color: catColor(i), ...s }));
+    const Hh = st.height, series = st.series.map((s, i) => ({ ...s, color: resolve(s.color) || catColor(i) }));
     const m = { l: st.ylabel ? 56 : 42, r: 12, t: 8, b: st.xlabel ? 38 : 22 };
     svg = svgEl("svg", { width: W, height: Hh, viewBox: `0 0 ${W} ${Hh}`, role: "img", "aria-label": st.ylabel || "line chart" }, host);
     const allX = series.flatMap(xsOf), allY = series.flatMap(s => [...s.y, ...(s.band ? [...s.band[0], ...s.band[1]] : [])]);
@@ -219,8 +251,8 @@ export function lineChart(el, o) {
     if (st.xlabel) txt(svg, (m.l + W - m.r) / 2, Hh - 4, st.xlabel, { "text-anchor": "middle", class: "ttl" });
     if (st.ylabel) txt(svg, 0, 0, st.ylabel, { "text-anchor": "middle", class: "ttl", transform: `translate(12,${(m.t + Hh - m.b) / 2}) rotate(-90)` });
     for (const r of st.refs || []) {
-      if (r.y != null) { svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(r.y), y2: Y(r.y), stroke: P.mute2, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, W - m.r - 2, Y(r.y) - 4, r.label, { "text-anchor": "end" }); }
-      if (r.x != null) { svgEl("line", { x1: X(r.x), x2: X(r.x), y1: m.t, y2: Hh - m.b, stroke: r.color || P.mute2, "stroke-width": r.color ? 1.4 : 1, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, X(r.x) + 4, m.t + 10, r.label); }
+      if (r.y != null) { svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(r.y), y2: Y(r.y), stroke: resolve(r.color) || P.mute2, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, W - m.r - 2, Y(r.y) - 4, r.label, { "text-anchor": "end" }); }
+      if (r.x != null) { svgEl("line", { x1: X(r.x), x2: X(r.x), y1: m.t, y2: Hh - m.b, stroke: resolve(r.color) || P.mute2, "stroke-width": r.color ? 1.4 : 1, "stroke-dasharray": "3 3" }, svg); if (r.label) txt(svg, X(r.x) + 4, m.t + 10, r.label); }
     }
     const ok = (xv, yv) => Number.isFinite(xv) && Number.isFinite(yv) && (!st.xlog || xv > 0) && (!st.ylog || yv > 0);
     const clip = svgEl("clipPath", { id: (st._cid = st._cid || "c" + Math.random().toString(36).slice(2)) }, svgEl("defs", {}, svg));
@@ -240,7 +272,7 @@ export function lineChart(el, o) {
       if (s.dots || s.points) xs.forEach((xv, i) => { if (ok(xv, s.y[i])) svgEl("circle", { cx: X(xv), cy: Y(s.y[i]), r: s.r || 3, fill: s.color, stroke: P.surface, "stroke-width": 1, opacity: s.points ? .85 : 1 }, gg); });
       return gg;
     });
-    cursorLine = svgEl("line", { y1: m.t, y2: Hh - m.b, stroke: P.accent, "stroke-width": 1.25, opacity: 0 }, svg);
+    cursorLine = svgEl("line", { y1: m.t, y2: Hh - m.b, stroke: P.fg, "stroke-width": 1.25, "stroke-dasharray": "2 2", opacity: 0 }, svg);
     if (st.cursor != null) api.setCursor(st.cursor);
     // hover: crosshair + every series' value at the nearest x
     const cross = svgEl("line", { y1: m.t, y2: Hh - m.b, stroke: P.fg, "stroke-width": 1, opacity: 0 }, svg);
@@ -293,7 +325,7 @@ export function scatter(el, o) {
   const cv = h("canvas"); el.replaceChildren(cv);
   let st = { height: 320, size: 3.5, ...o }, proj = null, hl = null, hov = null;
   const colorAt = i => {
-    if (st.color) return typeof st.color === "string" ? st.color : st.color[i];
+    if (st.color) return resolve(typeof st.color === "string" ? st.color : st.color[i]);
     if (st.category) return catColor(st.category[i]);
     if (st.value) { const [lo, hi] = st.range || extent(st.value); return rgbToCss(mapOf(st.map)((st.value[i] - lo) / ((hi - lo) || 1))); }
     return P.interior;
@@ -368,7 +400,7 @@ export function barChart(el, o) {
   function draw(W) {
     host.replaceChildren();
     const Hh = st.height, L = st.labels.length;
-    const series = st.series || [{ name: st.name || "", values: st.values, color: st.color || P.ink2 }];
+    const series = (st.series || [{ name: st.name || "", values: st.values, color: st.color || P.ink2 }]).map(s => ({ ...s, color: resolve(s.color) }));
     const all = [...series.flatMap(s => s.values), ...(st.overlay ? st.overlay.values : []), 0];
     const yr = st.yrange || pad(extent(all), .06);
     const m = { l: st.ylabel ? 50 : 38, r: 6, t: 6, b: (st.xlabel ? 34 : 18) + (st.compact ? -4 : 0) };
@@ -382,7 +414,7 @@ export function barChart(el, o) {
     series.forEach((s, si) => s.values.forEach((v, i) => {
       if (!Number.isFinite(v)) return;
       const x = m.l + i * bw + gap / 2 + si * sw, y = Y(v), hgt = Math.abs(y - y0);
-      const col = (st.colors && ns === 1 ? st.colors[i] : s.color) || catColor(si);
+      const col = resolve(st.colors && ns === 1 ? st.colors[i] : s.color) || catColor(si);
       const r = svgEl("rect", { x: x.toFixed(2), y: Math.min(y, y0).toFixed(2), width: Math.max(.8, sw - (ns > 1 ? .5 : 0)).toFixed(2), height: Math.max(.5, hgt).toFixed(2), fill: col, rx: Math.min(1.5, sw / 4) }, svg);
       r.addEventListener("pointermove", ev => showTip(ev.clientX, ev.clientY, st.tooltip ? st.tooltip(i, si) :
         tipRows(st.labels[i], [{ name: s.name || st.ylabel || "value", value: yfmt(v), color: col, shape: "square" }, ...(st.overlay ? [{ name: st.overlay.name || "overlay", value: yfmt(st.overlay.values[i]), color: st.overlay.color || P.fg }] : [])])));
@@ -407,33 +439,6 @@ export function barChart(el, o) {
   }
   const sz = sized(el, draw);
   return { el, update(d) { st = { ...st, ...d }; sz.redraw(); }, destroy() { sz.disconnect(); el.replaceChildren(); } };
-}
-
-// barMultiples(el, {labels, panels: [{title, values, color?, sub?, overlay?: number[]}], yrange (shared; required
-//                   for honest comparison), overlayName?, valueName?, height?: 96, panelWidth?: 180})
-// Small multiples of bars over the same categories (e.g. one panel per cluster, bars over boundary neurons).
-export function barMultiples(el, o) {
-  el.classList.add("chart");
-  let st = { height: 96, panelWidth: 180, ...o }, charts = [];
-  function build() {
-    charts.forEach(c => c.destroy()); charts = [];
-    const grid = h("div", { class: "bars-multi", style: { "--panel-w": st.panelWidth + "px" } });
-    el.replaceChildren(grid);
-    st.panels.forEach((p, k) => {
-      const box = h("div");
-      box.append(h("div", { class: "bm-title" }, h("i", { class: "u-mk dot", style: { "--sw": p.color || catColor(k) } }), h("span", { html: p.title || `panel ${k + 1}` })));
-      if (p.sub) box.append(h("div", { class: "bm-sub", html: p.sub }));
-      const c = h("div"); box.append(c); grid.append(box);
-      charts.push(barChart(c, { labels: st.labels, values: p.values, color: p.color || catColor(k), yrange: st.yrange, height: st.height, compact: true, legend: false, name: st.valueName,
-        overlay: p.overlay ? { values: p.overlay, name: st.overlayName } : null, labelEvery: st.labelEvery }));
-    });
-    if (st.legend !== false && st.panels.some(p => p.overlay)) {
-      const lg = legend({ items: [{ label: st.valueName || "value", color: P.ink2, shape: "square" }, { label: st.overlayName || "overlay", color: P.fg, shape: "dot" }] });
-      lg.el.classList.add("chart-legend"); el.append(lg.el);
-    }
-  }
-  build();
-  return { el, update(d) { st = { ...st, ...d }; build(); }, destroy() { charts.forEach(c => c.destroy()); el.replaceChildren(); } };
 }
 
 // ---------------------------------------------------------------- image grid
@@ -486,7 +491,7 @@ export function imageGrid(el, o) {
         cv.getContext("2d").drawImage(img, (idx % cols) * tileW, Math.floor(idx / cols) * tileH, tileW, tileH, 0, 0, tileW, tileH);
       }
       if (st.labels?.[i] != null) tile.append(h("span", { class: "ig-lab" }, st.labels[i]));
-      if (st.colors?.[i]) tile.append(h("i", { class: "ig-sw", style: { "--sw": st.colors[i] } }));
+      if (st.colors?.[i]) tile.append(h("i", { class: "ig-sw", style: { "--sw": resolve(st.colors[i]) } }));
       tile.classList.toggle("sel", sel === i);
       tile.addEventListener("pointermove", ev => { st.onHover?.(i); if (st.tooltip) showTip(ev.clientX, ev.clientY, st.tooltip(i)); });
       tile.addEventListener("pointerleave", () => { st.onHover?.(null); hideTip(); });
@@ -497,6 +502,7 @@ export function imageGrid(el, o) {
     st._range = range;
   }
   const ready = build();
+  window.addEventListener("palettechange", () => { if (el.isConnected) build(); });
   return {
     el, ready,
     update(d) { st = { ...st, ...d }; return build(); },
@@ -559,3 +565,97 @@ export function filmstrip(el, o) {
 }
 const PLAY = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4.5 2.6v10.8L13 8z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx=".8" fill="currentColor"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx=".8" fill="currentColor"/></svg>';
+
+// ---------------------------------------------------------------- rank-one tiles: Y'Y = sum_a f_a f_a'
+// tiles(el, {factors: Float32Array[] (each length n: neuron a's response f_a over the n data points),
+//            colors?: css[] (neuron identity; default catColor), labels?: string[], map?: "div" | "seq",
+//            range?: [lo, hi] (default: one symmetric range over all tiles and the sum), sum?: true (append "= Σ"),
+//            target?: Float32Array (n*n, e.g. K; appended after the sum as "≈ K"), targetLabel?: "K",
+//            tile?: 64 (px), onHover?(a | null), onClick?(a), tooltip?(a)})
+// Each tile is the outer product f_a f_a^T drawn as an n x n heatmap with the neuron's colour as a bar underneath:
+// "a neuron's rank-one tile". highlight(a) frames one tile (linked views); update({...}) redraws.
+export function tiles(el, o) {
+  el.classList.add("chart");
+  const wrap = h("div", { class: "tiles" }); el.replaceChildren(wrap);
+  let st = { tile: 64, sum: true, map: "div", targetLabel: "K", ...o }, hl = null, cells = [];
+  const outer = f => { const n = f.length, out = new Float32Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out[i * n + j] = f[i] * f[j]; return out; };
+  function paint(cv, a, n, range) {
+    cv.width = n; cv.height = n;
+    const table = lut(st.map), ctx = cv.getContext("2d"), im = ctx.createImageData(n, n), d = im.data, [lo, hi] = range, k = 255 / ((hi - lo) || 1);
+    for (let p = 0; p < n * n; p++) { const q = Math.max(0, Math.min(255, Math.round((a[p] - lo) * k))) * 4; d[4 * p] = table[q]; d[4 * p + 1] = table[q + 1]; d[4 * p + 2] = table[q + 2]; d[4 * p + 3] = 255; }
+    ctx.putImageData(im, 0, 0);
+  }
+  function build() {
+    const F = st.factors || [], n = F[0]?.length || 0; if (!n) { wrap.replaceChildren(); return; }
+    const outs = F.map(outer), total = new Float32Array(n * n);
+    outs.forEach(a => { for (let p = 0; p < a.length; p++) total[p] += a[p]; });
+    let range = st.range;
+    if (!range) { let m = 0, lo = Infinity, hi = -Infinity; for (const a of [...outs, total, ...(st.target ? [st.target] : [])]) for (const v of a) { m = Math.max(m, Math.abs(v)); lo = Math.min(lo, v); hi = Math.max(hi, v); } range = st.map === "div" ? [-m || -1, m || 1] : [lo, hi]; }
+    wrap.style.setProperty("--tile", st.tile + "px");
+    wrap.replaceChildren(); cells = [];
+    const cell = (arr, label, color, a) => {
+      const cv = h("canvas"), c = h("div", { class: "tile" + (a == null ? " agg" : "") }, cv, color ? h("i", { class: "tile-sw", style: { "--sw": color } }) : null, label ? h("span", { class: "tile-lab", html: label }) : null);
+      paint(cv, arr, n, range);
+      if (a != null) {
+        c.addEventListener("pointerenter", () => st.onHover?.(a));
+        c.addEventListener("pointermove", ev => { if (st.tooltip) showTip(ev.clientX, ev.clientY, st.tooltip(a)); });
+        c.addEventListener("pointerleave", () => { st.onHover?.(null); hideTip(); });
+        c.addEventListener("click", () => st.onClick?.(a));
+        cells[a] = c;
+      }
+      return c;
+    };
+    outs.forEach((a, i) => { if (i) wrap.append(h("span", { class: "tile-op" }, "+")); wrap.append(cell(a, st.labels?.[i] ?? `f${sub1(i)}f${sub1(i)}ᵀ`, resolve(st.colors?.[i]) ?? catColor(i), i)); });
+    if (st.sum) { wrap.append(h("span", { class: "tile-op" }, "=")); wrap.append(cell(total, "YᵀY", null, null)); }
+    if (st.target) { wrap.append(h("span", { class: "tile-op" }, "≈")); wrap.append(cell(st.target, st.targetLabel, null, null)); }
+    renderMath(wrap);
+    if (hl != null) cells[hl]?.classList.add("sel");
+    st._range = range;
+  }
+  const sub1 = i => String(i + 1).split("").map(c => "₀₁₂₃₄₅₆₇₈₉"[+c]).join("");
+  build();
+  window.addEventListener("palettechange", () => { if (el.isConnected) build(); });
+  return {
+    el,
+    update(d) { st = { ...st, ...d }; build(); },
+    highlight(a) { hl = a; cells.forEach((c, i) => c?.classList.toggle("sel", i === a)); wrap.classList.toggle("has-sel", a != null); },
+    get range() { return st._range; },
+    destroy() { el.replaceChildren(); },
+  };
+}
+
+// ---------------------------------------------------------------- small multiples
+// smallMultiples(el, {items: any[], render(box, item, i) -> chart | void, title?(item, i) -> html, sub?(item, i) -> html,
+//                     minWidth?: 180 (px per panel), shared?: html (one line under the grid, e.g. "shared colour range"),
+//                     onHover?(i | null)})
+// A grid of equal panels, one per item; each panel gets a title, an optional sub-line and an empty box that
+// render() fills (with a heatmap, a line chart, a ring plot, ...). Always give the panels one shared scale and
+// say so in `shared` or the caption. Returns {cells: [{el, box, chart}], update(items), highlight(i)}.
+export function smallMultiples(el, o) {
+  el.classList.add("chart");
+  let st = { minWidth: 180, ...o }, cells = [];
+  function build() {
+    cells.forEach(c => c.chart?.destroy?.());
+    const grid = h("div", { class: "multiples", style: { "--panel-w": st.minWidth + "px" } });
+    el.replaceChildren(grid);
+    cells = st.items.map((it, i) => {
+      const box = h("div", { class: "mp-box" });
+      const t = st.title ? h("div", { class: "mp-title", html: st.title(it, i) }) : null;
+      const s2 = st.sub ? h("div", { class: "mp-sub", html: st.sub(it, i) }) : null;
+      const cellEl = h("div", { class: "mp-cell" }, t, s2, box);
+      if (st.onHover) { cellEl.addEventListener("pointerenter", () => st.onHover(i)); cellEl.addEventListener("pointerleave", () => st.onHover(null)); }
+      grid.append(cellEl);
+      return { el: cellEl, box, chart: null };
+    });
+    if (st.shared) el.append(h("div", { class: "mp-shared", html: st.shared }));
+    renderMath(el);
+    cells.forEach((c, i) => { c.chart = st.render(c.box, st.items[i], i) || null; });
+  }
+  build();
+  return {
+    el, get cells() { return cells; },
+    update(d) { st = { ...st, ...d }; build(); },
+    highlight(i) { cells.forEach((c, k) => c.el.classList.toggle("sel", k === i)); },
+    destroy() { cells.forEach(c => c.chart?.destroy?.()); el.replaceChildren(); },
+  };
+}
