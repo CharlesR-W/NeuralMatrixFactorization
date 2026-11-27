@@ -1,16 +1,20 @@
 // Section "intro" (Introduction). Contract: DESIGN.md section 2.
 // The schematic: one circuit with three dials. Each dial row reads  brain meaning — dial — circuit part — factorization
 // meaning; hovering a row lights its parts, clicking a dial turns it. Underneath, the three outputs (f-I curve,
-// learning rules, receptive fields) follow the settings; the receptive-field line names the certified result from the
-// lab's preset grid (data/presets.json) or gives the grid's reason when the combination is not certified.
+// learning rules, receptive fields) follow the settings; the receptive-field line names what the validated state of
+// the preset grid (data/presets.json) learns, or gives the grid's reason when the combination is not offered.
 import * as ui from "./ui.js";
 import { svgEl, sized } from "./charts.js";
 import { P } from "./palette.js";
+import { DIALS } from "./sections.js";
 
 // Rows top to bottom follow the circuit: lateral weights (top), neurons, inputs (bottom).
-const DIALS = [
+//   level: the row's height in the circuit (3 = M on top, 1 = x at the bottom), for the drawing only
+//   n:     the dial's number from sections.js DIALS (1, 2, 3 top to bottom), for the badge, labels and grid areas
+// The row's hover group is its URL key (data-row="p|c|m"); data-dial is the shell's badge attribute.
+const ROWS = [
   {
-    id: "p", key: "penalty", num: 3, role: "M", part: "M", name: "the normalization",
+    id: "p", key: "penalty", level: 3, role: "M", part: "M",
     brain: "Homeostatic terms of the plasticity rule", fact: "The regularizer or normalization",
     settings: [
       { id: "decay", label: "decay", brain: "Lateral weights decay towards zero as they learn.", fact: "A quadratic penalty on $M$: fit $Y^\\top Y$ to the matrix (projection).", grid: "decay", g: "M" },
@@ -19,7 +23,7 @@ const DIALS = [
     ],
   },
   {
-    id: "c", key: "constraint", num: 2, role: "y", part: "y", name: "the factor constraint",
+    id: "c", key: "constraint", level: 2, role: "y", part: "y",
     brain: "The neuron's nonlinearity and activity cost", fact: "The admissible factors",
     settings: [
       { id: "signed", label: "linear", brain: "Linear neurons: responses of either sign.", fact: "Signed factors, $Y$ unconstrained.", grid: "signed", fi: "$y_a = q_a/M_{aa}$" },
@@ -29,7 +33,7 @@ const DIALS = [
     ],
   },
   {
-    id: "m", key: "matrix", num: 1, role: "x", part: "x", name: "the matrix",
+    id: "m", key: "matrix", level: 1, role: "x", part: "x",
     brain: "Input statistics", fact: "The matrix being factorized",
     settings: [
       { id: "geometric", label: "geometric", brain: "Stimuli count as similar when they look alike.", fact: "$K = X^\\top X$", grid: "geometric" },
@@ -37,16 +41,16 @@ const DIALS = [
       { id: "predictive", label: "predictive", brain: "Stimuli count as similar when they predict alike.", fact: "$cGG^\\top$: two pasts are similar when they predict alike (features and scale fixed offline).", grid: "predictive" },
     ],
   },
-];
+].map(r => { const d = DIALS.find(q => q.key === r.key); return { ...r, n: d.n, name: d.name }; });
 const DEFAULT = { m: "geometric", c: "nonneg", p: "decay" };
 
-// What the certified states learn, in words (MATH.md 4.1-4.7; measured items carry their qualifier).
+// What the validated states learn, in words (MATH.md 4.1-4.7; measured items carry their qualifier).
 const RESULT = {
   "ring.geometric.signed.decay": "The principal subspace, fixed up to a rotation of the neurons; in these ring runs every field spreads over the whole ring.",
   "ring.geometric.signed.whiten": "Whitening: the same principal subspace with a flat output spectrum.",
   "ring.geometric.signed.p1_5": "The $p$-family: the same subspace with output spectrum $\\sigma^{p-1}$ (here $p = 1.5$; the rule is not local).",
   "ring.shifted.signed.decay": "Signed factors of the shifted similarity.",
-  "ring.geometric.nonneg.decay": "Seven evenly spaced bumps that tile the ring (in these runs; positivity alone does not guarantee even tiling).",
+  "ring.geometric.nonneg.decay": "In these runs, seven evenly spaced bumps that tile the ring.",
   "ring.shifted.nonneg.decay": "Narrower bumps that tile the ring: the shift pushes distant pairs below zero (in these runs).",
   "ring.geometric.l1.decay": "In these ring runs, live units have single bumps of either sign; one run of five lost a unit.",
   "ring.geometric.nonneg_l1.decay": "Narrower nonnegative bumps (a chosen solution, started from the dense tiling).",
@@ -61,10 +65,10 @@ export async function init(root, ctx) {
   try { grid = (await fetch("data/presets.json").then(r => r.json())).hero_grid || []; } catch (e) { console.warn("intro: presets.json not loaded", e); }
 
   const st = {};
-  const read = q => DIALS.forEach(d => { const v = q.get(d.id); st[d.id] = d.settings.some(s => s.id === v) ? v : DEFAULT[d.id]; });
+  const read = q => ROWS.forEach(d => { const v = q.get(d.id); st[d.id] = d.settings.some(s => s.id === v) ? v : DEFAULT[d.id]; });
   read(ctx.params);
   const setting = d => d.settings.find(s => s.id === st[d.id]);
-  const write = () => ctx.setParams(Object.fromEntries(DIALS.map(d => [d.id, st[d.id] === DEFAULT[d.id] ? null : st[d.id]])));
+  const write = () => ctx.setParams(Object.fromEntries(ROWS.map(d => [d.id, st[d.id] === DEFAULT[d.id] ? null : st[d.id]])));
 
   // ---------------------------------------------------------------- layout
   slot.replaceChildren();
@@ -74,13 +78,13 @@ export async function init(root, ctx) {
   const circBox = ui.h("div", { class: "is-circuit", "aria-hidden": "true" });
   box.append(circBox);
   const rows = {};
-  for (const d of DIALS) {
+  for (const d of ROWS) {
     const knob = ui.h("button", { type: "button", class: "is-knob-btn" });
     const bText = ui.h("span", { class: "is-cur" }), fText = ui.h("span", { class: "is-cur" });
-    const brain = ui.h("div", { class: `is-brain is-b${d.num}`, "data-dial": d.id }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.brain }), bText));
-    const kcell = ui.h("div", { class: `is-knob is-k${d.num}`, "data-dial": d.id, style: { "--rc": `var(--c-${d.role})` } }, knob,
-      ui.h("span", { class: "is-dname", html: `<b>${d.num}</b> ${d.name}` }));
-    const fact = ui.h("div", { class: `is-fact is-f${d.num}`, "data-dial": d.id }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.fact }), fText));
+    const rc = { "--rc": `var(--c-${d.role})` };
+    const brain = ui.h("div", { class: `is-brain is-b${d.n}`, "data-row": d.id, style: rc }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.brain }), bText));
+    const kcell = ui.h("div", { class: `is-knob is-k${d.n}`, "data-row": d.id, style: rc }, knob, ui.h("span", { class: "is-dname" }));
+    const fact = ui.h("div", { class: `is-fact is-f${d.n}`, "data-row": d.id, style: rc }, ui.h("div", { class: "is-txt" }, ui.h("span", { class: "is-k", text: d.fact }), fText));
     box.append(brain, kcell, fact);
     rows[d.id] = { brain, kcell, fact, knob, bText, fText };
     knob.addEventListener("click", () => { const i = d.settings.findIndex(s => s.id === st[d.id]); st[d.id] = d.settings[(i + 1) % d.settings.length].id; write(); draw(); focusRow(d.id); });
@@ -95,8 +99,8 @@ export async function init(root, ctx) {
   const oFi = ui.h("div", { class: "is-oval" }), oRule = ui.h("div", { class: "is-oval" }), oField = ui.h("div", { class: "is-oval" });
   const fiBox = ui.h("div", { class: "is-fi" });
   const out = ui.h("div", { class: "is-out" },
-    ui.h("div", { class: "is-obox", "data-dial": "c" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Inference dynamics" }), ui.h("span", { class: "mute", text: "fast: the neuron's response curve" })), ui.h("div", { class: "is-orow" }, fiBox, oFi)),
-    ui.h("div", { class: "is-obox", "data-dial": "p" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Plasticity rule" }), ui.h("span", { class: "mute", text: "slow: Hebbian W, anti-Hebbian M" })), oRule),
+    ui.h("div", { class: "is-obox", "data-row": "c" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Inference dynamics" }), ui.h("span", { class: "mute", text: "fast: the response curve" })), ui.h("div", { class: "is-orow" }, fiBox, oFi)),
+    ui.h("div", { class: "is-obox", "data-row": "p" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Plasticity rule" }), ui.h("span", { class: "mute", text: "slow: Hebbian W, anti-Hebbian M" })), oRule),
     ui.h("div", { class: "is-obox is-ofield" }, ui.h("div", { class: "is-ohead" }, ui.h("span", { text: "Receptive fields" }), ui.h("span", { class: "mute", text: "what the circuit learns here" })), oField));
   box.append(out);
   slot.append(box);
@@ -111,7 +115,7 @@ export async function init(root, ctx) {
     // row centres from the layout: in the wide layout the three dial rows; else fixed thirds
     const wide = getComputedStyle(box).getPropertyValue("--is-wide").trim() === "1";
     const top = circBox.getBoundingClientRect().top;
-    const yOf = n => { if (!wide) return H * [0.82, 0.5, 0.2][n - 1]; const r = rows[DIALS.find(d => d.num === n).id].kcell.getBoundingClientRect(); return r.top + r.height / 2 - top; };
+    const yOf = lv => { if (!wide) return H * [0.82, 0.5, 0.2][lv - 1]; const r = rows[ROWS.find(d => d.level === lv).id].kcell.getBoundingClientRect(); return r.top + r.height / 2 - top; };
     const yX = yOf(1), yY = yOf(2), yM = yOf(3);
     const xs = Array.from({ length: NI }, (_, i) => W * (0.24 + 0.64 * i / (NI - 1))), ys = Array.from({ length: NO }, (_, a) => W * (0.32 + 0.48 * a / (NO - 1)));
     const g = (part) => svgEl("g", { class: "is-part", "data-part": part }, svg);
@@ -139,8 +143,8 @@ export async function init(root, ctx) {
     for (const x of xs) svgEl("rect", { x: x - 8, y: yX - 8, width: 16, height: 16, rx: 2, fill: P.surface, stroke: P.role.x, "stroke-width": 2 }, gX);
     svgEl("text", { x: W * 0.14, "text-anchor": "middle", y: yX + 4, class: "is-sym", fill: P.roleText.x }, gX).textContent = "x";
     if (wide) {   // connectors from the circuit's edges to its parts, one per row
-      for (const [n, y] of [[1, yX], [2, yY], [3, yM]]) {
-        const d = DIALS.find(q => q.num === n);
+      for (const [lv, y] of [[1, yX], [2, yY], [3, yM]]) {
+        const d = ROWS.find(q => q.level === lv);
         const gl = svgEl("g", { class: "is-part is-conn", "data-part": d.part }, svg);
         svgEl("line", { x1: 0, y1: y, x2: W * 0.07, y2: y, stroke: P.role[d.role], "stroke-width": 1.2 }, gl);
         svgEl("line", { x1: W * 0.92, y1: y, x2: W, y2: y, stroke: P.role[d.role], "stroke-width": 1.2 }, gl);
@@ -152,29 +156,29 @@ export async function init(root, ctx) {
   function focusRow(id) { focus = id; applyFocus(); }
   function applyFocus() {
     box.classList.toggle("has-focus", focus != null);
-    box.querySelectorAll("[data-dial]").forEach(el => el.classList.toggle("is-on", el.dataset.dial === focus));
-    const part = focus ? DIALS.find(d => d.id === focus).part : null;
+    box.querySelectorAll("[data-row]").forEach(el => el.classList.toggle("is-on", el.dataset.row === focus));
+    const part = focus ? ROWS.find(d => d.id === focus).part : null;
     svg.querySelectorAll(".is-part").forEach(el => el.classList.toggle("is-on", el.dataset.part === part || (part === "M" && el.dataset.part === "M")));
   }
 
   // ---------------------------------------------------------------- state -> text
   function draw() {
-    for (const d of DIALS) {
+    for (const d of ROWS) {
       const s = setting(d), r = rows[d.id], i = d.settings.indexOf(s);
       r.bText.innerHTML = s.brain; r.fText.innerHTML = s.fact;
       r.knob.replaceChildren(knobSvg(d, i));
-      r.knob.setAttribute("aria-label", `Dial ${d.num}, ${d.name}: ${s.label}. Click to turn it to ${d.settings[(i + 1) % d.settings.length].label}.`);
-      r.kcell.querySelector(".is-dname").innerHTML = `<b>${d.num}</b> ${d.name}<span class="is-set">${s.label}</span>`;
+      r.knob.setAttribute("aria-label", `Dial ${d.n}, ${d.name}: ${s.label}. Click to turn it to ${d.settings[(i + 1) % d.settings.length].label}.`);
+      r.kcell.querySelector(".is-dname").innerHTML = `${ui.dialBadgeHtml(d.n)} ${d.name}<span class="is-set">${s.label}</span>`;
     }
-    const c = setting(DIALS[1]), p = setting(DIALS[0]), m = setting(DIALS[2]);
-    oFi.innerHTML = `${c.fi}<div class="is-small">Net drive $q_a = (Wx)_a - \\theta_a - \\sum_{b\\ne a} M_{ab}y_b$: input less the adaptive bias and inhibition from the other neurons. The self-weight sets the gain, $1/M_{aa}$.</div>`;
+    const row = id => ROWS.find(d => d.id === id), c = setting(row("c")), p = setting(row("p")), m = setting(row("m"));
+    oFi.innerHTML = `${c.fi}<div class="is-small">$q_a$: input less bias and the other neurons' inhibition; gain $1/M_{aa}$.</div>`;
     fiBox.replaceChildren(fiIcon(c.id));
     const xin = m.id === "predictive" ? "\\tilde x" : "x";
     oRule.innerHTML = `$\\Delta W \\propto y${xin}^\\top - W$<br>$\\Delta M \\propto yy^\\top - ${p.g}$` + (m.id === "shifted" ? `<br>$\\Delta\\theta \\propto \\alpha\\, y - \\theta$` : "")
-      + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term uses only the two neurons a synapse joins."}</div>`;
+      + `<div class="is-small">${p.id === "power" ? "$M^{p-1}$ needs the eigenvectors of $M$: not local." : m.id === "predictive" ? "$\\tilde x$: predictive features computed offline, where the nonlocal statistics live." : "Each term is local to its synapse."}</div>`;
     const cell = grid.find(g => g.matrix === m.grid && g.constraint === c.grid && g.penalty === p.grid);
-    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || "A certified state."}<div class="is-small"><a href="#hero?hero.preset=${encodeURIComponent(cell.state)}">Open this setting in the circuit</a> (section 2) to run it.</div>`;
-    else if (cell) oField.innerHTML = `<span class="is-nc">Not certified.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
+    if (cell && cell.state) oField.innerHTML = `${RESULT[cell.state] || ""}<div class="is-small"><a href="#hero?hero.preset=${encodeURIComponent(cell.state)}">Open this setting in the circuit below</a> to run it.</div>`;
+    else if (cell) oField.innerHTML = `<span class="is-nc">Not offered.</span> ${ui.h("span", { text: cell.reason }).outerHTML}`;
     else oField.innerHTML = `<span class="is-nc">Not available.</span>`;
     ctx.renderMath(box);
     drawCircuit();

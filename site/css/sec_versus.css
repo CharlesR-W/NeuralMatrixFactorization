@@ -1,124 +1,85 @@
 /* Section "versus": layout local to its figures. Every rule scoped under #versus. */
 #versus .versus-loading { font: 13px/1.5 var(--sans); margin: 0; }
-#versus .versus-slot > .versus-loading { min-height: 1080px; }
-#versus .versus-tslot > .versus-loading { min-height: 1100px; }
+#versus .versus-slot > .versus-loading { min-height: 700px; }
 
 /* ---------- figure 1: controls ---------- */
-#versus .versus-controls { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 340px); gap: 14px 26px; align-items: start; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+#versus .versus-controls { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, 340px); gap: 14px 26px; align-items: start; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line-2); }
 #versus .versus-controls .seg { flex-wrap: wrap; }
-#versus .versus-controls .u-field.versus-off { opacity: .45; }
-#versus .versus-ctl-right { display: grid; gap: 8px; min-width: 0; }
-#versus .versus-preset { font: 12px/1.45 var(--sans); color: var(--mute); }
-#versus .versus-preset code { font-size: 11.5px; color: var(--ink-2); }
+#versus .versus-ctl-tr { min-width: 0; }
 
 /* ---------- the two panels ---------- */
-#versus .versus-pair { display: grid; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); gap: 0; align-items: stretch; }
+#versus .versus-pair { display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); gap: 0; align-items: stretch; }
 #versus .versus-panel { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
 #versus .versus-left { border-top: 3px solid var(--c-y); }
 #versus .versus-right { border-top: 3px solid var(--fg); }
 #versus .versus-ptitle { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 #versus .versus-pk { font: 700 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
 #versus .versus-pname { font: 650 15px/1.3 var(--sans); color: var(--fg); }
-#versus .versus-eq { font-size: 15px; line-height: 1.5; min-height: 5.2em; display: grid; gap: 1px; align-content: start; overflow-x: auto; overflow-y: hidden; }
+#versus .versus-eq { font-size: 15px; line-height: 1.5; min-height: 4.6em; display: grid; gap: 1px; align-content: start; overflow-x: auto; overflow-y: hidden; }
 #versus .versus-eq > div { white-space: nowrap; }
 #versus .versus-pars { font: 12px/1.5 var(--sans); color: var(--mute); }
 #versus .versus-fitbadge { font: 600 10px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; border: 1px dashed var(--mute-2); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 4px; }
-#versus .versus-diag { min-height: 150px; }
 #versus .versus-views { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; align-items: end; margin-top: auto; }
-#versus .versus-codebox { min-width: 0; }
+#versus .versus-codebox, #versus .versus-matbox { min-width: 0; }
 #versus .versus-code { display: flex; justify-content: center; }
-#versus .versus-matbox { min-width: 0; }
 #versus .versus-matbox .chart-title { min-height: 2.6em; align-items: flex-end; }
-#versus .versus-right .versus-views { padding-top: calc(150px + 10px); }
 
-/* the badge between the panels */
-#versus .versus-badge { align-self: center; display: grid; justify-items: center; gap: 2px; text-align: center; padding: 0 6px; }
+/* the badge between the panels: the largest code difference */
+#versus .versus-badge { align-self: center; display: grid; justify-items: center; gap: 3px; text-align: center; padding: 0 8px; }
 #versus .versus-badge-sym { font: 500 40px/1 var(--serif); color: var(--mute); }
 #versus .versus-badge.is-equal .versus-badge-sym { color: var(--fg); }
-#versus .versus-badge-val { font: 650 12.5px/1.3 var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
-#versus .versus-badge-k { font: 11px/1.3 var(--sans); color: var(--mute); }
+#versus .versus-badge-val { font: 650 13px/1.3 var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
+#versus .versus-badge-k { font: 11px/1.3 var(--sans); color: var(--mute); min-height: 2.6em; }
 
-#versus .versus-stats { margin: 16px 0 6px; }
-#versus .versus-charts { --chart-min: 260px; gap: 20px 24px; margin-top: 12px; }
+#versus .versus-chart { margin-top: 14px; }
 
-/* ---------- figure 2: the correspondence ---------- */
-#versus .versus-group { border-radius: 8px; padding: 12px 14px 12px; margin-bottom: 18px; }
-#versus .versus-gA { border: 1px solid var(--line); border-top: 3px solid var(--fg); background: var(--surface); }
-#versus .versus-gB { border: 1px dashed var(--mute-2); border-top: 3px dashed var(--mute); background: var(--wash); }
-#versus .versus-ghead { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 8px; }
-#versus .versus-gk { font: 700 10.5px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--bg); background: var(--fg); padding: 0 7px; border-radius: 4px; }
-#versus .versus-gB .versus-gk { background: var(--mute); }
-#versus .versus-gt { font: 13px/1.4 var(--sans); color: var(--mute); }
-#versus .versus-colhead { display: grid; grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1.25fr) 150px; gap: 0 12px; font: 600 11px/1.4 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--mute); padding: 4px 0 6px; border-bottom: 1px solid var(--line-2); }
-#versus .versus-row { display: grid; grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1.25fr) 150px; gap: 0 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-2); font: 14px/1.5 var(--sans); color: var(--fg); }
-#versus .versus-row:last-of-type { border-bottom: 0; }
-#versus .versus-c { font-weight: 560; }
-#versus .versus-a { color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
-#versus .versus-link { display: grid; place-items: center; }
-#versus .versus-link span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 600 16px/1 var(--sans); color: var(--bg); background: var(--fg); }
-#versus .versus-link-fit span { background: transparent; color: var(--fg); border: 1.5px dashed var(--mute); }
-#versus .versus-meta { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; font: 11.5px/1.4 var(--sans); color: var(--mute); }
-#versus .versus-kind { color: var(--ink-2); font-weight: 600; width: 100%; }
-#versus .versus-tag { font: 600 9.5px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink-2); }
-#versus .versus-tag-proved { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-#versus .versus-tag-measured, #versus .versus-tag-heuristic { border-style: dashed; border-color: var(--mute-2); }
-#versus .versus-ref { font-size: 11px; }
-#versus .versus-live { font-size: 12px; padding: 1px 8px; }
-#versus .versus-gnote { font: 12.5px/1.5 var(--sans); color: var(--mute); margin: 8px 0 0; }
-
-/* forest plot */
-#versus .versus-fit { border-bottom: 1px solid var(--line-2); padding-bottom: 10px; }
-#versus .versus-forest { display: grid; gap: 0; margin: 4px 0 6px; }
-#versus .versus-frow { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 14px; align-items: center; min-height: 34px; border-bottom: 1px solid var(--line-2); }
-#versus .versus-fhead { font: 600 11px/1.4 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--mute); min-height: 26px; }
-#versus .versus-fhead .katex { text-transform: none; }
-#versus .versus-faxis { border-bottom: 0; min-height: 24px; }
-#versus .versus-fname { font: 13px/1.35 var(--sans); color: var(--fg); padding: 4px 0; }
-#versus .versus-fnote { font-size: 11.5px; color: var(--mute); }
-#versus .versus-fname .versus-live { margin-top: 2px; font-size: 11.5px; padding: 0 7px; }
-#versus .versus-fc, #versus .versus-fm { min-width: 0; }
-#versus .versus-fc svg, #versus .versus-fm svg { display: block; cursor: default; }
-#versus .versus-flab { font: 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
-#versus .versus-flab-bad { font-weight: 650; }
-#versus .versus-flegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 12px/1.5 var(--sans); color: var(--mute); margin-top: 4px; }
-#versus .versus-keyitem { display: inline-flex; gap: 6px; align-items: center; }
-#versus .versus-key { display: inline-block; flex: none; }
-#versus .versus-key-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--fg); }
-#versus .versus-key-bar { width: 16px; height: 5px; border-radius: 3px; background: var(--fg); opacity: .35; }
-#versus .versus-key-tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--fg); }
-#versus .versus-key-dia { width: 8px; height: 8px; border: 1.4px solid var(--fg); transform: rotate(45deg); }
-#versus .versus-key-band { width: 18px; height: 10px; border-radius: 3px; background: var(--c-M); opacity: .25; }
+/* ---------- figure 2: the correspondence table (static) ---------- */
+#versus .versus-tscroll { margin: 8px 0 4px; }
+#versus .versus-table { font-size: 13.5px; line-height: 1.4; }
+#versus .versus-table td, #versus .versus-table tbody th[scope="row"] { padding-top: 5px; padding-bottom: 5px; }
+#versus .versus-table thead th { font-size: 12.5px; color: var(--mute); }
+#versus .versus-table thead th a { color: inherit; }
+#versus .versus-table thead th:nth-child(1) { width: 23%; }
+#versus .versus-table thead th:nth-child(2) { width: 41%; }
+#versus .versus-table thead th:nth-child(3) { width: 28%; }
+#versus .versus-table tbody th[scope="row"] { font-weight: 600; color: var(--fg); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-2); padding: 6px 8px; }
+#versus .versus-table td { color: var(--ink-2); }
+#versus .versus-table td:last-child { font-size: 12px; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#versus .versus-rule { display: block; font-weight: 400; font-size: 12.5px; color: var(--mute); }
+#versus .versus-grp th { font: 650 13.5px/1.4 var(--sans); color: var(--fg); padding: 12px 8px 5px; border-bottom: 1px solid var(--fg); text-align: left; }
+#versus .versus-grp th .dial-badge { margin-right: 6px; vertical-align: -.15em; }
+#versus .versus-table tbody:first-of-type .versus-grp th { padding-top: 8px; }
+#versus .versus-table tbody tr:last-child > * { border-bottom: 0; }
 
 @media (max-width: 1000px) {
   #versus .versus-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  #versus .versus-ctl-right { grid-column: 1 / -1; }
+  #versus .versus-ctl-tr { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   #versus .versus-pair { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   #versus .versus-badge { grid-auto-flow: column; align-items: baseline; gap: 8px; padding: 4px 0; }
   #versus .versus-badge-sym { font-size: 26px; }
-  #versus .versus-right .versus-views { padding-top: 0; }
+  #versus .versus-badge-k { min-height: 0; }
   #versus .versus-controls { grid-template-columns: minmax(0, 1fr); }
-  #versus .versus-stats { --cols: 2 !important; }
-  #versus .versus-stats.u-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #versus .versus-colhead { display: none; }
-  #versus .versus-row { grid-template-columns: 30px minmax(0, 1fr); grid-template-areas: "c c" "l a" "m m"; gap: 4px 8px; }
-  #versus .versus-row > .versus-c { grid-area: c; }
-  #versus .versus-row > .versus-link { grid-area: l; }
-  #versus .versus-row > .versus-a { grid-area: a; }
-  #versus .versus-row > .versus-meta { grid-area: m; }
-  #versus .versus-kind { width: auto; }
-  #versus .versus-frow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "n n" "c m"; }
-  #versus .versus-frow > :first-child { grid-area: n; }
-  #versus .versus-fhead > :first-child { display: none; }
-  #versus .versus-slot > .versus-loading { min-height: 1700px; }
-  #versus .versus-tslot > .versus-loading { min-height: 1800px; }
+  #versus .versus-slot > .versus-loading { min-height: 1300px; }
+}
+/* phones: each row of the table becomes a labelled card, so every column is reachable without scrolling */
+@media (max-width: 660px) {
+  #versus .versus-table, #versus .versus-table tbody, #versus .versus-table tr, #versus .versus-table th, #versus .versus-table td { display: block; width: auto; }
+  #versus .versus-table thead { display: none; }
+  #versus .versus-table tbody tr:not(.versus-grp) { padding: 8px 0 10px; border-bottom: 1px solid var(--line-2); }
+  #versus .versus-table tbody tr:last-child { border-bottom: 0; }
+  #versus .versus-table tbody th[scope="row"], #versus .versus-table td { border: 0; padding: 2px 0; }
+  #versus .versus-table tbody th[scope="row"] { font-size: 15px; padding-bottom: 4px; }
+  #versus .versus-table td::before { content: attr(data-label); display: block; font: 600 10.5px/1.5 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin-top: 4px; }
+  #versus .versus-table td:last-child { display: flex; gap: 8px; align-items: baseline; white-space: normal; }
+  #versus .versus-table td:last-child::before { margin: 0; }
+  #versus .versus-grp th { padding: 18px 0 6px; }
+  #versus .versus-table td .katex-display, #versus .versus-table td .katex { white-space: normal; }
+  #versus .versus-table td { overflow-wrap: anywhere; }
 }
 @media (max-width: 420px) {
   #versus .versus-views { grid-template-columns: minmax(0, 1fr); }
   #versus .versus-matbox { max-width: 160px; }
   #versus .versus-eq { font-size: 13.5px; }
 }
-#versus .versus-rnote { min-height: 150px; font: 13.5px/1.55 var(--sans); color: var(--ink-2); padding: 10px 12px; border-left: 2px solid var(--line); align-self: stretch; display: block; box-sizing: border-box; }
-#versus .versus-right .versus-views { padding-top: 0; }
-@media (max-width: 760px) { #versus .versus-rnote { min-height: 0; } }

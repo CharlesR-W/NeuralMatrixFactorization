@@ -15,17 +15,6 @@ export function panel(cls, titleHtml, subHtml) {
   return { el, body, title };
 }
 
-// Input chips (the ledger's grammar): ["W", "M", "+β", ...]; a leading "+" marks extra information.
-export function chips(list) {
-  const el = ui.h("span", { class: "ro-in" });
-  for (const c of list) {
-    if (c === "W" || c === "M") el.append(ui.h("i", { class: "ro-c", "data-r": c, text: c }));
-    else if (c === "+family") el.append(ui.h("i", { class: "ro-c ro-fam", text: "family" }));
-    else el.append(ui.h("i", { class: "ro-c ro-x", text: c.replace(/^\+/, "") }));
-  }
-  return el;
-}
-
 export const mat = a => E.Mat.from(a);
 export function maxAbs(a) { let s = 0; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > s) s = v; } return s; }
 export function maxAbsDiff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i] - b[i]); if (v > s) s = v; } return s; }
@@ -35,22 +24,6 @@ export function secondMoment(X) {
   const C = L.matmulABt(X, X);
   for (let i = 0; i < C.a.length; i++) C.a[i] /= X.c;
   return C;
-}
-
-// Top-k block P_k C P_k and the eigenvalues of C (descending).
-export function principalBlock(C, k) {
-  const { w, V } = L.eigh(C), d = C.r;
-  const idx = range(d).sort((i, j) => w[j] - w[i]);
-  const out = new E.Mat(d, d);
-  for (const c of idx.slice(0, k)) for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) out.a[i * d + j] += w[c] * V.a[i * d + c] * V.a[j * d + c];
-  return { block: out, eigs: idx.map(c => w[c]) };
-}
-
-// P_W C P_W with P_W = W'(WW')^-1 W
-export function rowSpaceBlock(W, C) {
-  const Z = L.solve(L.matmulABt(W, W), W);           // k x d
-  const P = L.matmulAtB(W, Z);                       // d x d
-  return L.matmul(L.matmul(P, C), P);
 }
 
 // Eigenvalues (descending) of the symmetric part of a square matrix.

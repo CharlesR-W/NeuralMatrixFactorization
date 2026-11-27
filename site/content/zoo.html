@@ -2,29 +2,9 @@
 <header class="sec-head">
   <p class="sec-kicker">Presets</p>
   <h2>A zoo of factorizations</h2>
-  <p class="lede">Each card is one certified setting of the three dials: what the neurons learned, the objective, the rule with the changed term marked, and what the weights reveal.</p>
+  <p class="lede">Eight settings of the three dials, each with what the neurons learned, the objective, and the rule with the changed term marked; open any of them in the circuit.</p>
 </header>
 
-<p>The cards are grouped by which dial moved away from the baseline, the PCA subspace (geometric similarity, signed neurons, lateral decay). On the live cards the thumbnail is the lab's batch reference run for seed 0 at its end, and the button opens the setting in the circuit of <a href="#hero">section 2</a>. All presets use unit gains, $\beta=\gamma=1$. <span class="hz-chg-key">Marked terms</span> are the ones that differ from the baseline. The last group shows settings that failed or are not offered, with a statistic or a labelled replay, and why.</p>
+<p>All use unit gains, $\beta=\gamma=1$; the baseline is the PCA subspace.</p>
 
-<h3 id="zoo-base">The baseline</h3>
-<div class="zoo-grid wide" data-slot="zoo-base"></div>
-
-<h3 id="zoo-penalty">Turn the synaptic penalty: same subspace, another spectrum</h3>
-<p>For signed outputs without a shift, every global minimiser keeps the top-$k$ input subspace and has output variances $s_i=\gamma(\sigma_i/\beta)^{p-1}$ (proved, given a gap after the $k$-th input variance). Only $p=1$ and $p=2$ give local rules.</p>
-<div class="zoo-grid wide" data-slot="zoo-penalty"></div>
-
-<h3 id="zoo-constraint">Turn the activity constraint: the factors change shape</h3>
-<p>On the ring code, rectified neurons learn localized bumps that tile the circle, and a threshold narrows them. These are measured on the shipped datasets with seven neurons; positivity alone did not give an even tiling with nine.</p>
-<div class="zoo-grid wide" data-slot="zoo-constraint"></div>
-
-<h3 id="zoo-matrix">Turn the matrix: another similarity is factorized</h3>
-<div class="zoo-grid wide" data-slot="zoo-matrix"></div>
-
-<h3 id="zoo-two">Two dials at once, and the predictive controls</h3>
-<p>The predictive demo feeds the ordinary circuit features computed offline, so the nonlocal statistics live in that step. Its two controls keep the circuit and change only the matrix.</p>
-<div class="zoo-grid wide" data-slot="zoo-two"></div>
-
-<h3 id="zoo-fail">Does not work, or not offered</h3>
-<p>Some settings failed in the lab's runs and some were never certified. The ones that are dial settings stay greyed out in the circuit, with their reason; here is what happened to each.</p>
-<div class="zoo-grid wide" data-slot="zoo-fail"></div>
+<div class="zoo-grid wide" data-slot="zoo-grid"></div>

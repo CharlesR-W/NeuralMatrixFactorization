@@ -3,12 +3,10 @@
 //                     threshold-linear), drawn in currentColor
 //   dotChart(el, o)   a dot strip / scatter in SVG with filled ("certified") and hollow ("measured elsewhere") points,
 //                     optional range bars, optional log y, clickable points, tooltips, theme-aware
-//   fetchJSON(path)   fetch with a readable error
 import * as ui from "./ui.js";
 import { svgEl, scale, niceTicks, logTicks, sized } from "./charts.js";
 import { P, resolve } from "./palette.js";
 
-export const fetchJSON = p => fetch(p).then(r => { if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); });
 export const range = n => Array.from({ length: n }, (_, i) => i);
 export const DEG = 180 / Math.PI;
 

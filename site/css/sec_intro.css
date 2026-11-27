@@ -1,15 +1,18 @@
 /* Section "intro": the thesis line and the three-dial schematic. Every rule scoped under #intro. */
-#intro .intro-thesis { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 10px; font: 15px/1.35 var(--sans); margin: 1.2em 0 1.5em; }
+#intro .intro-thesis { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 10px; font: 15px/1.35 var(--sans); margin: 1em 0 1.2em; }
 #intro .it-term { display: flex; flex-direction: column; gap: 3px; padding: 7px 11px 8px; border-radius: 6px; background: var(--wash); border-bottom: 2.5px solid var(--rc, var(--fg)); }
 #intro .it-term[data-k="x"] { --rc: var(--c-x); } #intro .it-term[data-k="y"] { --rc: var(--c-y); } #intro .it-term[data-k="M"] { --rc: var(--c-M); }
 #intro .it-term b { font-weight: 620; color: var(--fg); }
 #intro .it-term i { font: italic 13px/1.2 var(--serif); color: var(--mute); }
-#intro .it-term.it-out { flex: 1 1 220px; background: transparent; border: 1px solid var(--line); border-bottom: 2.5px solid var(--fg); }
+#intro .it-term.it-out { flex: 1 1 180px; background: transparent; border: 1px solid var(--line); border-bottom: 2.5px solid var(--fg); }
 #intro .it-op { align-self: center; color: var(--mute); font-size: 18px; }
+@media (min-width: 1100px) { #intro .intro-thesis { flex-wrap: nowrap; justify-content: center; } }   /* one line across the wide measure */
 
-#intro .intro-loading { font: 13px/1.5 var(--sans); margin: 0; min-height: 560px; }
+#intro .intro-nw { white-space: nowrap; }
+#intro .intro-trust { font: 15px/1.5 var(--sans); color: var(--ink-2); }   /* a meta note, not argument */
+#intro .intro-loading { font: 13px/1.5 var(--sans); margin: 0; min-height: 520px; }
 #intro .is-grid { --is-wide: 1; display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(170px, 210px) minmax(0, 1fr);
-  grid-template-areas: "hb hk hc hf" "b3 k3 c f3" "b2 k2 c f2" "b1 k1 c f1" "o o o o"; grid-template-rows: auto repeat(3, minmax(112px, auto)) auto; font: 14px/1.45 var(--sans); }
+  grid-template-areas: "hb hk hc hf" "b1 k1 c f1" "b2 k2 c f2" "b3 k3 c f3" "o o o o"; grid-template-rows: auto repeat(3, minmax(90px, auto)) auto; font: 14px/1.45 var(--sans); }
 #intro .is-head { font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); padding-bottom: 6px; }
 #intro .is-hb { grid-area: hb; text-align: right; padding-right: 22px; } #intro .is-hk { grid-area: hk; text-align: center; }
 #intro .is-hc { grid-area: hc; text-align: center; } #intro .is-hf { grid-area: hf; padding-left: 22px; }
@@ -38,20 +41,18 @@
 #intro .is-tick { stroke: var(--mute-2); } #intro .is-tick.on { stroke: var(--rc); }
 #intro .is-ptr { stroke: var(--fg); } #intro .is-hub { fill: var(--fg); }
 #intro .is-dname { position: absolute; top: calc(50% + 28px); left: 0; right: 0; text-align: center; font: 11.5px/1.25 var(--sans); color: var(--mute); }
-#intro .is-dname b { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1.3px solid var(--rc); color: var(--fg); font: 650 10px/1 var(--sans); margin-right: 2px; }
+#intro .is-dname .dial-badge { font-size: 10px; width: 17px; height: 17px; border-width: 1.3px; vertical-align: -.15em; margin-right: 2px; }
 #intro .is-set { display: block; color: var(--fg); font-weight: 600; }
 
 #intro .is-part { transition: opacity .15s; }
-#intro .has-focus [data-dial]:not(.is-on) { opacity: .3; }
+#intro .has-focus [data-row]:not(.is-on) { opacity: .3; }
 #intro .has-focus .is-part:not(.is-on) { opacity: .18; }
 #intro .is-conn { opacity: 0; } #intro .is-conn.is-on { opacity: 1 !important; }
-#intro .is-brain.is-on::after, #intro .is-fact.is-on::before { background: var(--c-x); height: 1.5px; }
-#intro .is-b3.is-on::after, #intro .is-f3.is-on::before { background: var(--c-M); }
-#intro .is-b2.is-on::after, #intro .is-f2.is-on::before { background: var(--c-y); }
+#intro .is-brain.is-on::after, #intro .is-fact.is-on::before { background: var(--rc); height: 1.5px; }
 
-#intro .is-out { grid-area: o; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line-2); }
+#intro .is-out { grid-area: o; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-2); }
 #intro .is-obox { background: var(--wash); border-radius: 8px; padding: 10px 13px 12px; transition: opacity .15s; min-width: 0; }
-#intro .is-ohead { display: flex; flex-direction: column; margin-bottom: 7px; }
+#intro .is-ohead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-bottom: 6px; }
 #intro .is-ohead > span:first-child { font-weight: 640; }
 #intro .is-ohead .mute { font-size: 12px; }
 #intro .is-orow { display: flex; gap: 10px; align-items: flex-start; }
@@ -63,7 +64,7 @@
 
 @media (max-width: 760px) {
   #intro .is-grid { --is-wide: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px;
-    grid-template-areas: "hc hc" "c c" "k3 k3" "b3 f3" "k2 k2" "b2 f2" "k1 k1" "b1 f1" "o o"; grid-template-rows: none; }
+    grid-template-areas: "hc hc" "c c" "k1 k1" "b1 f1" "k2 k2" "b2 f2" "k3 k3" "b3 f3" "o o"; grid-template-rows: none; }
   #intro .is-hb, #intro .is-hk, #intro .is-hf { display: none; }
   #intro .is-circuit { min-height: 210px; margin-bottom: 6px; }
   #intro .is-knob { justify-content: flex-start; gap: 10px; background: none; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line-2); }

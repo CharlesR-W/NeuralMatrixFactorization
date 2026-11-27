@@ -1,20 +1,20 @@
 <!-- Section rankone: fragment owned by this section's author. Every id and data-slot starts with "rankone-". -->
 <header class="sec-head">
   <p class="sec-kicker">The basic identity</p>
-  <h2>A neuron is a rank-one factor</h2>
-  <p class="lede">Each neuron's responses over a dataset make one tile, an outer product of rank one unless the neuron is silent. The tiles add up to the Gram matrix of the population's responses, which the circuit with lateral decay fits to its target similarity.</p>
+  <h2>Each active neuron adds one rank-one tile</h2>
+  <p class="lede">An active neuron's responses over the whole dataset form one rank-one tile (a silent one adds nothing), and the tiles of all the neurons add up to the population's similarity matrix $Y^\top Y$, which the circuit with lateral decay fits to the data's similarity $K$.</p>
 </header>
 
-<p>Write the responses of $k$ neurons to $T$ stimuli as the rows of a $k\times T$ matrix $\cy{Y}$, so that row $a$ is neuron $a$'s response function $f_a$ over the dataset. Then</p>
+<p>Write the responses of $k$ neurons to $T$ stimuli as a $k\times T$ matrix $\cy{Y}$ whose row $a$ is neuron $a$'s response function $f_a$. Then</p>
 <div class="eq" id="rankone-eq-identity">$$\cy{Y}^\top \cy{Y} \;=\; \sum_{a=1}^{k} f_a f_a^\top \;\approx\; \cK{K} = X^\top X .$$</div>
-<p>Entry $(s,t)$ of the left side says how similarly the population responds to stimuli $s$ and $t$; each neuron adds its own term $f_a(s)\,f_a(t)$. The figure uses a synthetic population code on a ring and two codes that a seven-neuron circuit learned from it.</p>
+<p>Entry $(s,t)$ says how similarly the population responds to stimuli $s$ and $t$.</p>
 
 <figure class="fig card wide" id="rankone-fig-tiles">
-  <div class="fig-title">Seven neurons, seven rank-one tiles, and their sum next to the data's similarity matrix.</div>
-  <div class="fig-sub">Hover a neuron on the ring or a tile to see its tile; click a tile to take it out of the sum or put it back; hover a cell of the enlarged tile or of the three large matrices to find its two stimuli.</div>
-  <div data-slot="rankone-tiles" class="rankone-slot"><p class="mute rankone-loading">Loading the ring dataset and the two learned codes…</p></div>
-  <figcaption>By default every matrix shares one colour scale, red positive and blue negative. The two codes target the same $K$ with very different tiles: the signed code's are a constant tile and waves across the whole matrix, the nonnegative code's are bumps on the diagonal, and with all seven tiles each leaves a small residual (the Gram-error readout).</figcaption>
-  <details class="fig-details"><summary>Details</summary>Synthetic data: 16 inputs with preferred angles on a circle, 120 stimuli evenly spaced around it, each stimulus coded by smooth tuning curves and normalised so that $K_{tt}=1$ on average. The codes are the converged seed-0 states of the certified presets <code>ring.geometric.signed.decay</code> and <code>ring.geometric.nonneg.decay</code> ($k=7$, $\beta=\gamma=1$, no shift, batch learning to a learning residual of $10^{-8}$, 421 and 1772 steps). "Principal axes" is the signed code multiplied by the orthogonal matrix that diagonalises the uncentred $YY^\top$; each pair of rows with equal power (to a relative $10^{-4}$) is then rotated within the pair to cosine and sine phase. Both steps are orthogonal, so $Y^\top Y$ is unchanged to rounding error. The first row is the constant mode. Neurons of the nonnegative code are ordered by their preferred angle. "First $n$ neurons" means the first $n$ tiles of the seven-neuron code, not the code that $n$ neurons would learn.</details>
+  <div class="fig-title">Seven rectified neurons, seven rank-one tiles, and their sum next to the data's similarity.</div>
+  <div class="fig-sub">Hover a neuron or a tile to enlarge it; click a tile to take it out of the sum.</div>
+  <div data-slot="rankone-tiles" class="rankone-slot"><p class="mute rankone-loading">Loading the ring dataset and the learned code…</p></div>
+  <figcaption>Each tile is one neuron's response times itself, $f_af_a^\top$: a bump on the diagonal, because a rectified neuron adds similarity only between stimuli it responds to together. With all seven tiles the sum is close to $K$ but not equal (seven tiles cannot match it exactly); take one out and a gap opens along the diagonal.</figcaption>
+  <details class="fig-details"><summary>Details</summary>Synthetic data: 16 inputs with preferred angles on a circle, 120 stimuli evenly spaced around it, each stimulus coded by smooth tuning curves and normalised so that $K_{tt}=1$ on average. The code is the converged seed-0 state of the certified preset <code>ring.geometric.nonneg.decay</code> ($k=7$, $\beta=\gamma=1$, no shift, batch learning to a learning residual of $10^{-8}$, 1772 steps). Its neurons are ordered by their preferred angle. Every matrix shares one colour scale.</details>
 </figure>
 
 <details class="deriv" id="rankone-deriv-identity">
@@ -23,6 +23,5 @@
   <p><span class="claim">proved; verified numerically</span>With the lateral rule $\Delta M\propto yy^\top-\gamma M$ (the "decay" setting, $p=2$) the circuit's reduced objective is a Gram-matrix mismatch:</p>
   <div class="eq" id="rankone-eq-objective" data-num="1">$$J(Y)=\frac{1}{4\gamma T^2}\Big\lVert \tfrac{\gamma}{\beta}K_\alpha - Y^\top Y\Big\rVert_F^2+\langle\psi(y)\rangle+\text{const},$$</div>
   <p>with $K_\alpha=K-\alpha\mathbf 1\mathbf 1^\top$ and $\psi$ the activity constraint. Here $\beta=\gamma=1$ and $\alpha=0$, so the target is $K$ itself. This is the similarity-matching objective of Pehlevan, Sengupta and Chklovskii (MATH.md 2.1.2).</p>
-  <p><span class="claim">proved</span>For any orthogonal $Q$, $(QY)^\top(QY)=Y^\top Q^\top Q Y=Y^\top Y$: with signed responses, the individual neurons are fixed only up to a rotation, which is why the learned signed code is a seed-dependent mixture and the principal-axes view is an equally good set of neurons (MATH.md 4.1). With $Y\ge0$ the only orthogonal maps that keep every code nonnegative are permutations, so arbitrary rotations are no longer a symmetry; this does not by itself make the nonnegative factorization unique (MATH.md 4.3).</p>
   <p><span class="claim">proved</span>A sum of $k$ tiles has rank at most $k$, and the ring's $K$ has more than seven nonzero eigenvalues, so some residual must remain. A nonnegative code's Gram matrix is in addition completely positive, with cp-rank at most $k$.</p>
 </details>

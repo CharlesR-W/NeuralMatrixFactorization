@@ -1,29 +1,12 @@
 /* Section "zoo": the preset cards. Every rule is scoped under #zoo. */
-#zoo .zoo-grid { margin: .6em 0 2em; }
-#zoo .zoo-grid:empty { min-height: 380px; }
-#zoo h3 { margin-top: 1.6em; }
-#zoo .hz-chg, #zoo .hz-chg-key { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px; padding: 0 2px; }
+#zoo .zoo-grid { margin: .6em 0 1em; }
+#zoo .zoo-grid:empty { min-height: 900px; }
+#zoo .hz-chg { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px; padding: 0 2px; }
 #zoo .zoo-tex .hz-chg { padding: 0 1px; }
-#zoo .zoo-gist { margin: 0; font: 12.5px/1.45 var(--sans); color: var(--ink-2); }
-#zoo .zoo-gist .katex { font-size: 1em; }
-#zoo .zoo-thumb { position: relative; }
+#zoo .zoo-thumb { position: relative; aspect-ratio: 2 / 1; }
+#zoo .zoo-forms .zoo-kv { grid-template-columns: 54px minmax(0, 1fr); gap: 6px; }
 #zoo .zoo-thumb .chart.ring { display: flex; justify-content: center; }
-#zoo .zoo-thumb > .chart:not(.ring) { padding: 4px 10px 0 0; }
 #zoo .zoo-thumb-wait { font: 13px var(--sans); }
 #zoo .zoo-card.zoo-active { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
 #zoo .zoo-card.zoo-active .zoo-load { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 #zoo .zoo-card.zoo-active .zoo-load::after { content: ""; }
-#zoo .zoo-fail .zoo-thumb { background: repeating-linear-gradient(45deg, var(--wash) 0 6px, var(--surface) 6px 12px); }
-#zoo .zoo-fail .zoo-title { color: var(--ink-2); }
-#zoo .zoo-stat { display: grid; place-items: center; gap: 2px; text-align: center; padding: 8px; font-family: var(--sans); }
-#zoo .zoo-stat b { font: 650 26px/1.1 var(--sans); color: var(--fg); }
-#zoo .zoo-stat span { font: 12px/1.3 var(--sans); color: var(--mute); }
-#zoo .zoo-why { font: 12.5px/1.45 var(--sans); color: var(--ink-2); }
-#zoo .zoo-why .katex { font-size: 1em; }
-#zoo .zoo-noload { justify-self: start; align-self: end; margin-top: 6px; font: 12px/1.3 var(--sans); color: var(--mute); }
-#zoo .zoo-how { grid-column: span 3; align-self: start; font: 13px/1.5 var(--sans); color: var(--ink-2); padding: 4px 4px 4px 18px; border-left: 1px solid var(--line); }
-#zoo .zoo-how p { margin: 0 0 8px; }
-#zoo .zoo-how .zoo-how-t { font: 650 12px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
-#zoo .zoo-how b { color: var(--fg); font-weight: 620; }
-#zoo .zoo-how .katex { font-size: 1em; }
-@media (max-width: 1000px) { #zoo .zoo-how { grid-column: 1 / -1; border-left: 0; padding-left: 0; } }
