@@ -27,7 +27,9 @@ export function ringPlot(el, o) {
   const colorOfField = a => Array.isArray(st.colors) ? resolve(st.colors[a]) : st.colors === "angle" ? angleColor(prefOf(st.fields[a])) : catColor(a);
 
   function draw(W) {
-    const S = Math.min(st.size, W), ctx = hidpi(cv, S, S), cx = S / 2, cy = S / 2, R = S / 2 - (st.angleTicks ? 20 : 8);
+    const S = Math.min(st.size, W), pad = st.angleTicks ? 20 : 8;
+    if (S < 2 * pad + 8) return;   // a container caught mid-layout at a few pixels wide: nothing sensible to draw
+    const ctx = hidpi(cv, S, S), cx = S / 2, cy = S / 2, R = S / 2 - pad;
     const F = st.fields || [], signed = st.signed ?? F.some(f => f.some(v => v < 0));
     let m = st.range || 0; if (!m) for (const f of F) for (const v of f) m = Math.max(m, Math.abs(v)); m = m || 1;
     const base = signed ? R * 0.6 : R * 0.5, amp = signed ? R * 0.38 : R * 0.48;
