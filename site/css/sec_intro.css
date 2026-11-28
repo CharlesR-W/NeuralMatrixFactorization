@@ -34,7 +34,7 @@
 }
 
 /* ---------- figure 2: the gallery rows ---------- */
-#intro .intro-gal { min-height: 790px; }
+#intro .intro-gal { min-height: 260px; }
 #intro .en-rows { display: grid; gap: 0; font-family: var(--sans); }
 #intro .en-head-row, #intro .en-row {
   display: grid; align-items: start; column-gap: 6px;

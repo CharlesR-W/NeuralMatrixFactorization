@@ -123,11 +123,20 @@ async function gallery(slot, detailsEl, ctx) {
     const host = ui.h("div", { class: "en-slot" });
     list.append(host);
     host.addEventListener("entryload", writeDetails);
-    return entries.attempt(host, id, e => { entries.row(host, e, { ...ROWS[id], name: e.task, id: ctx.idOf(`row-${id}`) }); got[id] = e; }, `the ${id} example`);
+    return entries.attempt(host, id, e => { entries.row(host, e, { ...ROWS[id], name: NAME[id], id: ctx.idOf(`row-${id}`) }); got[id] = e; }, `the ${id} example`);
   });
+  const hosts = [...list.querySelectorAll(":scope > .en-slot")];
   await Promise.all(jobs);
   writeDetails();
+  // One application at a time (tabs), to keep the figure short; the field guide's links pick one ("gallery:show").
+  const items = entries.ORDER.map((id, i) => ({ id, label: TAB[id] || id, panel: hosts[i] }));
+  const t = ui.tabs({ items, label: "the five applications", value: ctx.param("g", "compression"), onChange: v => ctx.setParams({ g: v }, { keepAnchor: true }) });
+  list.before(t.el);
+  ctx.on("gallery:show", id => { t.set(id); ctx.setParams({ g: id }, { keepAnchor: true }); });
+  ctx.onParams(p => t.set(p.g || "compression"));
 }
+const NAME = { compression: "Compressing", grouping: "Grouping", parts: "Finding parts", unmixing: "Unmixing", dynamics: "Predicting" };
+const TAB = { compression: "Compressing · PCA", grouping: "Grouping · k-means", parts: "Finding parts · NMF", unmixing: "Unmixing · ICA", dynamics: "Predicting · CCA" };
 
 export async function init(root, ctx) {
   templateFigure(ctx.slot("template"));

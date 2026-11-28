@@ -924,7 +924,9 @@ Since the rebuild of 2026-11-27 (after tag `v2-short`) the page puts matrix fact
 reference shelf, no section numbers. "Plan section N" in the headings of this file is the numbering of the long
 page (tag `v1-long`). What each round removed, and where its claim lives here, is listed in `docs/DEPRECATED.md`.
 
-- Part I, the template (no neurons). `intro`: 0.1 (the template figure, a bars toy factorized exactly), 0.7 and
+- Part I, the template (no neurons). `why` (static field guide; added 2026-11-28): no claim of the page rests on
+  it; its uses are cited in its figure's Details (`why-sources`), its pictures are schematic (`lab/why_figures.py`),
+  and "factorization is a very general ability" is stated as the authors' reading (heuristic). `intro`: 0.1 (the template figure, a bars toy factorized exactly), 0.7 and
   0.8 (the gallery of five reference methods: PCA, k-means, NMF, nonnegative ICA, CCA; the unmixing row also
   12.4), dropdown `intro-deriv-glrm` 0.1, 0.7, 0.8. `alternate`: 0.2 (Lloyd's algorithm with the conventions of
   0.2.3; dropdown `alternate-deriv-als`), 0.6 (where inference and learning are named).

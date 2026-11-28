@@ -1,6 +1,7 @@
 /* Section "cookbook" (WP1): the grid of recipe cards (js/entries.js). Every rule is scoped under #cookbook. */
 #cookbook .ck-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; font-family: var(--sans); min-height: 1200px; }
 #cookbook .ck-grid:has(.en-head) { min-height: 0; }
+#cookbook .ck-grid.tabbed { display: block; }
 #cookbook .ck-loading { grid-column: 1 / -1; margin: 0; font: 14px var(--sans); }
 #cookbook .en-card { grid-column: span 2; container: card / inline-size; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 70px; }

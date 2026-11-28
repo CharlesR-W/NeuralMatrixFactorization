@@ -461,6 +461,7 @@ async function route({ force = false } = {}) {
   if (now.anchor !== to) history.replaceState(history.state, "", hashOf(to, now.params));
   if (target.matches("details")) target.open = true;
   for (let d = target.parentElement?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  for (let p = target.closest('[role="tabpanel"]'); p; p = p.parentElement?.closest('[role="tabpanel"]')) p._reveal?.();   // ui.tabs
   requestAnimationFrame(() => {
     if (stale()) return;
     target.scrollIntoView({ block: "start" });

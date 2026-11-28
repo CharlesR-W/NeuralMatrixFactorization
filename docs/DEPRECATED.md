@@ -16,6 +16,17 @@ or `git show v1-long:site/js/<file>` (and the same for `site/content/` and `site
 item is still in `docs/MATH.md`, in the section given, unless the entry says otherwise. Round 2 comes first below,
 then round 1, then the candidates to bring back from either round.
 
+## Round 3: the beginner's opening and tabs (2026-11-28)
+
+Nothing was removed outright. Moved or condensed:
+- `intro`: the lede's second sentence (the list of uses) and the paragraph "The same template underlies recommender
+  systems, topic models, spectral clustering … computing such factorizations quickly." were cut; both are now said,
+  for beginners, by the new `why` section (field guide of five illustrated problems, and the numerical-linear-algebra
+  paragraph `why-nla`).
+- The gallery (`intro-fig-gallery`), the three dial figures (`dials-fig-*`) and the cookbook cards now show one at a
+  time under tabs (`ui.tabs`); all content is unchanged. Old anchors still land, opening the right tab.
+- The masthead's first case point links to `#why` instead of `#intro`.
+
 ## Round 2: the factorization-first rebuild (from `v2-short`)
 
 ### What the page is now

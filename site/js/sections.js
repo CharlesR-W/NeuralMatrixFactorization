@@ -43,7 +43,8 @@ export const DIALS = [
 ];
 
 export const SECTIONS = [
-  { id: "intro", nav: "The template", part: "tmpl" },
+  { id: "why", nav: "Why factorize", part: "tmpl" },
+  { id: "intro", nav: "Two tables", part: "tmpl" },
   { id: "alternate", nav: "Two steps", part: "tmpl" },
   { id: "hero", nav: "The circuit", part: "circ" },
   { id: "dials", nav: "Three dials", part: "circ" },
@@ -65,7 +66,7 @@ export const PAGES = [
   { id: "learning", file: "index.html", nav: "What the synapses learn", title: TITLE,
     subtitle: "Matrix factorization as the basic abstraction for what neurons learn.",
     case: [
-      { href: "#intro", text: "One viewpoint, approximating a table by a product of two, links compression, grouping, finding parts, unmixing and prediction." },
+      { href: "#why", text: "One viewpoint, approximating a table by a product of two, links compression, grouping, finding parts, unmixing and prediction." },
       { href: "#hero", text: "A circuit with only local rules divides the work the same way: settling activity infers the codes, synaptic change learns. No loss function is stored anywhere." },
       { href: "#cookbook", text: "Its physiological settings are an algorithm's parameters, and circuits compose into pipelines for several known factorizations." },
     ],

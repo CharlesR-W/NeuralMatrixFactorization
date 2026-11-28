@@ -14,6 +14,13 @@ import { rail, panelHead, finalState, dataset, stateOf, outputVariances, targetT
 export async function init(root, ctx) {
   await Promise.all([normCard(ctx), shapeCard(ctx), matrixCard(ctx)]);
   for (const el of ctx.$$(".dials-panels")) ctx.renderMath(el);
+  // One dial at a time (tabs), to keep the section short; links to a figure open its tab (main.js, ui.tabs).
+  const figs = [["norm", 1, "normalization"], ["shape", 2, "factor shape"], ["matrix", 3, "the similarity table"]]
+    .map(([key, n, name]) => ({ id: key, label: `${ui.dialBadgeHtml(n)} ${name}`, panel: ctx.$(`#dials-fig-${key}`) })).filter(it => it.panel);
+  const t = ui.tabs({ items: figs, label: "the three dials", value: ctx.param("d", "norm"), onChange: v => ctx.setParams({ d: v }, { keepAnchor: true }) });
+  t.el.classList.add("wide", "dials-tabs");
+  figs[0].panel.before(t.el);
+  ctx.onParams(p => t.set(p.d || "norm"));
 }
 
 const lower = s => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);   // keep acronyms ("PCA whitening")

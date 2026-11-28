@@ -704,3 +704,41 @@ export function scrolly(el, o = {}) {
     destroy() { io.disconnect(); },
   };
 }
+
+// ---------------------------------------------------------------- tabs
+// tabs({ items: [{ id, label (html), panel (Element), thumb? (Element) }], value, onChange, label, parent }):
+// a tab strip that shows one panel at a time, to keep a figure of several parallel examples short. Panels stay in
+// the DOM (hidden), so anything inside them keeps its state. Arrow keys move between tabs (ARIA tabs pattern).
+// Returns { el (the strip), get, set(id) }; set does not call onChange.
+export function tabs(o) {
+  const strip = h("div", { class: "u-tabs", role: "tablist", "aria-label": o.label || "" });
+  let val = o.value ?? o.items[0].id;
+  // a link that lands inside a panel (location.hash names it or an element in it) opens that panel
+  const anchor = decodeURIComponent(location.hash.slice(1).split("?")[0] || "");
+  const landed = anchor && o.items.find(it => it.panel.id === anchor || it.panel.querySelector(`[id="${anchor.replace(/"/g, "")}"]`));
+  if (landed) val = landed.id;
+  const btns = o.items.map((it, i) => {
+    const pid = it.panel.id || (it.panel.id = nextId("tabpanel"));
+    const b = h("button", { type: "button", role: "tab", class: "u-tab", id: nextId("tab"), "aria-controls": pid },
+      it.thumb ? h("span", { class: "u-tab-th", "aria-hidden": "true" }, it.thumb) : null, h("span", { class: "u-tab-l", html: it.label }));
+    it.panel.setAttribute("role", "tabpanel"); it.panel.setAttribute("aria-labelledby", b.id);
+    it.panel._reveal = () => { if (val !== it.id) { set(it.id); o.onChange?.(val); } };   // main.js, on a link into it
+    b.addEventListener("click", () => { if (val !== it.id) { set(it.id); o.onChange?.(val); } });
+    b.addEventListener("keydown", e => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const n = o.items[(i + d + o.items.length) % o.items.length];
+      set(n.id); o.onChange?.(val); btns[o.items.indexOf(n)].focus();
+    });
+    strip.append(b); return b;
+  });
+  const set = id => {
+    if (!o.items.some(it => it.id === id)) return;
+    val = id;
+    o.items.forEach((it, i) => { const on = it.id === id; btns[i].setAttribute("aria-selected", String(on)); btns[i].tabIndex = on ? 0 : -1; it.panel.hidden = !on; });
+  };
+  set(val);
+  renderMath(strip);
+  return put({ el: strip, get: () => val, set }, o.parent);
+}

@@ -105,7 +105,8 @@ section by name and link ("the circuit above", `<a href="#dials-fig-norm">the no
 
 | part | id | nav label | heading (h2): the section's question |
 |---|---|---|---|
-| I · The template | `intro` | The template | What is a matrix factorization for? |
+| I · The template | `why` | Why factorize | Why care about matrix factorization? |
+| | `intro` | Two tables | What is a matrix factorization? |
 | | `alternate` | Two steps | How is a factorization computed? |
 | II · The circuit | `hero` | The circuit | Can neurons take these two steps? |
 | | `dials` | Three dials | What chooses which factorization the circuit computes? |
@@ -128,7 +129,7 @@ Dividers are not focusable and have no id. Blurbs (verbatim in `sections.js`):
 (`index.html`). `main.js` builds the page named by `<body data-page>` and fills the masthead's title, subtitle, case
 (`case: [{href, text}]`, the numbered list `ol.case`) and byline note from its entry; `index.html` carries the same
 text so nothing flashes. The case, verbatim: 1. "One viewpoint, approximating a table by a product of two, links
-compression, grouping, finding parts, unmixing and prediction." (`#intro`) 2. "A circuit with only local rules divides
+compression, grouping, finding parts, unmixing and prediction." (`#why`) 2. "A circuit with only local rules divides
 the work the same way: settling activity infers the codes, synaptic change learns. No loss function is stored
 anywhere." (`#hero`) 3. "Its physiological settings are an algorithm's parameters, and circuits compose into
 pipelines for several known factorizations." (`#cookbook`) A section that carries one of the three says so in a
@@ -395,6 +396,12 @@ The scrolly (sticky figure with scrolling captions, `ui.scrolly`) is still avail
 figures use step chips.
 
 ## 5. The shared components
+
+**Tabs (`ui.tabs`, added 2026-11-28).** Parallel examples that a reader compares one at a time are shown as tabs, one
+panel visible: the field guide (`why`, key `why.p`), the gallery (`intro`, `intro.g`), the three dial figures
+(`dials`, `dials.d`) and the cookbook (`cookbook`, `cookbook.r`). Panels stay in the DOM; a link to any id inside a
+hidden panel opens its tab (`main.js` calls the panel's `_reveal`, and `ui.tabs` reads the landing anchor on
+creation). Build the tabs after the panels have drawn, so charts size while visible. Without JS every panel shows.
 
 All of them: colours only from tokens; redraw on `palettechange` or style SVG through CSS classes; work at 390 px;
 no hover-only information (every hover has a tap and focus equivalent that persists until another selection); every

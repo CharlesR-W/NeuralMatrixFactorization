@@ -1,0 +1,42 @@
+/* Section "why": the field guide's cards and their schematic pictures. Every rule is scoped under #why. */
+#why .why-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+#why .why-grid.tabbed { display: block; }
+#why .why-card { display: grid; gap: 8px; align-content: start; font: 14.5px/1.55 var(--sans); color: var(--ink-2); }
+@container fig (min-width: 760px) {
+  #why .why-grid.tabbed .why-card:not([hidden]) { grid-template-columns: 360px minmax(0, 1fr); column-gap: 32px; }
+  #why .why-grid.tabbed .why-card > .why-svg { grid-row: 1 / span 6; grid-column: 1; }
+  #why .why-grid.tabbed .why-card > :not(.why-svg) { grid-column: 2; }
+}
+#why .why-name { font: 600 17px/1.3 var(--serif); color: var(--fg); }
+#why .why-alg { display: block; font: 500 12.5px/1.4 var(--sans); color: var(--mute); margin-top: 2px; }
+#why .why-card p { margin: 0; }
+#why .why-ask { color: var(--fg); }
+#why .why-use { font-size: 13.5px; }
+#why .why-go { justify-self: start; font-size: 13px; }
+#why .why-svg { width: 100%; max-width: 360px; height: auto; display: block; }
+
+/* the pictures (lab/why_figures.py): ink and categorical colours only, so both themes work */
+.why-svg .why-pt { fill: var(--mute); }
+.why-svg .why-c0 { fill: var(--c-cat-0); } .why-svg .why-c1 { fill: var(--c-cat-1); }
+.why-svg .why-c2 { fill: var(--c-cat-2); } .why-svg .why-c3 { fill: var(--c-cat-3); }
+.why-svg .why-c6 { fill: var(--c-cat-6); }
+.why-svg .why-part { stroke: var(--surface); stroke-width: 1; }
+.why-svg .why-cross { stroke: var(--fg); stroke-width: 2.2; fill: none; }
+.why-svg .why-arrow { stroke: var(--ink-2); stroke-width: 1.4; fill: none; }
+.why-svg .why-strong { stroke: var(--fg); stroke-width: 2.4; }
+.why-svg .why-ahp { fill: var(--ink-2); }
+.why-svg .why-axis { stroke: var(--axis); stroke-width: 1; }
+.why-svg .why-tick { stroke: var(--fg); stroke-width: 1; opacity: .55; }
+.why-svg .why-t { fill: var(--ink-2); font: 500 11px var(--sans); }
+.why-svg .why-small { font-size: 10.5px; fill: var(--mute); }
+.why-svg .why-big { font-size: 18px; fill: var(--ink-2); }
+.why-svg .why-wave { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.why-svg .why-c0s { stroke: var(--c-cat-0); } .why-svg .why-c1s { stroke: var(--c-cat-1); }
+.why-svg .why-mix { stroke: var(--mute-2); stroke-width: 1; }
+.why-svg .why-px { fill: var(--wash); } .why-svg .why-px-noise { fill: var(--mute-2); opacity: .55; } .why-svg .why-px-on { fill: var(--c-cat-0); }
+.why-svg .why-brace { stroke: var(--mute); fill: none; }
+.why-svg .why-dial { stroke: var(--mute); fill: none; stroke-width: 1.5; }
+.why-svg .why-strong-line { stroke: var(--c-cat-0); stroke-width: 2.4; }
+.why-svg .why-link { stroke: var(--mute-2); stroke-width: 1; }
+.why-svg .why-orbit { stroke: var(--c-cat-0); stroke-opacity: .3; fill: none; stroke-width: 1; }
+.why-svg .why-ball { fill: var(--c-cat-0); }

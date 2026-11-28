@@ -1,7 +1,7 @@
 <!-- Section alternate (WP2): Lloyd's algorithm one move at a time. Every id and data-slot starts with "alternate-". -->
 <header class="sec-head">
   <h2>How is a factorization computed?</h2>
-  <p class="lede">One common way alternates two steps, named by what they hold fixed. Inference: with the patterns fixed, find each sample's code (k-means: its nearest centre). Learning: with the codes fixed, update the patterns (k-means: each centre to the mean of its points); for squared error this needs only two averages, samples times codes and codes times codes. In a circuit the first step is fast, the second slow.</p>
+  <p class="lede">One common way alternates two steps, each holding one table fixed. Inference: with the patterns fixed, find each sample's code (k-means: its nearest centre). Learning: with the codes fixed, update the patterns (k-means: move each centre to the mean of its points). Later, in a circuit, the first step will be fast and the second slow.</p>
 </header>
 <figure class="fig card wide" id="alternate-fig-kmeans">
   <div class="fig-title fig-q">What do the two steps do, one at a time?</div>

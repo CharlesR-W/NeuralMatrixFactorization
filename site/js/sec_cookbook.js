@@ -130,4 +130,12 @@ export async function init(root, ctx) {
   });
   await Promise.all(jobs);
   writeDetails();
+  // One recipe at a time (tabs), to keep the section short; every card takes the full width.
+  const items = entries.ORDER.map(id => ({ id, label: TAB[id], panel: grid.querySelector(`#${ctx.idOf(id)}`) })).filter(it => it.panel);
+  items.forEach(it => it.panel.classList.add("en-wide"));
+  grid.classList.add("tabbed");
+  const t = ui.tabs({ items, label: "the five recipes", value: ctx.param("r", "compression"), onChange: v => ctx.setParams({ r: v }, { keepAnchor: true }) });
+  grid.before(t.el);
+  ctx.onParams(p => t.set(p.r || "compression"));
 }
+const TAB = { compression: "PCA", grouping: "k-means", parts: "NMF", unmixing: "Nonnegative ICA", dynamics: "CCA of a movie" };

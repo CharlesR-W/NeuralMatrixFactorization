@@ -1,7 +1,7 @@
 <!-- Section intro (WP1): what a matrix factorization is for, before any neuron. Every id and data-slot starts with "intro-". -->
 <header class="sec-head">
-  <h2>What is a matrix factorization for?</h2>
-  <p class="lede">A factorization approximates a table built from data by the product of two tables: a few patterns, and how much of each pattern every sample uses. Changing the table, or what the patterns and amounts may look like, gives compression, grouping or finding parts; related methods unmix signals or link a movie's past to its future.</p>
+  <h2>What is a matrix factorization?</h2>
+  <p class="lede">A low-rank factorization describes a table of data by two smaller tables: a few patterns, and how much of each pattern every sample uses. The toy below makes the two tables concrete; the gallery after it works the five problems of the field guide on data.</p>
 </header>
 
 <figure class="fig card wide" id="intro-fig-template">
@@ -12,19 +12,18 @@
   <details class="fig-details"><summary>Details</summary>Sixteen images of $6\times6$ pixels, each the sum of two or three of six bars two pixels thick (three horizontal, three vertical), in amounts from 0.5 to 1.0 in steps of 0.1; generated in the page from a fixed seed. Column $t$ of $X$ is image $t$ read row by row; column $a$ of $A$ is pattern $a$; column $t$ of $Y$ holds image $t$'s amounts. All images and patterns share one colour scale. Pointing at an image (or a column of $X$ or $Y$) writes it as a sum of patterns; pointing at a pattern (a column of $A$, or a row of $Y$) counts the images that use it. The product $AY$ is the sum of six layers, each a pattern times its row of amounts.</details>
 </figure>
 
-<p>Udell and colleagues develop this template as generalized low-rank models, which cover many methods; the gallery shows five related uses, each computed by its textbook algorithm. Asking each sample to use only a few patterns gives sparse coding; the circuit's <a href="#dials-fig-shape">sparse setting</a> below adds the same kind of cost.</p>
 
 <figure class="fig wide" id="intro-fig-gallery">
   <div class="fig-title fig-q">What can factorizations do?</div>
+  <div class="fig-sub">Pick a problem, then read its row in order: the data, the table that is factored, what the textbook algorithm finds, and what it means.</div>
   <div data-slot="intro-gallery" class="intro-gal"></div>
-  <figcaption>Read each row left to right: the data, the table that is factored, what the textbook algorithm finds, drawn in the data's own terms, and what it means. For unmixing and dynamics only the codes are drawn.</figcaption>
+  <figcaption>What comes out is drawn in the data's own terms; for unmixing and predicting only the codes are drawn.</figcaption>
   <details class="fig-details"><summary>Details</summary>Loaded from the lab's files in <code>data/cookbook/</code>.</details>
 </figure>
 
-<p>The same template underlies recommender systems, topic models, spectral clustering and much of statistics and signal processing, and numerical linear algebra, randomized or not, is in large part the craft of computing such factorizations quickly.</p>
-
 <details class="deriv" id="intro-deriv-glrm">
   <summary>The five problems as formulas</summary>
+  <p>Udell and colleagues develop this template as generalized low-rank models, which cover many methods. Asking each sample to use only a few patterns gives sparse coding; the circuit's <a href="#dials-fig-shape">sparse setting</a> later adds the same kind of cost.</p>
   <p><span class="claim">cited</span>The template (Udell, Horn, Zadeh and Boyd 2016, "Generalized low rank models"): $X\approx AY$ with $X$ of size $d\times T$ (samples as columns), patterns $A$ ($d\times k$) and codes $Y$ ($k\times T$), so $x_t\approx\sum_j y_{jt}a_j$ and $AY=\sum_j a_jY_{j\cdot}$, a sum of $k$ layers of rank at most one. It is fitted as $\min_{A,Y}\langle\ell(x,Ay)\rangle+\langle\psi(y)\rangle+r(A)$; the loss $\ell$, the constraints or costs $\psi$ on the codes and $r$ on the patterns, and the table $X$ choose the method. Fitting $X$ itself is uncentred; fitting $X-\bar x\mathbf 1^\top$ is centred. With a free offset, the two coincide for unrestricted, unpenalised codes, not in general for constrained or penalised ones (<a href="https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md" target="_blank" rel="noopener">MATH.md</a> 0.1).</p>
   <p><span class="claim">proved</span><b>PCA.</b> Rank $k$, no constraint: $\min\lVert X-AY\rVert_F^2$. The principal axes are the top eigenvectors of the (centred or uncentred) second-moment matrix; the gallery's points have exactly zero mean, so the two agree. An axis with a simple eigenvalue is fixed up to sign, and within a repeated eigenvalue any orthonormal basis will do. An orthonormal basis of the top-$k$ subspace may be rotated freely, $(AQ,Q^\top Y)$. An unrestricted product $AY$ is unchanged by any invertible change of basis, $(AG,G^{-1}Y)$, and when $AY$ has rank $k$ these are all its factorizations with inner dimension $k$ (<a href="https://github.com/CharlesR-W/NeuralMatrixFactorization/blob/main/docs/MATH.md" target="_blank" rel="noopener">MATH.md</a> 0.7).</p>
   <p><span class="claim">cited</span><b>k-means.</b> The same squared error with each column of $Y$ one-hot: $\min_{\mu,z}\sum_t\lVert x_t-\mu_{z_t}\rVert^2$, so the patterns are the group centres (Udell et al. §3.2, "quadratic clustering").</p>
