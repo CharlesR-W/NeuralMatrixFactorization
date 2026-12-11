@@ -63,6 +63,9 @@ body.scrolled .topbar-title, body[data-view="kit"] .topbar-title { display: bloc
 .secnav-toggle:hover { border-color: var(--mute-2); color: var(--fg); }
 .secnav-current { display: inline-flex; gap: 7px; align-items: baseline; min-width: 0; overflow: hidden; }
 .secnav-current .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.talk-link { flex: none; font: 500 13px/1.3 var(--sans); color: var(--ink-2); text-decoration: none; border: 1px solid var(--line);
+  border-radius: 99px; padding: 4px 12px; background: var(--surface); }
+.talk-link:hover { color: var(--fg); border-color: var(--mute-2); }
 .theme-toggle { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
   display: grid; place-items: center; cursor: pointer; padding: 0; }
 .theme-toggle:hover { color: var(--fg); border-color: var(--mute-2); }
