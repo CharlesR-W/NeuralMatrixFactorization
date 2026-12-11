@@ -45,23 +45,25 @@ PAGES = {"A": "round0/pal2/A.html", "B": "round0/pal2/B.html", "C": "round0/pal2
          "D": "round1/pal2/D.html", "E": "round1/pal2/E.html", "F": "round1/pal2/F.html",
          "G": "round2/G.html"}
 SECTIONS = {"q": "The question", "fast": "Fast: activity solves the problem", "slow": "Slow: learning sets the problem",
-            "end": "Back to the dream"}
+            "pred": "An example: prediction", "end": "Back to the dream"}
 ORDER = [
     ("title", None, "main", "title"),
     # I: the question
-    ("c2a", "A", "main", "q"),
+    ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
     # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
     # over time, and the feedforward pass as a warm start
     ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6a", "D", "main", "fast"), ("w1", "B", "main", "fast"),
-    # III: learning sets that problem: the two clocks, the rules, what changing one does, what one rule set learns
-    ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"), ("m1", "D", "main", "slow"),
-    # IV: the contrast with backprop, and the return
-    ("c8a", "F", "main", "end"), ("z1", "F", "main", "end"),
+    # III: learning sets that problem: the two clocks, the rules, what changing one does
+    ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
+    # IV: one example dwelt on: past-future CCA, what it learns from a movie, and the error signal in one neuron
+    ("cca", "G", "main", "pred"), ("m1", "D", "main", "pred"), ("g1", "D", "main", "pred"),
+    # V: the contrast with backprop, the whiteboard sketch redrawn as a cascade of operations, and the return
+    ("c8a", "F", "main", "end"), ("wb2", "G", "main", "end"), ("z1", "F", "main", "end"),
     # backups
     ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
     ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
     ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6b", "D", "backup", "backup"),
-    ("c4b", "B", "backup", "backup"), ("g1", "D", "backup", "backup"), ("p1", "C", "backup", "backup"),
+    ("c4b", "B", "backup", "backup"), ("p1", "C", "backup", "backup"),
     ("ik2", "E", "backup", "backup"), ("c7b", "E", "backup", "backup"), ("c7a", "E", "backup", "backup"),
     ("e2", "F", "backup", "backup"),
 ]
@@ -70,6 +72,11 @@ CITES = {
     # the mention that rate models of this kind are in everyday research use at population scale
     "d2": [["Neural mass models: OHBM 2023 course, Connectome-based Models of Brain Dynamics, part 9", "https://www.youtube.com/watch?v=IBQmIxze_kc"]],
     "nm": ["Wilson & Cowan 1972"],
+    # the whiteboard sketch these two slides redraw
+    "wb": [["“What if not Circuits” (2026)", "https://charlesr-w.github.io/crw-blog/What-if-not-Circuits/"]],
+    "wb2": [["“What if not Circuits” (2026)", "https://charlesr-w.github.io/crw-blog/What-if-not-Circuits/"]],
+    "cca": ["Hotelling 1936", ["Zenari et al. 2026, Self-supervised learning of local predictive directions as a neural computation",
+                               "https://arxiv.org/abs/2611.07809"]],
     "c6b": ["“Astra's no-CoT limits track speculative depth, not step count” (LessWrong)",
             "“Astra appears to perform belief-propagation-like inference without CoT” (LessWrong)",
             "nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
@@ -91,6 +98,10 @@ EDITS = {
     # ik2: the closed form is the settled value
     "ik2": [('<tspan dy="0.0">Δq = J</tspan>', '<tspan dy="0.0">Δq* = J</tspan>', 1),
             ('<tspan dy="6.5">λ = J</tspan>', '<tspan dy="6.5">λ* = J</tspan>', 1)],
+    # the idea as an equation: the feedforward pass is the first term, each round of settling adds the next
+    "w1": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">y* = M<tspan baseline-shift="super" font-size="12">−1</tspan>Wx  =  <tspan style="fill:#f3ead7">Wx</tspan><tspan style="fill:#e5687a"> + (I − M)Wx + (I − M)²Wx + ⋯</tspan></text></svg>""", 1)],
+    # each unit moves by its own mismatch
+    "c6a": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">ẏ = <tspan style="fill:#ffb454">Wx − My</tspan></text></svg>""", 1)],
     "c7a": [(">Response curve = constraint</text>", ">Response curves from penalties and constraints</text>", 1)],
     # p1 opens the second part: say what the slide is for
     "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],

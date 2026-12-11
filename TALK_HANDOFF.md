@@ -34,30 +34,37 @@ uv run --with playwright python tools/check_talk.py http://<page-server>/site OU
 
 ## Order
 
-Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the author's: first how the fast dynamics solves a problem (including the warm-start reading), then how the slow dynamics sets the problem to be solved.  Four sections; the section name shows above each title and the marks at top right show which of the four is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
+Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the author's: first how the fast dynamics solves a problem (including the warm-start reading), then how the slow dynamics sets the problem to be solved.  Five sections; the section name shows above each title and the marks at top right show which of the five is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
 
 | # | id | title | data |
 |---|---|---|---|
 | 0 | title | Neurons as distributed optimizers | |
 | | | **I · The question** | |
 | 1 | c2a | The dream of neural Darwinism | schematic |
+| 2 | wb | What if not circuits? | schematic (new): the whiteboard sketch from the author's post, redrawn; footer link to the post |
 | | | **II · Fast: activity solves the problem** | |
-| 2 | d2 | Synapses set the problem, activity solves it | drawn from the quadratic (new); footer link: neural mass models, OHBM course video |
-| 3 | d3 | Competition makes it one shared problem | drawn from the quadratic (new) |
-| 4 | c6a | Mismatch relaxes, locally | schematic |
-| 5 | w1 | Weights as a warm start | schematic (from backup) |
+| 3 | d2 | Synapses set the problem, activity solves it | drawn from the quadratic; footer link: neural mass models, OHBM course video |
+| 4 | d3 | Competition makes it one shared problem | drawn from the quadratic |
+| 5 | c6a | Mismatch relaxes, locally | schematic; equation added top right |
+| 6 | w1 | Weights as a warm start | schematic; equation added top right |
 | | | **III · Slow: learning sets the problem** | |
-| 6 | ts | Two clocks: activity settles, synapses learn | schematic (new) |
-| 7 | c5c | Genes write the rules, not the answer | schematic (receptive fields real) |
-| 8 | c5a | Change one rule, change the computation | real (retitled, from backup) |
-| 9 | m1 | Prediction from a movie | real: `site/data/cookbook/dynamics.json` |
-| | | **IV · Back to the dream** | |
-| 10 | c8a | Where is the structure written? | schematic |
-| 11 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
+| 7 | ts | Two clocks: activity settles, synapses learn | schematic |
+| 8 | c5c | Genes write the rules, not the answer | schematic (receptive fields real) |
+| 9 | c5a | Change one rule, change the computation | real |
+| | | **IV · An example: prediction** | |
+| 10 | cca | Past-future CCA: what in the past predicts the future | schematic (new); cites Hotelling 1936, Zenari et al. 2026 |
+| 11 | m1 | Prediction from a movie | real: `site/data/cookbook/dynamics.json` |
+| 12 | g1 | The error signal in one neuron | schematic (from backup) |
+| | | **V · Back to the dream** | |
+| 13 | c8a | Where is the structure written? | schematic |
+| 14 | wb2 | The same picture, as linear algebra | schematic (new): wb with areas as operations and the local rule as a learning rule |
+| 15 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
-Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6b, c4b, g1, p1, ik2, c7b, c7a, e2.
+Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6b, c4b, p1, ik2, c7b, c7a, e2.
 
-The new slides (d1, d2, d3, nm, ts) are drawn by `talk_options/round2/gen.py`, which writes `talk_options/round2/G.html`.  d2 and d3 plot the actual two-cell quadratic (M = [[1, 0.6], [0.6, 1]], Wx = (1, 0.8)): contours, the flow from rest and the minimum are computed, not sketched.  Neural mass models are a mention only (the author's decision): a footer link on d2, with the nm slide kept in the backups.
+Third round (11 Dec 2026, the author's request): wb and wb2 are a pair with the same layout, taken from the whiteboard sketch in his post "What if not Circuits" (global connectivity; a local rule that is sufficient but not interpretable; any of many microstructures).  wb2 swaps the area circles for named operations (whitening, CCA, ICA, PCA) joined as a cascade, and the neurotrophin rule for the two learning rules; the author's point is that the picture becomes engineerable at all, and he says aloud that it is a gross simplification.  Section IV dwells on one example, past-future CCA, with the error neuron promoted from backup.  Equations added by `EDITS`: on w1, y* = M⁻¹Wx = Wx + (I − M)Wx + (I − M)²Wx + ⋯ (feedforward term cream, settling terms rose, matching the bar; the series needs the spectral radius of I − M below 1); on c6a, ẏ = Wx − My.  On cca: max tr UᵀC_pf V subject to UᵀC_pp U = I and VᵀC_ff V = I, the prediction b̂ = S a, and the solution as whiten, associate, whiten, then the SVD of C_pp^(−½) C_pf C_ff^(−½).  cca writes the two windows as p and f; g1 still uses x and y for the same two views.
+
+The new slides (d1, d2, d3, nm, ts, wb, wb2, cca) are drawn by `talk_options/round2/gen.py`, which writes `talk_options/round2/G.html`.  d2 and d3 plot the actual two-cell quadratic (M = [[1, 0.6], [0.6, 1]], Wx = (1, 0.8)): contours, the flow from rest and the minimum are computed, not sketched.  Neural mass models are a mention only (the author's decision): a footer link on d2, with the nm slide kept in the backups.
 
 Every slide tagged SCHEMATIC on the mock-ups keeps the tag.  m1 keeps its on-slide provenance line ("in sample · 4 of 5 runs").  r1, r1b, e1, e2 and ik2 had no on-slide provenance label in the mock-ups; their sources (table above) were in the mock-up notes only.
 
