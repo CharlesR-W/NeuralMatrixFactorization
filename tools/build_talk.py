@@ -52,7 +52,7 @@ ORDER = [
     ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
     # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
     # over time, and the feedforward pass as a warm start
-    ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6a", "D", "main", "fast"), ("w1", "B", "main", "fast"),
+    ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
     # III: learning sets that problem: the two clocks, the rules, what changing one does
     ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
     # IV: one example dwelt on: past-future CCA, what it learns from a movie, and the error signal in one neuron
@@ -62,7 +62,7 @@ ORDER = [
     # backups
     ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
     ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
-    ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6b", "D", "backup", "backup"),
+    ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6a", "D", "backup", "backup"),
     ("c4b", "B", "backup", "backup"), ("p1", "C", "backup", "backup"),
     ("ik2", "E", "backup", "backup"), ("c7b", "E", "backup", "backup"), ("c7a", "E", "backup", "backup"),
     ("e2", "F", "backup", "backup"),

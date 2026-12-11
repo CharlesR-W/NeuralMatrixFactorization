@@ -45,7 +45,7 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the auth
 | | | **II · Fast: activity solves the problem** | |
 | 3 | d2 | Synapses set the problem, activity solves it | drawn from the quadratic; footer link: neural mass models, OHBM course video |
 | 4 | d3 | Competition makes it one shared problem | drawn from the quadratic |
-| 5 | c6a | Mismatch relaxes, locally | schematic; equation added top right |
+| 5 | c6b | Half-baked forward, corrections back | schematic; footer cites the two LessWrong posts and the logit lens (the author prefers this to c6a, 11 Dec) |
 | 6 | w1 | Weights as a warm start | schematic; equation added top right |
 | | | **III · Slow: learning sets the problem** | |
 | 7 | ts | Two clocks: activity settles, synapses learn | schematic |
@@ -60,7 +60,7 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the auth
 | 14 | wb2 | The same picture, as linear algebra | schematic (new): wb with areas as operations and the local rule as a learning rule |
 | 15 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
-Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6b, c4b, p1, ik2, c7b, c7a, e2.
+Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6a, c4b, p1, ik2, c7b, c7a, e2.
 
 Third round (11 Dec 2026, the author's request): wb and wb2 are a pair with the same layout, taken from the whiteboard sketch in his post "What if not Circuits" (global connectivity; a local rule that is sufficient but not interpretable; any of many microstructures).  wb2 swaps the area circles for named operations (whitening, CCA, ICA, PCA) joined as a cascade, and the neurotrophin rule for the two learning rules; the author's point is that the picture becomes engineerable at all, and he says aloud that it is a gross simplification.  Section IV dwells on one example, past-future CCA, with the error neuron promoted from backup.  Equations added by `EDITS`: on w1, y* = M⁻¹Wx = Wx + (I − M)Wx + (I − M)²Wx + ⋯ (feedforward term cream, settling terms rose, matching the bar; the series needs the spectral radius of I − M below 1); on c6a, ẏ = Wx − My.  On cca: max tr UᵀC_pf V subject to UᵀC_pp U = I and VᵀC_ff V = I, the prediction b̂ = S a, and the solution as whiten, associate, whiten, then the SVD of C_pp^(−½) C_pf C_ff^(−½).  cca writes the two windows as p and f; g1 still uses x and y for the same two views.
 
