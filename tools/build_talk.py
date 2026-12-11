@@ -52,7 +52,7 @@ ORDER = [
     ("s-q", None, "main", "q"), ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
     # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
     # over time, and the feedforward pass as a warm start
-    ("s-fast", None, "main", "fast"), ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
+    ("s-fast", None, "main", "fast"), ("d2", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
     # III: learning sets that problem: the two clocks, the rules, what changing one does
     ("s-slow", None, "main", "slow"), ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
     # IV: one example dwelt on: past-future CCA, what it learns from a movie, and the error signal in one neuron
@@ -60,7 +60,7 @@ ORDER = [
     # V: the contrast with backprop, the whiteboard sketch redrawn as a cascade of operations, and the return
     ("s-end", None, "main", "end"), ("c8a", "F", "main", "end"), ("wb2", "G", "main", "end"), ("z1", "F", "main", "end"),
     # backups
-    ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
+    ("d3", "G", "backup", "backup"), ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
     ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
     ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6a", "D", "backup", "backup"),
     ("c4b", "B", "backup", "backup"), ("p1", "C", "backup", "backup"),
@@ -102,6 +102,9 @@ EDITS = {
     "w1": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">y* = M<tspan baseline-shift="super" font-size="12">−1</tspan>Wx  =  <tspan style="fill:#f3ead7">Wx</tspan><tspan style="fill:#e5687a"> + (I − M)Wx + (I − M)²Wx + ⋯</tspan></text></svg>""", 1)],
     # each unit moves by its own mismatch
     "c6a": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">ẏ = <tspan style="fill:#ffb454">Wx − My</tspan></text></svg>""", 1)],
+    # the author's title; the three populations at the top joined by their forward and backward connections
+    "c6b": [('>Half-baked forward, <tspan style="fill:#ffb454">corrections back</tspan></text>', ">Progressive Resolution</text>", 1),
+            ("</svg>", '''<line x1="344" y1="96" x2="489" y2="96" stroke="#c4cad6" stroke-width="1.5" opacity=".85" marker-end="url(#aG)"></line><line x1="489" y1="108" x2="344" y2="108" stroke="#ffb454" stroke-width="2" marker-end="url(#aA)"></line><line x1="554" y1="96" x2="699" y2="96" stroke="#c4cad6" stroke-width="1.5" opacity=".85" marker-end="url(#aG)"></line><line x1="699" y1="108" x2="554" y2="108" stroke="#ffb454" stroke-width="2" marker-end="url(#aA)"></line><text x="416" y="88" font-size="12.5" text-anchor="middle" style="fill:#c4cad6">forward</text><text x="416" y="126" font-size="12.5" text-anchor="middle" style="fill:#ffb454">corrections back</text></svg>''', 1)],
     "c7a": [(">Response curve = constraint</text>", ">Response curves from penalties and constraints</text>", 1)],
     # p1 opens the second part: say what the slide is for
     "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],

@@ -43,9 +43,8 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the auth
 | 1 | c2a | The dream of neural Darwinism | schematic |
 | 2 | wb | What if not circuits? | schematic (new): the whiteboard sketch from the author's post, redrawn; footer link to the post |
 | | | **II · Fast: activity solves the problem** | |
-| 3 | d2 | Synapses set the problem, activity solves it | drawn from the quadratic; footer link: neural mass models, OHBM course video |
-| 4 | d3 | Competition makes it one shared problem | drawn from the quadratic |
-| 5 | c6b | Half-baked forward, corrections back | schematic; footer cites the two LessWrong posts and the logit lens (the author prefers this to c6a, 11 Dec) |
+| 3 | d2 | Population Activity + Local Competition → Gradient Descent | drawn from the quadratic; the author's title and sentence; footer link: neural mass models, OHBM course video |
+| 5 | c6b | Progressive Resolution (the author's title; forward and backward arrows added between the three populations) | schematic; footer cites the two LessWrong posts and the logit lens (the author prefers this to c6a, 11 Dec) |
 | 6 | w1 | Weights as a warm start | schematic; equation added top right |
 | | | **III · Slow: learning sets the problem** | |
 | 7 | ts | Two clocks: activity settles, synapses learn | schematic |
@@ -60,7 +59,7 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the auth
 | 14 | wb2 | The same picture, as linear algebra | schematic (new): wb with areas as operations and the local rule as a learning rule |
 | 15 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
-Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6a, c4b, p1, ik2, c7b, c7a, e2.
+Backups (press B): d3 (the author found it neither clear nor useful, 11 Dec), d1, nm, c3d, c1d, b1, r1, r1b, e1, c6a, c4b, p1, ik2, c7b, c7a, e2.
 
 Each section opens with a divider slide (ids s-q, s-fast, s-slow, s-pred, s-end; drawn by `divider()` in `tools/build_talk.py`, not listed in the table).  A timeline runs along the bottom of every main slide: one segment per section, as wide as its share of the slides, the current one lit and filled as it is walked through (`.tk-line` in `site/css/talk.css`, filled in `site/js/talk.js`).  The slide is drawn 30px higher on the stage to make room; the section name that used to sit above the title is gone (the author's request, 11 Dec).
 
