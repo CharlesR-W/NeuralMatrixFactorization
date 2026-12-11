@@ -34,19 +34,19 @@ uv run --with playwright python tools/check_talk.py http://<page-server>/site OU
 
 ## Order
 
-Revised 11 Dec 2026 for a conceptual, one-on-one telling: distributed optimization is the main point, anytime the secondary one.  Four sections; the section name shows above each title and the marks at top right show which of the four is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
+Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the author's: first how the fast dynamics solves a problem (including the warm-start reading), then how the slow dynamics sets the problem to be solved.  Four sections; the section name shows above each title and the marks at top right show which of the four is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
 
 | # | id | title | data |
 |---|---|---|---|
 | 0 | title | Neurons as distributed optimizers | |
 | | | **I · The question** | |
 | 1 | c2a | The dream of neural Darwinism | schematic |
-| | | **II · Neurons as distributed optimizers** | |
-| 2 | d1 | Many choosers, one shared limit | schematic (new) |
-| 3 | d2 | Each cell moves its own coordinate | schematic (new; the neural half of b1) |
-| 4 | nm | The same loop, one scale up | schematic (new); footer: Wilson & Cowan 1972, OHBM course video |
-| 5 | c6a | Mismatch relaxes, locally | schematic |
-| | | **III · Genes write the rules** | |
+| | | **II · Fast: activity solves the problem** | |
+| 2 | d2 | Synapses set the problem, activity solves it | drawn from the quadratic (new); footer link: neural mass models, OHBM course video |
+| 3 | d3 | Competition makes it one shared problem | drawn from the quadratic (new) |
+| 4 | c6a | Mismatch relaxes, locally | schematic |
+| 5 | w1 | Weights as a warm start | schematic (from backup) |
+| | | **III · Slow: learning sets the problem** | |
 | 6 | ts | Two clocks: activity settles, synapses learn | schematic (new) |
 | 7 | c5c | Genes write the rules, not the answer | schematic (receptive fields real) |
 | 8 | c5a | Change one rule, change the computation | real (retitled, from backup) |
@@ -55,9 +55,9 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling: distributed optimizati
 | 10 | c8a | Where is the structure written? | schematic |
 | 11 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
-Backups (press B): c3d, c1d, b1, r1, r1b, e1, c6b, c4b, w1, g1, p1, ik2, c7b, c7a, e2.
+Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6b, c4b, g1, p1, ik2, c7b, c7a, e2.
 
-The new slides (d1, d2, nm, ts) are drawn by `talk_options/round2/gen.py`, which writes `talk_options/round2/G.html`; an unused alternative (dc, cost bowls joined by a constraint) is on the same page.  The neural mass slide leaves the "E chooses, I enforces" reading off the slide: it holds only for a particular constraint and update law, so it is said aloud.
+The new slides (d1, d2, d3, nm, ts) are drawn by `talk_options/round2/gen.py`, which writes `talk_options/round2/G.html`.  d2 and d3 plot the actual two-cell quadratic (M = [[1, 0.6], [0.6, 1]], Wx = (1, 0.8)): contours, the flow from rest and the minimum are computed, not sketched.  Neural mass models are a mention only (the author's decision): a footer link on d2, with the nm slide kept in the backups.
 
 Every slide tagged SCHEMATIC on the mock-ups keeps the tag.  m1 keeps its on-slide provenance line ("in sample · 4 of 5 runs").  r1, r1b, e1, e2 and ik2 had no on-slide provenance label in the mock-ups; their sources (table above) were in the mock-up notes only.
 

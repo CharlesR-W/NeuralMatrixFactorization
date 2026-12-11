@@ -44,29 +44,32 @@ SOURCE = {
 PAGES = {"A": "round0/pal2/A.html", "B": "round0/pal2/B.html", "C": "round0/pal2/C.html",
          "D": "round1/pal2/D.html", "E": "round1/pal2/E.html", "F": "round1/pal2/F.html",
          "G": "round2/G.html"}
-SECTIONS = {"q": "The question", "opt": "Neurons as distributed optimizers", "rules": "Genes write the rules",
+SECTIONS = {"q": "The question", "fast": "Fast: activity solves the problem", "slow": "Slow: learning sets the problem",
             "end": "Back to the dream"}
 ORDER = [
     ("title", None, "main", "title"),
     # I: the question
     ("c2a", "A", "main", "q"),
-    # II: what distributed optimization is, in general, in two cells, one scale up, and over time
-    ("d1", "G", "main", "opt"), ("d2", "G", "main", "opt"), ("nm", "G", "main", "opt"), ("c6a", "D", "main", "opt"),
-    # III: fast settling against slow learning, the rules, what changing one does, what one rule set learns
-    ("ts", "G", "main", "rules"), ("c5c", "C", "main", "rules"), ("c5a", "C", "main", "rules"), ("m1", "D", "main", "rules"),
+    # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
+    # over time, and the feedforward pass as a warm start
+    ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6a", "D", "main", "fast"), ("w1", "B", "main", "fast"),
+    # III: learning sets that problem: the two clocks, the rules, what changing one does, what one rule set learns
+    ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"), ("m1", "D", "main", "slow"),
     # IV: the contrast with backprop, and the return
     ("c8a", "F", "main", "end"), ("z1", "F", "main", "end"),
     # backups
-    ("c3d", "E", "backup", "backup"), ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"),
-    ("r1", "F", "backup", "backup"), ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"),
-    ("c6b", "D", "backup", "backup"), ("c4b", "B", "backup", "backup"), ("w1", "B", "backup", "backup"),
-    ("g1", "D", "backup", "backup"), ("p1", "C", "backup", "backup"), ("ik2", "E", "backup", "backup"),
-    ("c7b", "E", "backup", "backup"), ("c7a", "E", "backup", "backup"), ("e2", "F", "backup", "backup"),
+    ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
+    ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
+    ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6b", "D", "backup", "backup"),
+    ("c4b", "B", "backup", "backup"), ("g1", "D", "backup", "backup"), ("p1", "C", "backup", "backup"),
+    ("ik2", "E", "backup", "backup"), ("c7b", "E", "backup", "backup"), ("c7a", "E", "backup", "backup"),
+    ("e2", "F", "backup", "backup"),
 ]
 # small citations shown in the slide's footer (HTML, bottom right of the 1920 x 1080 stage); a [text, url] pair is a link
 CITES = {
-    "nm": ["Wilson & Cowan 1972",
-           ["OHBM 2023 educational course: Connectome-based Models of Brain Dynamics, part 9", "https://www.youtube.com/watch?v=IBQmIxze_kc"]],
+    # the mention that rate models of this kind are in everyday research use at population scale
+    "d2": [["Neural mass models: OHBM 2023 course, Connectome-based Models of Brain Dynamics, part 9", "https://www.youtube.com/watch?v=IBQmIxze_kc"]],
+    "nm": ["Wilson & Cowan 1972"],
     "c6b": ["“Astra's no-CoT limits track speculative depth, not step count” (LessWrong)",
             "“Astra appears to perform belief-propagation-like inference without CoT” (LessWrong)",
             "nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
