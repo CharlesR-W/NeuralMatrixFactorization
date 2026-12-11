@@ -71,6 +71,16 @@ EDITS = {
             (">prices</text>", ">competition</text>", 1),
             # same rule text as r1 (no decay constants), so the two slides agree
             ("⟨y xᵀ⟩ − βW</text>", "⟨y xᵀ⟩ − W</text>", 1), ("⟨y yᵀ⟩ − γM</text>", "⟨y yᵀ⟩ − M</text>", 1)],
+    # correctness pass: the bars are eigenvalues of the uncentred second moment, not variances
+    "r1": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
+    "r1b": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
+    # c5a: the plain ODE cannot stay nonnegative, so the swapped slot is the constraint, not an equation
+    "c5a": [(">output variances</text>", ">relative eigenvalues of ⟨yyᵀ⟩</text>", 1),
+            (">ẏ = Wx − My ,</text>", ">constraint</text>", 1), (">y ∈ ℝ</text>", ">none</text>", 1)],
+    # ik2: the closed form is the settled value
+    "ik2": [('<tspan dy="0.0">Δq = J</tspan>', '<tspan dy="0.0">Δq* = J</tspan>', 1),
+            ('<tspan dy="6.5">λ = J</tspan>', '<tspan dy="6.5">λ* = J</tspan>', 1)],
+    "c7a": [(">Response curve = constraint</text>", ">Response curves from penalties and constraints</text>", 1)],
     # p1 opens the second part: say what the slide is for
     "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],
 }
