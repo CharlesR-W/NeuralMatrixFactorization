@@ -36,6 +36,17 @@ body.tk-presenting.tk-idle, body.tk-presenting.tk-idle .tk-view { cursor: none; 
 .tk-cites { position: absolute; right: 96px; bottom: 26px; max-width: 1100px; text-align: right;
   font: 400 20px/1.35 Inter, system-ui, sans-serif; color: var(--mute); pointer-events: none; }
 .tk-cites p { margin: 0; }
+.tk-cites a { color: var(--ink2); text-decoration: underline; text-decoration-color: var(--line3); text-underline-offset: 4px; pointer-events: auto; }
+.tk-cites a:hover { color: var(--fg); }
+
+/* the section: name above the title (top left), one mark per section (top right) */
+.tk-sec { position: absolute; left: 96px; right: 96px; top: 40px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.tk-sec[hidden] { display: none; }
+.tk-sec-name { font: 600 19px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--rule); }
+.tk-sec-marks { display: flex; gap: 10px; }
+.tk-sec-marks i { width: 54px; height: 4px; border-radius: 2px; background: var(--line); }
+.tk-sec-marks i.done { background: var(--rule); opacity: .4; }
+.tk-sec-marks i.on { background: var(--rule); }
 
 /* the control strip */
 .tk-hud { position: fixed; left: 0; right: 0; bottom: 0; height: var(--hud-h); display: flex; align-items: center; gap: 16px;

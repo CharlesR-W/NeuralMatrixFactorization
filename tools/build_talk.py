@@ -2,7 +2,7 @@
 
     uv run --with playwright python tools/build_talk.py
 
-Reads the rendered mock-ups in talk_options/round{0,1}/pal2/ (local only, not in git) with headless Chromium, takes
+Reads the rendered mock-ups in talk_options/ (round{0,1}/pal2/ and round2/G.html; local only, not in git) with headless Chromium, takes
 each slide's SVG as drawn, and writes
     site/talk/slides.js        the deck: ORDER below, each slide's SVG, title, part and citations
     site/talk/slides.css       the palette as CSS variables and the mock-up kit's SVG classes
@@ -40,26 +40,33 @@ SOURCE = {
 }
 
 # ---------------------------------------------------------------- the deck, in order
-# part: "main" or "backup". group is only an ordering note (no labels on the slides).
+# part: "main" or "backup". group is the section (a key of SECTIONS); the deck shows its name above the title.
 PAGES = {"A": "round0/pal2/A.html", "B": "round0/pal2/B.html", "C": "round0/pal2/C.html",
-         "D": "round1/pal2/D.html", "E": "round1/pal2/E.html", "F": "round1/pal2/F.html"}
+         "D": "round1/pal2/D.html", "E": "round1/pal2/E.html", "F": "round1/pal2/F.html",
+         "G": "round2/G.html"}
+SECTIONS = {"q": "The question", "opt": "Neurons as distributed optimizers", "rules": "Genes write the rules",
+            "end": "Back to the dream"}
 ORDER = [
     ("title", None, "main", "title"),
-    # part one: distributed optimization
-    ("c2a", "A", "main", "one"), ("c1d", "A", "main", "one"), ("r1", "F", "main", "one"), ("r1b", "F", "main", "one"),
-    ("c5c", "C", "main", "one"), ("c3d", "E", "main", "one"), ("c6a", "D", "main", "one"), ("c6b", "D", "main", "one"),
-    ("b1", "E", "main", "one"),
-    # part two: what the toy already does
-    ("p1", "C", "main", "two"), ("e1", "C", "main", "two"), ("m1", "D", "main", "two"), ("ik2", "E", "main", "two"),
-    ("c7b", "E", "main", "two"),
-    # ending
+    # I: the question
+    ("c2a", "A", "main", "q"),
+    # II: what distributed optimization is, in general, in two cells, one scale up, and over time
+    ("d1", "G", "main", "opt"), ("d2", "G", "main", "opt"), ("nm", "G", "main", "opt"), ("c6a", "D", "main", "opt"),
+    # III: fast settling against slow learning, the rules, what changing one does, what one rule set learns
+    ("ts", "G", "main", "rules"), ("c5c", "C", "main", "rules"), ("c5a", "C", "main", "rules"), ("m1", "D", "main", "rules"),
+    # IV: the contrast with backprop, and the return
     ("c8a", "F", "main", "end"), ("z1", "F", "main", "end"),
     # backups
-    ("g1", "D", "backup", "backup"), ("w1", "B", "backup", "backup"), ("c5a", "C", "backup", "backup"),
-    ("e2", "F", "backup", "backup"), ("c4b", "B", "backup", "backup"), ("c7a", "E", "backup", "backup"),
+    ("c3d", "E", "backup", "backup"), ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"),
+    ("r1", "F", "backup", "backup"), ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"),
+    ("c6b", "D", "backup", "backup"), ("c4b", "B", "backup", "backup"), ("w1", "B", "backup", "backup"),
+    ("g1", "D", "backup", "backup"), ("p1", "C", "backup", "backup"), ("ik2", "E", "backup", "backup"),
+    ("c7b", "E", "backup", "backup"), ("c7a", "E", "backup", "backup"), ("e2", "F", "backup", "backup"),
 ]
-# small citations shown in the slide's footer (HTML, bottom right of the 1920 x 1080 stage)
+# small citations shown in the slide's footer (HTML, bottom right of the 1920 x 1080 stage); a [text, url] pair is a link
 CITES = {
+    "nm": ["Wilson & Cowan 1972",
+           ["OHBM 2023 educational course: Connectome-based Models of Brain Dynamics, part 9", "https://www.youtube.com/watch?v=IBQmIxze_kc"]],
     "c6b": ["“Astra's no-CoT limits track speculative depth, not step count” (LessWrong)",
             "“Astra appears to perform belief-propagation-like inference without CoT” (LessWrong)",
             "nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
@@ -75,7 +82,8 @@ EDITS = {
     "r1": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
     "r1b": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
     # c5a: the plain ODE cannot stay nonnegative, so the swapped slot is the constraint, not an equation
-    "c5a": [(">output variances</text>", ">relative eigenvalues of ⟨yyᵀ⟩</text>", 1),
+    "c5a": [(">The rules are the problem</text>", ">Change one rule, change the computation</text>", 1),
+            (">output variances</text>", ">relative eigenvalues of ⟨yyᵀ⟩</text>", 1),
             (">ẏ = Wx − My ,</text>", ">constraint</text>", 1), (">y ∈ ℝ</text>", ">none</text>", 1)],
     # ik2: the closed form is the settled value
     "ik2": [('<tspan dy="0.0">Δq = J</tspan>', '<tspan dy="0.0">Δq* = J</tspan>', 1),
@@ -174,7 +182,8 @@ def main():
             m = re.search(r'class="title"[^>]*>(.*?)</text>', svg, re.S)
             title = re.sub(r"<[^>]+>", "", m.group(1)).strip() if m else sid
             if sid == "title": title = "Neurons as distributed optimizers"
-            slides.append({"id": sid, "src": key or "T", "part": part, "group": group, "title": title,
+            slides.append({"id": sid, "src": key or "T", "part": part, "group": group,
+                           "sec": list(SECTIONS).index(group) if group in SECTIONS else None, "title": title,
                            "cites": CITES.get(sid, []), "svg": svg})
         b.close()
 
@@ -183,6 +192,7 @@ def main():
           "export const SLIDES = ["]
     js += ["  " + json.dumps(s, ensure_ascii=False) + "," for s in slides]
     js.append("];")
+    js.append("export const SECTIONS = " + json.dumps(list(SECTIONS.values()), ensure_ascii=False) + ";")
     (OUT / "slides.js").write_text("\n".join(js) + "\n")
     css = ["/* Generated by tools/build_talk.py: the palette and the mock-up kit's SVG classes. Edit the script. */",
            ".tk-root {" + " ".join(f"--{k}:{v};" for k, v in PALETTE.items())

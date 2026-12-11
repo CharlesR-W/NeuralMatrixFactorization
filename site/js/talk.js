@@ -2,11 +2,12 @@
 // Keys (as in the DepthEmbedding deck): → / PageDown / space / ↓ / click step on, ← / PageUp / ↑ / Backspace step
 // back; P presents (full screen, no controls; P or Escape leaves); O shows every slide; B jumps to the backups and
 // back; Home / End go to the first and to the close. The slide's id is kept in the hash (talk.html#c6b).
-import { SLIDES } from "../talk/slides.js";
+import { SLIDES, SECTIONS } from "../talk/slides.js";
 
 const DW = 1920, DH = 1080;
 const $ = id => document.getElementById(id);
-const view = $("tk-view"), stage = $("tk-stage"), slideEl = $("tk-slide"), citesEl = $("tk-cites");
+const view = $("tk-view"), stage = $("tk-stage"), slideEl = $("tk-slide"), citesEl = $("tk-cites"), secEl = $("tk-sec");
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const hud = { name: $("tk-name"), where: $("tk-where"), bar: $("tk-bar") }, overview = $("tk-overview");
 const main = SLIDES.filter(s => s.part === "main"), backup = SLIDES.filter(s => s.part === "backup");
 let cur = -1, lastMain = 0;
@@ -22,7 +23,20 @@ function show(i) {
   cur = i; const s = SLIDES[i];
   slideEl.className = `tk-slide src-${s.src}`;
   slideEl.innerHTML = s.svg;
-  citesEl.replaceChildren(...s.cites.map(c => { const p = document.createElement("p"); p.textContent = c; return p; }));
+  citesEl.replaceChildren(...s.cites.map(c => {
+    const p = document.createElement("p");
+    if (Array.isArray(c)) { const a = document.createElement("a"); a.href = c[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = c[0]; p.append(a); }
+    else p.textContent = c;
+    return p;
+  }));
+  // the section: its name above the title, and one mark per section with the current one lit
+  secEl.hidden = s.sec == null;
+  if (s.sec != null) {
+    const name = document.createElement("span"); name.className = "tk-sec-name"; name.textContent = `${ROMAN[s.sec]} · ${SECTIONS[s.sec]}`;
+    const marks = document.createElement("span"); marks.className = "tk-sec-marks";
+    SECTIONS.forEach((_, k) => { const m = document.createElement("i"); if (k < s.sec) m.className = "done"; if (k === s.sec) m.className = "on"; marks.append(m); });
+    secEl.replaceChildren(name, marks);
+  }
   const mi = main.indexOf(s);
   if (mi >= 0) { lastMain = i; hud.where.innerHTML = `<b>${mi + 1}</b> / ${main.length}`; hud.bar.style.width = `${100 * (mi + 1) / main.length}%`; }
   else { hud.where.innerHTML = `Backup <b>${backup.indexOf(s) + 1}</b> / ${backup.length}`; hud.bar.style.width = "100%"; }
@@ -63,7 +77,8 @@ function buildOverview() {
     }
     overview.append(h, g);
   };
-  group("Talk", main); group("Backup", backup);
+  SECTIONS.forEach((name, k) => group(`${ROMAN[k]} · ${name}`, main.filter(s => (s.sec ?? 0) === k)));
+  group("Backup", backup);
 }
 function toggleOverview(want = overview.hidden) {
   if (want) { buildOverview(); if (presenting()) present(false); }
@@ -87,7 +102,7 @@ addEventListener("keydown", e => {
   else if (k === "b" || k === "B") { e.preventDefault(); toBackup(); }
   else if (k === "Escape") { if (!overview.hidden) toggleOverview(false); else if (presenting()) present(false); }
 });
-view.addEventListener("click", e => { if (e.button === 0) go(e.shiftKey ? -1 : 1); });
+view.addEventListener("click", e => { if (e.target.closest("a")) return; if (e.button === 0) go(e.shiftKey ? -1 : 1); });
 view.addEventListener("contextmenu", e => { if (presenting()) { e.preventDefault(); go(-1); } });
 $("tk-present").addEventListener("click", e => { e.currentTarget.blur(); present(true); });
 $("tk-ov-btn").addEventListener("click", e => { e.currentTarget.blur(); toggleOverview(); });

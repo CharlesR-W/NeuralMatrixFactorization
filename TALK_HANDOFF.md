@@ -34,32 +34,30 @@ uv run --with playwright python tools/check_talk.py http://<page-server>/site OU
 
 ## Order
 
-The deck has two parts, but this is only an ordering.  There are no divider slides or part labels on screen.
+Revised 11 Dec 2026 for a conceptual, one-on-one telling: distributed optimization is the main point, anytime the secondary one.  Four sections; the section name shows above each title and the marks at top right show which of the four is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
 
 | # | id | title | data |
 |---|---|---|---|
 | 0 | title | Neurons as distributed optimizers | |
-| | | **Part one: distributed optimization** | |
+| | | **I · The question** | |
 | 1 | c2a | The dream of neural Darwinism | schematic |
-| 2 | c1d | Competition for coverage | schematic |
-| 3 | r1 | Change one term (question) | real: `gauss.signed.p2_0` |
-| 3b | r1b | Change one term (reveal) | real: `gauss.signed.p2_0`, `gauss.signed.p1_0` |
-| 4 | c5c | Genes write the rules, not the answer | schematic (receptive fields real) |
-| 5 | c3d | Competition, and one reading of it | schematic |
-| 6 | c6a | Mismatch relaxes, locally | schematic |
-| 7 | c6b | Half-baked forward, corrections back | schematic; citation footer |
-| 8 | b1 | Write the problem as a circuit | schematic |
-| | | **Part two: what the toy already does** | |
-| 9 | p1 | Parts list | schematic |
-| 10 | e1 | Similar inputs, similar responses | real: ring fixtures |
-| 11 | m1 | Prediction from a movie | real: `site/data/cookbook/dynamics.json` |
-| 12 | ik2 | How does it invert the matrix? | simulation |
-| 13 | c7b | Why the linear toy is not a toy | schematic |
-| | | **Ending** | |
-| 14 | c8a | Where is the structure written? | schematic |
-| 15 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
+| | | **II · Neurons as distributed optimizers** | |
+| 2 | d1 | Many choosers, one shared limit | schematic (new) |
+| 3 | d2 | Each cell moves its own coordinate | schematic (new; the neural half of b1) |
+| 4 | nm | The same loop, one scale up | schematic (new); footer: Wilson & Cowan 1972, OHBM course video |
+| 5 | c6a | Mismatch relaxes, locally | schematic |
+| | | **III · Genes write the rules** | |
+| 6 | ts | Two clocks: activity settles, synapses learn | schematic (new) |
+| 7 | c5c | Genes write the rules, not the answer | schematic (receptive fields real) |
+| 8 | c5a | Change one rule, change the computation | real (retitled, from backup) |
+| 9 | m1 | Prediction from a movie | real: `site/data/cookbook/dynamics.json` |
+| | | **IV · Back to the dream** | |
+| 10 | c8a | Where is the structure written? | schematic |
+| 11 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
-Backups (press B): g1, w1, c5a, e2, c4b, c7a.
+Backups (press B): c3d, c1d, b1, r1, r1b, e1, c6b, c4b, w1, g1, p1, ik2, c7b, c7a, e2.
+
+The new slides (d1, d2, nm, ts) are drawn by `talk_options/round2/gen.py`, which writes `talk_options/round2/G.html`; an unused alternative (dc, cost bowls joined by a constraint) is on the same page.  The neural mass slide leaves the "E chooses, I enforces" reading off the slide: it holds only for a particular constraint and update law, so it is said aloud.
 
 Every slide tagged SCHEMATIC on the mock-ups keeps the tag.  m1 keeps its on-slide provenance line ("in sample · 4 of 5 runs").  r1, r1b, e1, e2 and ik2 had no on-slide provenance label in the mock-ups; their sources (table above) were in the mock-up notes only.
 

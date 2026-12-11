@@ -33,3 +33,18 @@
 .tk-slide.src-F svg .mid {text-anchor: middle; }
 .tk-slide.src-F svg .end {text-anchor: end; }
 .tk-slide.src-F svg .q {font: 600 22px Inter, system-ui, sans-serif; fill: var(--mute); text-anchor: middle; }
+.tk-slide.src-G svg text {font-family:Inter,system-ui,sans-serif; fill:#c4cad6; }
+.tk-slide.src-G svg .title {font:500 30px "Source Serif 4",Georgia,serif; fill:#eef0f4; }
+.tk-slide.src-G svg .sec {font-size:11px; letter-spacing:.14em; fill:#5fd3bc; font-weight:600; }
+.tk-slide.src-G svg .lab {font-size:16px; }
+.tk-slide.src-G svg .name {font-size:17px; fill:#eef0f4; }
+.tk-slide.src-G svg .small {font-size:12.5px; fill:#8a93a6; }
+.tk-slide.src-G svg .schem {font-size:11px; fill:#8a93a6; letter-spacing:.06em; }
+.tk-slide.src-G svg .math {font:italic 19px "Source Serif 4",Georgia,serif; fill:#eef0f4; }
+.tk-slide.src-G svg .mathS {font:italic 15.5px "Source Serif 4",Georgia,serif; fill:#eef0f4; }
+.tk-slide.src-G svg .mid {text-anchor:middle; }
+.tk-slide.src-G svg .end {text-anchor:end; }
+.tk-slide.src-G svg .tE {fill:#f3ead7; }
+.tk-slide.src-G svg .tI {fill:#e5687a; }
+.tk-slide.src-G svg .tR {fill:#5fd3bc; }
+.tk-slide.src-G svg .tA {fill:#ffb454; }
