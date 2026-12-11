@@ -68,7 +68,9 @@ CITES = {
 EDITS = {
     # c5c: plain labels for the box and its two rows
     "c5c": [(">market</text>", ">circuit</text>", 1), (">quantities</text>", ">activity</text>", 1),
-            (">prices</text>", ">competition</text>", 1)],
+            (">prices</text>", ">competition</text>", 1),
+            # same rule text as r1 (no decay constants), so the two slides agree
+            ("⟨y xᵀ⟩ − βW</text>", "⟨y xᵀ⟩ − W</text>", 1), ("⟨y yᵀ⟩ − γM</text>", "⟨y yᵀ⟩ − M</text>", 1)],
     # p1 opens the second part: say what the slide is for
     "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],
 }
