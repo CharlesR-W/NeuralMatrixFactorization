@@ -44,23 +44,30 @@ SOURCE = {
 PAGES = {"A": "round0/pal2/A.html", "B": "round0/pal2/B.html", "C": "round0/pal2/C.html",
          "D": "round1/pal2/D.html", "E": "round1/pal2/E.html", "F": "round1/pal2/F.html",
          "G": "round2/G.html"}
-SECTIONS = {"q": "The question", "fast": "Fast: activity solves the problem", "slow": "Slow: learning sets the problem",
-            "pred": "An example: prediction", "end": "Back to the dream"}
+SECTIONS = {"q": "The question", "fast": "Fast: activity solves the problem", "do": "Distributed optimization",
+            "slow": "Slow: learning sets the problem", "pred": "An example: prediction", "end": "Back to the dream"}
+# strings drawn by talk_options/round2/r4.py for two earlier slides: the circuit glyph in place of rows of dots
+INJECT = json.loads((ROOT / "talk_options/round2/inject.json").read_text())
 ORDER = [
     ("title", None, "main", "title"),
     # I: the question
     ("s-q", None, "main", "q"), ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
-    # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
-    # over time, and the feedforward pass as a warm start
-    ("s-fast", None, "main", "fast"), ("d2", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
-    # III: learning sets that problem: the two clocks, the rules, what changing one does
-    ("s-slow", None, "main", "slow"), ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
-    # IV: one example dwelt on: past-future CCA, what it learns from a movie, and the error signal in one neuron
-    ("s-pred", None, "main", "pred"), ("cca", "G", "main", "pred"), ("m1", "D", "main", "pred"), ("g1", "D", "main", "pred"),
-    # V: the contrast with backprop, the whiteboard sketch redrawn as a cascade of operations, and the return
+    # II: with the synapses held fixed, activity solves a problem: gradient descent, settling over time, and the
+    # feedforward pass as the first step
+    ("s-fast", None, "main", "fast"), ("d2", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w2", "G", "main", "fast"),
+    # III: the general idea: many choosers and one shared limit, what crosses the boundary (quantities or prices),
+    # Boyd's circuits for the two, and black boxes as partial minimization
+    ("s-do", None, "main", "do"), ("d1", "G", "main", "do"), ("pd", "G", "main", "do"), ("by", "G", "main", "do"), ("bb", "G", "main", "do"),
+    # IV: learning sets that problem: the two clocks, similarity matching, the rules, what changing one does
+    ("s-slow", None, "main", "slow"), ("ts", "G", "main", "slow"), ("sm", "G", "main", "slow"), ("c5r", "G", "main", "slow"),
+    ("c5a", "C", "main", "slow"),
+    # V: one example dwelt on: past-future CCA on a movie, and the error signal in one neuron
+    ("s-pred", None, "main", "pred"), ("cca", "G", "main", "pred"), ("g2", "G", "main", "pred"),
+    # VI: the contrast with backprop, the whiteboard sketch redrawn as a cascade of operations, and the return
     ("s-end", None, "main", "end"), ("c8a", "F", "main", "end"), ("wb2", "G", "main", "end"), ("z1", "F", "main", "end"),
     # backups
-    ("d3", "G", "backup", "backup"), ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
+    ("d3", "G", "backup", "backup"), ("ccam", "G", "backup", "backup"), ("m1", "D", "backup", "backup"), ("g1", "D", "backup", "backup"),
+    ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
     ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
     ("r1b", "F", "backup", "backup"), ("e1", "C", "backup", "backup"), ("c6a", "D", "backup", "backup"),
     ("c4b", "B", "backup", "backup"), ("p1", "C", "backup", "backup"),
@@ -75,36 +82,39 @@ CITES = {
     # the whiteboard sketch these two slides redraw
     "wb": [["“What if not Circuits” (2026)", "https://charlesr-w.github.io/crw-blog/What-if-not-Circuits/"]],
     "wb2": [["“What if not Circuits” (2026)", "https://charlesr-w.github.io/crw-blog/What-if-not-Circuits/"]],
-    "cca": ["Hotelling 1936", ["Zenari et al. 2026, Self-supervised learning of local predictive directions as a neural computation",
+    "sm": [["Pehlevan, Sengupta & Chklovskii 2018, Why do similarity matching objectives lead to Hebbian/anti-Hebbian networks?",
+            "https://arxiv.org/abs/1703.07914"]],
+    "by": [["Boyd, Parshakova, Ryu & Suh, Optimization Algorithm Design via Electric Circuits (NeurIPS 2024), §E.6, §E.7",
+            "https://arxiv.org/abs/2411.02573"]],
+    "g2": ["Golkar, Lipshutz, Bahroun, Sengupta & Chklovskii 2020"],
+    "ccam": ["Hotelling 1936", ["Zenari et al. 2026, Self-supervised learning of local predictive directions as a neural computation",
                                "https://arxiv.org/abs/2611.07809"]],
+    "cca": ["Hotelling 1936", ["Zenari et al. 2026", "https://arxiv.org/abs/2611.07809"]],
     "c6b": ["“Astra's no-CoT limits track speculative depth, not step count” (LessWrong)",
             "“Astra appears to perform belief-propagation-like inference without CoT” (LessWrong)",
             "nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
 }
 # exact substitutions in a slide's SVG (as serialised from the mock-up), each must match exactly `n` times
 EDITS = {
-    # c5c: plain labels for the box and its two rows
-    "c5c": [(">market</text>", ">circuit</text>", 1), (">quantities</text>", ">activity</text>", 1),
-            (">prices</text>", ">competition</text>", 1),
-            # same rule text as r1 (no decay constants), so the two slides agree
-            ("⟨y xᵀ⟩ − βW</text>", "⟨y xᵀ⟩ − W</text>", 1), ("⟨y yᵀ⟩ − γM</text>", "⟨y yᵀ⟩ − M</text>", 1)],
     # correctness pass: the bars are eigenvalues of the uncentred second moment, not variances
     "r1": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
     "r1b": [(">variances</text>", ">eig ⟨yyᵀ⟩</text>", 1)],
     # c5a: the plain ODE cannot stay nonnegative, so the swapped slot is the constraint, not an equation
     "c5a": [(">The rules are the problem</text>", ">Change one rule, change the computation</text>", 1),
             (">output variances</text>", ">relative eigenvalues of ⟨yyᵀ⟩</text>", 1),
-            (">ẏ = Wx − My ,</text>", ">constraint</text>", 1), (">y ∈ ℝ</text>", ">none</text>", 1)],
+            (">ẏ = Wx − My ,</text>", ">constraint</text>", 1), (">y ∈ ℝ</text>", ">none</text>", 1),
+            # the population as the deck's circuit glyph, not a row of dots
+            (re.compile(r'<g id="c5a-neur">.*?</g>\s*<text x="176" y="435" class="lab">same 7 neurons</text>', re.S),
+             INJECT["c5a"] + '<text x="176" y="435" class="lab">same circuit</text>', 1)],
     # ik2: the closed form is the settled value
     "ik2": [('<tspan dy="0.0">Δq = J</tspan>', '<tspan dy="0.0">Δq* = J</tspan>', 1),
             ('<tspan dy="6.5">λ = J</tspan>', '<tspan dy="6.5">λ* = J</tspan>', 1)],
-    # the idea as an equation: the feedforward pass is the first term, each round of settling adds the next
-    "w1": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">y* = M<tspan baseline-shift="super" font-size="12">−1</tspan>Wx  =  <tspan style="fill:#f3ead7">Wx</tspan><tspan style="fill:#e5687a"> + (I − M)Wx + (I − M)²Wx + ⋯</tspan></text></svg>""", 1)],
     # each unit moves by its own mismatch
     "c6a": [("</svg>", """<text x="912" y="62" text-anchor="end" font-size="19" font-style="italic" style="font-family:'Source Serif 4',Georgia,serif;fill:#c4cad6">ẏ = <tspan style="fill:#ffb454">Wx − My</tspan></text></svg>""", 1)],
-    # the author's title; the three populations at the top joined by their forward and backward connections
+    # the author's title; the three populations at the top, each drawn as the circuit glyph, joined by forward and backward arrows
     "c6b": [('>Half-baked forward, <tspan style="fill:#ffb454">corrections back</tspan></text>', ">Progressive Resolution</text>", 1),
-            ("</svg>", '''<line x1="344" y1="96" x2="489" y2="96" stroke="#c4cad6" stroke-width="1.5" opacity=".85" marker-end="url(#aG)"></line><line x1="489" y1="108" x2="344" y2="108" stroke="#ffb454" stroke-width="2" marker-end="url(#aA)"></line><line x1="554" y1="96" x2="699" y2="96" stroke="#c4cad6" stroke-width="1.5" opacity=".85" marker-end="url(#aG)"></line><line x1="699" y1="108" x2="554" y2="108" stroke="#ffb454" stroke-width="2" marker-end="url(#aA)"></line><text x="416" y="88" font-size="12.5" text-anchor="middle" style="fill:#c4cad6">forward</text><text x="416" y="126" font-size="12.5" text-anchor="middle" style="fill:#ffb454">corrections back</text></svg>''', 1)],
+            (re.compile(r'<circle cx="[\d.]+" cy="102" r="4\.8" class="E"></circle>'), "", 9),
+            ("</svg>", INJECT["c6b"] + "</svg>", 1)],
     "c7a": [(">Response curve = constraint</text>", ">Response curves from penalties and constraints</text>", 1)],
     # p1 opens the second part: say what the slide is for
     "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],
@@ -201,9 +211,9 @@ def main():
             svg = re.sub(r"<!--.*?-->", "", svg, flags=re.S)
             svg = re.sub(r"^<svg\b[^>]*>", '<svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">', svg)
             for old, new, n in EDITS.get(sid, []):
-                c = svg.count(old)
+                if isinstance(old, re.Pattern): svg, c = old.subn(lambda m: new, svg)
+                else: c, svg = svg.count(old), svg.replace(old, new)
                 if c != n: sys.exit(f"{sid}: edit {old!r} matched {c} times, expected {n}")
-                svg = svg.replace(old, new)
             svg = prefix_ids(svg, sid)
             svg = recolour(svg, sid)
             if sid in DIM_STIM: svg = dim_stim(svg)
@@ -231,7 +241,8 @@ def main():
     for rules in css_pages.values(): css += rules
     (OUT / "slides.css").write_text("\n".join(css) + "\n")
     print(f"{len(slides)} slides -> {OUT/'slides.js'} ({(OUT/'slides.js').stat().st_size // 1024} KB)")
-    text = " ".join(re.sub(r"<[^>]+>", " ", s["svg"]) for s in slides)
+    # market vocabulary belongs to the distributed-optimization section (and backup) only
+    text = " ".join(re.sub(r"<[^>]+>", " ", s["svg"]) for s in slides if s["part"] == "main" and s["group"] != "do")
     for w in ("market", "quantit", "price"):
         if re.search(w, text, re.I): print(f"warning: the word {w!r} appears on a slide")
 
