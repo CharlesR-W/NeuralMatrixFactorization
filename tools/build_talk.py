@@ -49,16 +49,16 @@ SECTIONS = {"q": "The question", "fast": "Fast: activity solves the problem", "s
 ORDER = [
     ("title", None, "main", "title"),
     # I: the question
-    ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
+    ("s-q", None, "main", "q"), ("c2a", "A", "main", "q"), ("wb", "G", "main", "q"),
     # II: with the synapses held fixed, activity solves a problem: the bowl, what competition does to it, settling
     # over time, and the feedforward pass as a warm start
-    ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
+    ("s-fast", None, "main", "fast"), ("d2", "G", "main", "fast"), ("d3", "G", "main", "fast"), ("c6b", "D", "main", "fast"), ("w1", "B", "main", "fast"),
     # III: learning sets that problem: the two clocks, the rules, what changing one does
-    ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
+    ("s-slow", None, "main", "slow"), ("ts", "G", "main", "slow"), ("c5c", "C", "main", "slow"), ("c5a", "C", "main", "slow"),
     # IV: one example dwelt on: past-future CCA, what it learns from a movie, and the error signal in one neuron
-    ("cca", "G", "main", "pred"), ("m1", "D", "main", "pred"), ("g1", "D", "main", "pred"),
+    ("s-pred", None, "main", "pred"), ("cca", "G", "main", "pred"), ("m1", "D", "main", "pred"), ("g1", "D", "main", "pred"),
     # V: the contrast with backprop, the whiteboard sketch redrawn as a cascade of operations, and the return
-    ("c8a", "F", "main", "end"), ("wb2", "G", "main", "end"), ("z1", "F", "main", "end"),
+    ("s-end", None, "main", "end"), ("c8a", "F", "main", "end"), ("wb2", "G", "main", "end"), ("z1", "F", "main", "end"),
     # backups
     ("d1", "G", "backup", "backup"), ("nm", "G", "backup", "backup"), ("c3d", "E", "backup", "backup"),
     ("c1d", "A", "backup", "backup"), ("b1", "E", "backup", "backup"), ("r1", "F", "backup", "backup"),
@@ -113,6 +113,19 @@ TITLE_SVG = """<svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
 <text x="480" y="262" text-anchor="middle" class="title" style="font-size:54px">Neurons as distributed optimizers</text>
 <text x="480" y="322" text-anchor="middle" class="lab" style="font-size:24px;fill:var(--ink2)">genes write the <tspan style="fill:var(--rule)">rules</tspan></text>
 </svg>"""
+
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"]
+
+
+def divider(group):
+    """A section's opening slide: its number and name; a name with a colon is set as a head and a line under it."""
+    k, name = list(SECTIONS).index(group), SECTIONS[group]
+    head, _, tail = name.partition(": ")
+    s = f'<text x="480" y="{214 if tail else 232}" text-anchor="middle" class="lab" style="font-size:19px;letter-spacing:.22em;fill:var(--mute)">{ROMAN[k]}</text>'
+    s += f'<text x="480" y="{276 if tail else 294}" text-anchor="middle" class="title" style="font-size:50px">{head}</text>'
+    if tail: s += f'<text x="480" y="326" text-anchor="middle" class="lab" style="font-size:25px;fill:var(--ink2)">{tail}</text>'
+    return f'<svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">{s}</svg>'
+
 
 # ---------------------------------------------------------------- extraction
 GRAB = """id => {
@@ -174,7 +187,7 @@ def main():
             css_pages[key] = scope_css(pg.evaluate(STYLE), f".tk-slide.src-{key}")
         for sid, key, part, group in ORDER:
             if key is None:
-                svg = TITLE_SVG
+                svg = TITLE_SVG if sid == "title" else divider(group)
             else:
                 got = pages[key].evaluate(GRAB, sid)
                 if not got: sys.exit(f"slide {sid} not found in {PAGES[key]}")

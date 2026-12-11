@@ -6,11 +6,17 @@ import { SLIDES, SECTIONS } from "../talk/slides.js";
 
 const DW = 1920, DH = 1080;
 const $ = id => document.getElementById(id);
-const view = $("tk-view"), stage = $("tk-stage"), slideEl = $("tk-slide"), citesEl = $("tk-cites"), secEl = $("tk-sec");
+const view = $("tk-view"), stage = $("tk-stage"), slideEl = $("tk-slide"), citesEl = $("tk-cites"), lineEl = $("tk-line");
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const hud = { name: $("tk-name"), where: $("tk-where"), bar: $("tk-bar") }, overview = $("tk-overview");
 const main = SLIDES.filter(s => s.part === "main"), backup = SLIDES.filter(s => s.part === "backup");
 let cur = -1, lastMain = 0;
+SECTIONS.forEach((name, k) => {
+  const seg = document.createElement("div"); seg.style.flex = `${main.filter(m => m.sec === k).length} 1 0`;
+  const track = document.createElement("i"); track.append(document.createElement("b"));
+  const label = document.createElement("span"); label.textContent = name;
+  seg.append(track, label); lineEl.append(seg);
+});
 
 function fit() {
   const r = view.getBoundingClientRect(), k = Math.min(r.width / DW, r.height / DH);
@@ -29,14 +35,13 @@ function show(i) {
     else p.textContent = c;
     return p;
   }));
-  // the section: its name above the title, and one mark per section with the current one lit
-  secEl.hidden = s.sec == null;
-  if (s.sec != null) {
-    const name = document.createElement("span"); name.className = "tk-sec-name"; name.textContent = `${ROMAN[s.sec]} · ${SECTIONS[s.sec]}`;
-    const marks = document.createElement("span"); marks.className = "tk-sec-marks";
-    SECTIONS.forEach((_, k) => { const m = document.createElement("i"); if (k < s.sec) m.className = "done"; if (k === s.sec) m.className = "on"; marks.append(m); });
-    secEl.replaceChildren(name, marks);
-  }
+  // the timeline: one segment per section, as wide as its share of the slides, filled up to the current slide
+  lineEl.hidden = s.sec == null;
+  if (s.sec != null) [...lineEl.children].forEach((seg, k) => {
+    const list = main.filter(m => m.sec === k), at = list.indexOf(s);
+    seg.className = k === s.sec ? "on" : k < s.sec ? "done" : "";
+    seg.querySelector("b").style.width = k < s.sec ? "100%" : k === s.sec ? `${100 * (at + 1) / list.length}%` : "0";
+  });
   const mi = main.indexOf(s);
   if (mi >= 0) { lastMain = i; hud.where.innerHTML = `<b>${mi + 1}</b> / ${main.length}`; hud.bar.style.width = `${100 * (mi + 1) / main.length}%`; }
   else { hud.where.innerHTML = `Backup <b>${backup.indexOf(s) + 1}</b> / ${backup.length}`; hud.bar.style.width = "100%"; }

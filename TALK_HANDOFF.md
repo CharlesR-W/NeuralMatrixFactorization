@@ -34,7 +34,7 @@ uv run --with playwright python tools/check_talk.py http://<page-server>/site OU
 
 ## Order
 
-Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the author's: first how the fast dynamics solves a problem (including the warm-start reading), then how the slow dynamics sets the problem to be solved.  Five sections; the section name shows above each title and the marks at top right show which of the five is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
+Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the author's: first how the fast dynamics solves a problem (including the warm-start reading), then how the slow dynamics sets the problem to be solved.  Five sections; a timeline along the bottom shows which of the five is current (`SECTIONS` in `tools/build_talk.py`, drawn by `site/js/talk.js`).
 
 | # | id | title | data |
 |---|---|---|---|
@@ -61,6 +61,8 @@ Revised 11 Dec 2026 for a conceptual, one-on-one telling.  The order is the auth
 | 15 | z1 | The dream of neural Darwinism (return) | tangle schematic; clouds real, from r1 |
 
 Backups (press B): d1, nm, c3d, c1d, b1, r1, r1b, e1, c6a, c4b, p1, ik2, c7b, c7a, e2.
+
+Each section opens with a divider slide (ids s-q, s-fast, s-slow, s-pred, s-end; drawn by `divider()` in `tools/build_talk.py`, not listed in the table).  A timeline runs along the bottom of every main slide: one segment per section, as wide as its share of the slides, the current one lit and filled as it is walked through (`.tk-line` in `site/css/talk.css`, filled in `site/js/talk.js`).  The slide is drawn 30px higher on the stage to make room; the section name that used to sit above the title is gone (the author's request, 11 Dec).
 
 Third round (11 Dec 2026, the author's request): wb and wb2 are a pair with the same layout, taken from the whiteboard sketch in his post "What if not Circuits" (global connectivity; a local rule that is sufficient but not interpretable; any of many microstructures).  wb2 swaps the area circles for named operations (whitening, CCA, ICA, PCA) joined as a cascade, and the neurotrophin rule for the two learning rules; the author's point is that the picture becomes engineerable at all, and he says aloud that it is a gross simplification.  Section IV dwells on one example, past-future CCA, with the error neuron promoted from backup.  Equations added by `EDITS`: on w1, y* = M⁻¹Wx = Wx + (I − M)Wx + (I − M)²Wx + ⋯ (feedforward term cream, settling terms rose, matching the bar; the series needs the spectral radius of I − M below 1); on c6a, ẏ = Wx − My.  On cca: max tr UᵀC_pf V subject to UᵀC_pp U = I and VᵀC_ff V = I, the prediction b̂ = S a, and the solution as whiten, associate, whiten, then the SVD of C_pp^(−½) C_pf C_ff^(−½).  cca writes the two windows as p and f; g1 still uses x and y for the same two views.
 
