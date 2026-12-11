@@ -73,7 +73,8 @@ Every slide tagged SCHEMATIC on the mock-ups keeps the tag.  m1 keeps its on-sli
 
 ## Not done
 
-- **Citations:** c6b has room for two more lines above the existing one.  Add them to `CITES["c6b"]` and rebuild.
+- **Open design points from a no-context read:** amber carries several meanings (changed term, mismatch, corrections, markers); c1d's lower row does not say whether its outcome is worse or only different; c6b's three columns hold different objects without explanation; c3d's two panels differ only in labels; z1's thumbnails do not visibly lead to the groups below them.
+- **Open points from the maths check (left as drawn):** c5c's fields come from the rectified, adaptive-threshold run while its card shows only the two updates; r1's lateral arcs are all in the inhibition colour though the signed circuit has both signs; c2a/z1's last panel adds links not in the tangle; c4b's "largest parts first" is true of the drawing, the solver's statement is that larger eigenvalues settle faster; g1's brace is slightly misplaced.
 - **Animations:** none; every slide is static.  The slides that would gain most:
   1. c6a: mismatch relaxing step by step.
   2. c6b: forward guesses, then corrections flowing back, row by row.
