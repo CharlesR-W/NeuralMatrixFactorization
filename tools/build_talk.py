@@ -60,13 +60,17 @@ ORDER = [
 ]
 # small citations shown in the slide's footer (HTML, bottom right of the 1920 x 1080 stage)
 CITES = {
-    "c6b": ["nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
+    "c6b": ["“Astra's no-CoT limits track speculative depth, not step count” (LessWrong)",
+            "“Astra appears to perform belief-propagation-like inference without CoT” (LessWrong)",
+            "nostalgebraist, “interpreting GPT: the logit lens” (LessWrong, 2020)"],
 }
 # exact substitutions in a slide's SVG (as serialised from the mock-up), each must match exactly `n` times
 EDITS = {
     # c5c: plain labels for the box and its two rows
     "c5c": [(">market</text>", ">circuit</text>", 1), (">quantities</text>", ">activity</text>", 1),
             (">prices</text>", ">competition</text>", 1)],
+    # p1 opens the second part: say what the slide is for
+    "p1": [(">Parts list</text>", ">What the toy can already do</text>", 1)],
 }
 # slides where the stimulus marks (ink2 on non-text shapes) sit against cream units and are dimmed to mute
 DIM_STIM = {"r1", "r1b"}   # grey input scatter sits beside cream output scatter
